@@ -43,6 +43,12 @@ namespace UniDAW
 
         AudioSource source;
         AudioClip silence;
+        // WebGL：OnAudioFilterRead が無いので、メインスレッドで作って Web Audio へ送る
+        PcmPump pump;
+        IPcmSink sink;
+
+        /// <summary>メインスレッドで音を作って送っているか（WebGL）。false ならオーディオスレッド（OnAudioFilterRead）。</summary>
+        public bool UsesMainThreadAudio => pump != null;
 
         void OnEnable()
         {
@@ -66,7 +72,11 @@ namespace UniDAW
 
         void CreateEngine()
         {
-            int rate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (sink == null) sink = new WebAudioSink();
+#endif
+            int rate = sink != null ? sink.SampleRate : AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
+            if (sink != null && pump == null) pump = new PcmPump(sink);
             var e = new ChipEngine(rate) { Song = song, MasterVolume = volume };
             Engine = e;
             source = GetComponent<AudioSource>();
@@ -78,6 +88,7 @@ namespace UniDAW
         /// <summary>OnAudioFilterRead を確実に回すため、無音ループクリップを鳴らしておく。</summary>
         public void EnsureSourceRunning()
         {
+            if (pump != null) return; // Web Audio へ直接送るので AudioSource は使わない
             if (source == null) source = GetComponent<AudioSource>();
             if (silence == null)
             {
@@ -181,6 +192,7 @@ namespace UniDAW
             if (Engine == null) return;
             if (Application.isPlaying && !externalControl) Engine.Song = song;
             Engine.MasterVolume = volume;
+            pump?.Pump(Engine, Time.unscaledDeltaTime);
             DispatchEvents();
         }
 
@@ -214,7 +226,7 @@ namespace UniDAW
         void OnAudioFilterRead(float[] data, int channels)
         {
             var e = Engine;
-            if (e == null) return;
+            if (e == null || pump != null) return;
             e.Render(data, 0, data.Length / channels, channels);
         }
     }

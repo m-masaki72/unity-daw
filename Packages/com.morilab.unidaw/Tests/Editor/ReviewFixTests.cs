@@ -59,6 +59,54 @@ namespace UniDAW.Tests
             return m;
         }
 
+        /// <summary>ブラウザの Web Audio の代わり：一定の速さで消費する出口。</summary>
+        sealed class FakeSink : IPcmSink
+        {
+            public int SampleRate => Rate;
+            public int QueuedFrames { get; set; }
+            public int Pushed;
+            public float Peak;
+            public void Push(float[] interleaved, int frames)
+            {
+                for (int i = 0; i < frames * 2; i++) Peak = Math.Max(Peak, Math.Abs(interleaved[i]));
+                QueuedFrames += frames;
+                Pushed += frames;
+            }
+            public void Consume(double seconds) => QueuedFrames = Math.Max(0, QueuedFrames - (int)(Rate * seconds));
+        }
+
+        [Test]
+        public void PcmPump_KeepsWebAudioBufferFilled()
+        {
+            var song = MakeSong(16);
+            try
+            {
+                song.patterns[0].tracks[0].cells[0].note = 60;
+                var e = new ChipEngine(Rate) { Song = song };
+                var sink = new FakeSink();
+                var pump = new PcmPump(sink);
+                e.Play();
+                int lead = (int)(Rate * PcmPump.MinLeadSeconds);
+                Assert.AreEqual(lead, pump.Pump(e, 1 / 60.0), "最初は最低量まで溜める");
+                Assert.Greater(sink.Peak, 0.01f, "エンジンの音が出口へ届く");
+                for (int f = 0; f < 120; f++)
+                {
+                    sink.Consume(1 / 60.0);
+                    pump.Pump(e, 1 / 60.0);
+                    Assert.GreaterOrEqual(sink.QueuedFrames, lead, "毎フレーム目標量まで埋め直す（音切れしない）");
+                }
+                Assert.AreEqual(sink.Pushed - sink.QueuedFrames, (int)(Rate / 60.0) * 120, "消費した分だけ作る");
+                Assert.AreEqual((int)(Rate * 0.3), pump.TargetFrames(0.1), "フレームが重いほど多めに溜める");
+                Assert.AreEqual((int)(Rate * PcmPump.MaxLeadSeconds), pump.TargetFrames(2.0), "溜め過ぎない");
+                sink.QueuedFrames = Rate * 10;
+                Assert.AreEqual(0, pump.Pump(e, 1 / 60.0), "止まっている（満杯の）間は作らない");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
         [Test]
         public void Sfx_BorrowsChannelOnceAndGivesBack()
         {

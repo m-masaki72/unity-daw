@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.48.0] - 2026-11-29
+
+### Added
+- WebGL 対応：ブラウザでは `UniDAWPlayer` がメインスレッドで音を作り、Web Audio（jslib）へ送る（`PcmPump` / `IPcmSink`）。フレームの重さに合わせて 0.1〜0.5 秒先まで溜める。最初のユーザー操作で AudioContext を resume する
+
 ## [0.47.0] - 2026-11-29
 
 ### Added
