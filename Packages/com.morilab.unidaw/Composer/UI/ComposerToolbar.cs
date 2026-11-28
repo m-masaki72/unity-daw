@@ -166,6 +166,7 @@ namespace UniDAW.Composer
             Item(m, "Export Stems (WAV per channel)...", has, f.ExportStems);
             Item(m, "Export MIDI...", has, f.ExportMidi);
             Item(m, "Export FamiTracker Text (.txt)...", has, f.ExportFamiTracker);
+            if (f.CanExportVideo) Item(m, "Export Video (MP4)...", has, f.ExportVideo);
             m.AddSeparator("");
             foreach (DawKeyPreset p in System.Enum.GetValues(typeof(DawKeyPreset)))
             {

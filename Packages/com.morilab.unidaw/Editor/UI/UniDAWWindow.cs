@@ -88,7 +88,7 @@ namespace UniDAW.Editor
         void OnEnable()
         {
             state ??= new ComposerState();
-            composer = new ComposerRoot(state, s => new SongFileCommands(s)) { WindowCommandsHandledOutside = true };
+            composer = new ComposerRoot(state, s => new SongFileCommands(s, this)) { WindowCommandsHandledOutside = true };
             composer.Session.LanguageChanged += RebuildForLanguage;
             shortcutContext = new UniDAWShortcuts.Context(this);
             UnityEditor.ShortcutManagement.ShortcutManager.RegisterContext(shortcutContext);
@@ -108,6 +108,7 @@ namespace UniDAW.Editor
         void OnDisable()
         {
             if (composer != null) composer.Session.LanguageChanged -= RebuildForLanguage;
+            VideoRecorder.Abort();
             UnityEditor.ShortcutManagement.ShortcutManager.UnregisterContext(shortcutContext);
             composer?.Dispose();
         }

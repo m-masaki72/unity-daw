@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.51.0] - 2026-11-29
+
+### Added
+- File > Export Video (MP4)...（エディタ）：作曲画面が曲を再生する様子を MP4 に録る（SNS 共有用）。映像はウィンドウの画素を GPU 上で取り（`GUIView.GrabPixels`、無ければ画面読み取り）、音はオフラインレンダリングを重ねるので音ずれしない。長辺 1920 まで縮小、停止で打ち切り
+- `ISongFiles.CanExportVideo` / `ExportVideo`（ゲーム内ホストは非対応）
+
 ## [0.50.0] - 2026-11-29
 
 ### Added

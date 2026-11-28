@@ -15,7 +15,29 @@ namespace UniDAW.Editor
     /// </summary>
     public sealed class SongFileCommands : SongFilesBase
     {
-        public SongFileCommands(ComposerSession session) : base(session) { }
+        readonly EditorWindow window;
+
+        /// <param name="window">動画書き出しで録るウィンドウ（null なら動画は書き出せない）。</param>
+        public SongFileCommands(ComposerSession session, EditorWindow window = null) : base(session) { this.window = window; }
+
+        public override bool CanExportVideo => window != null;
+
+        public override void ExportVideo()
+        {
+            var song = s.Song;
+            if (song == null || window == null) return;
+            PickExportPath("Export Video", SongIO.BaseName(song), ".mp4", path =>
+            {
+                // 保存ダイアログが消えて画面が描き直されてから録り始める
+                EditorApplication.delayCall += () =>
+                {
+                    string error;
+                    try { error = VideoRecorder.Begin(window, s, path); }
+                    catch (Exception ex) { error = ex.Message; }
+                    if (error != null) ReportError(Loc.T("動画を書き出せませんでしたわ… ", "Could not export the video… ") + error);
+                };
+            });
+        }
 
         public override IReadOnlyList<SongEntry> ListSongs() =>
             UniDAWAssets.FindSongPaths()
