@@ -31,6 +31,8 @@ namespace UniDAW.Composer
         public int patternIndex;
         public int orderIndex;
         public int cursorRow;
+        /// <summary>再生開始位置（パターン内の行）。再生はパターンでも曲でもここから始める。</summary>
+        public int startRow;
         public int cursorCh;
         public int cursorCol;
         public int octave = 4;
@@ -105,6 +107,7 @@ namespace UniDAW.Composer
             orderIndex = Mathf.Clamp(orderIndex, 0, song.order.Count - 1);
             patternIndex = Mathf.Clamp(patternIndex, 0, song.patterns.Count - 1);
             cursorRow = Mathf.Clamp(cursorRow, 0, CurrentPattern.length - 1);
+            startRow = Mathf.Clamp(startRow, 0, Pattern.MaxRows - 1);
             cursorCh = Mathf.Clamp(cursorCh, 0, Song.ChannelCount - 1);
             cursorCol = Mathf.Clamp(cursorCol, 0, TrackerColumns - 1);
             octave = Mathf.Clamp(octave, 0, MaxOctave);

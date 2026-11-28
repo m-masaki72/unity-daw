@@ -29,7 +29,10 @@ namespace UniDAW.Composer
         readonly VisualElement keys;
         readonly VisualElement canvas;
         // 再生位置・カーソル列・範囲選択枠は重ね置きの要素にして、移動のたびにキャンバス全体を描き直さない
-        readonly VisualElement playhead, cursorCol, marquee;
+        readonly VisualElement playhead, cursorCol, marquee, startLine;
+        // 上のルーラー（小節番号と再生開始位置。クリック／ドラッグで開始位置を置く）
+        readonly VisualElement ruler;
+        int rulerPointer = -1;
         readonly CellLaneView lane;
         int lo = DefaultLo, hi = DefaultHi;
         (int lo, int hi, bool noise) keysBuilt = (-1, -1, false);
@@ -84,6 +87,24 @@ namespace UniDAW.Composer
             head.Add(info);
             Add(head);
 
+            var rulerRow = new VisualElement();
+            rulerRow.AddToClassList("cd-roll-ruler-row");
+            var rulerPad = new VisualElement();
+            rulerPad.style.width = 34;
+            rulerRow.Add(rulerPad);
+            var rulerClip = new VisualElement();
+            rulerClip.AddToClassList("cd-roll-ruler-clip");
+            ruler = new VisualElement { tooltip = "クリック／ドラッグで再生開始位置を置く（再生中はそこへ飛ぶ）" };
+            ruler.AddToClassList("cd-roll-ruler");
+            ruler.generateVisualContent += DrawRuler;
+            ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);
+            ruler.RegisterCallback<PointerMoveEvent>(OnRulerMove);
+            ruler.RegisterCallback<PointerUpEvent>(OnRulerUp);
+            ruler.RegisterCallback<PointerCaptureOutEvent>(_ => rulerPointer = -1);
+            rulerClip.Add(ruler);
+            rulerRow.Add(rulerClip);
+            Add(rulerRow);
+
             var scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
             scroll.style.flexGrow = 1;
             var content = new VisualElement();
@@ -99,6 +120,7 @@ namespace UniDAW.Composer
             canvas.RegisterCallback<PointerUpEvent>(OnPointerUp);
             canvas.RegisterCallback<PointerCaptureOutEvent>(_ => EndDrag());
             cursorCol = Overlay(CellW, new Color(1f, 1f, 1f, 0.07f));
+            startLine = Overlay(1, new Color(0.4f, 1f, 0.6f, 0.6f));
             playhead = Overlay(2, new Color(1f, 0.85f, 0.2f, 0.9f));
             marquee = new VisualElement { pickingMode = PickingMode.Ignore };
             marquee.AddToClassList("cd-roll-marquee");
@@ -111,6 +133,7 @@ namespace UniDAW.Composer
             lane = new CellLaneView(ctx);
             Add(lane);
             scroll.horizontalScroller.valueChanged += lane.SyncScroll;
+            scroll.horizontalScroller.valueChanged += x => ruler.style.left = -x;
         }
 
         VisualElement Overlay(float width, Color color)
@@ -217,6 +240,29 @@ namespace UniDAW.Composer
             ctx.Session.SetCursor(note.start, ctx.State.cursorCh, 0);
             ctx.Transport.PreviewNote(ctx.State.cursorCh, note.pitch, ctx.Session.ChannelInstrument(ctx.State.cursorCh), 0.15);
             BeginDrag(edge ? Drag.Resize : Drag.Move, e, row, pitch);
+        }
+
+        void OnRulerDown(PointerDownEvent e)
+        {
+            ctx.FocusMain();
+            e.StopPropagation();
+            if (e.button != 0) return;
+            rulerPointer = e.pointerId;
+            ruler.CapturePointer(rulerPointer);
+            ctx.Session.SetStartRow(Mathf.FloorToInt(e.localPosition.x / CellW));
+        }
+
+        void OnRulerMove(PointerMoveEvent e)
+        {
+            if (e.pointerId != rulerPointer) return;
+            ctx.Session.SetStartRow(Mathf.FloorToInt(e.localPosition.x / CellW));
+        }
+
+        void OnRulerUp(PointerUpEvent e)
+        {
+            if (e.pointerId != rulerPointer) return;
+            if (ruler.HasPointerCapture(rulerPointer)) ruler.ReleasePointer(rulerPointer);
+            rulerPointer = -1;
         }
 
         void BeginDrag(Drag kind, IPointerEvent e, int row, int pitch)

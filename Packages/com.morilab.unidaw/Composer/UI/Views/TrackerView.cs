@@ -76,6 +76,15 @@ namespace UniDAW.Composer
                 ui.num = new Label(r.ToString("X2"));
                 ui.num.AddToClassList("cd-cell");
                 ui.num.AddToClassList("cd-num");
+                ui.num.tooltip = "クリックで再生開始位置にする（Shift+Space でカーソル行から再生）";
+                int startAt = r;
+                ui.num.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (e.button != 0) return;
+                    ctx.Session.SetStartRow(startAt);
+                    ctx.FocusMain();
+                    e.StopPropagation();
+                });
                 ui.root.Add(ui.num);
                 for (int c = 0; c < Song.ChannelCount; c++)
                 {
@@ -119,6 +128,7 @@ namespace UniDAW.Composer
                 ui.root.EnableInClassList("beat", r % rpb == 0);
                 ui.root.EnableInClassList("bar", r % (rpb * 4) == 0);
                 ui.root.EnableInClassList("cursor-row", r == ctx.State.cursorRow);
+                ui.num.EnableInClassList("start", r == ctx.State.startRow);
                 for (int c = 0; c < Song.ChannelCount; c++)
                 {
                     int tl = p.TrackLength(c);

@@ -37,6 +37,67 @@ namespace UniDAW.Tests
             return l;
         }
 
+        sealed class TestHost : IAudioHost
+        {
+            public ChipEngine Engine { get; } = new ChipEngine(Rate) { EmitNoteEvents = false };
+            public void EnsureRunning() { }
+            public void DispatchEvents() { }
+        }
+
+        [Test]
+        public void StartRow_PlaysFromLocator_InPatternAndSong()
+        {
+            var song = MakeSong(32);
+            try
+            {
+                song.order.Clear();
+                song.order.Add(0);
+                song.order.Add(0);
+                var host = new TestHost();
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, host), DawPlatform.Current);
+                session.SetSong(song);
+                var e = host.Engine;
+                var buf = new float[64];
+
+                session.SetStartRow(12);
+                Assert.AreEqual(12, state.startRow);
+                state.loop = true;
+                session.Transport.Start();
+                e.Render(buf, 0, 32, 2);
+                Assert.AreEqual(12, e.PlayingRow, "パターンのループも開始位置から");
+
+                session.SetStartRow(20);
+                e.Render(buf, 0, 32, 2);
+                Assert.AreEqual(20, e.PlayingRow, "再生中に置き直すとそこへ飛ぶ");
+
+                session.Transport.Stop();
+                state.loop = false;
+                state.orderIndex = 1;
+                session.Transport.Start();
+                e.Render(buf, 0, 32, 2);
+                Assert.AreEqual(1, e.PlayingOrder);
+                Assert.AreEqual(20, e.PlayingRow, "曲の再生も選択中の順序の開始位置から");
+
+                session.Transport.Stop();
+                state.cursorRow = 5;
+                session.PlayFromCursor();
+                e.Render(buf, 0, 32, 2);
+                Assert.AreEqual(5, state.startRow);
+                Assert.AreEqual(5, e.PlayingRow, "Shift+Space はカーソル行から");
+
+                session.SetStartRow(999);
+                Assert.AreEqual(31, state.startRow, "パターンの長さに収める");
+                session.GoToStart();
+                Assert.AreEqual(0, state.startRow, "先頭へで開始位置も頭に");
+                session.Transport.Stop();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
         [Test]
         public void StyleSheet_UsesBundledFonts()
         {

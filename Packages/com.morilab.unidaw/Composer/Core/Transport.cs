@@ -133,11 +133,23 @@ namespace UniDAW.Composer
 
         // ---- DAW 流のトランスポート（Cubase / Studio One のテンキー操作に合わせる） ----
 
-        /// <summary>再生開始：サイクルがオンならパターンをループ、オフなら順序表に沿って曲を再生。</summary>
+        /// <summary>
+        /// 再生開始：サイクルがオンならパターンをループ、オフなら順序表に沿って曲を再生。
+        /// どちらも再生開始位置（<see cref="ComposerState.startRow"/>）の行から始める。
+        /// </summary>
         public void Start()
         {
-            if (state.loop) PlayPattern();
-            else PlaySong();
+            var song = state.song;
+            if (song == null) return;
+            if (state.loop) Prepare().PlayPattern(state.patternIndex, StartRowIn(state.patternIndex), CountIn);
+            else Prepare().Play(state.orderIndex, StartRowIn(song.order[state.orderIndex]), CountIn);
+        }
+
+        /// <summary>そのパターンで使う再生開始行（パターンより長ければ頭から）。</summary>
+        int StartRowIn(int pattern)
+        {
+            var p = state.song.GetPattern(pattern);
+            return p != null && state.startRow < p.length ? Math.Max(0, state.startRow) : 0;
         }
 
         /// <summary>Space：再生／停止の切り替え。</summary>

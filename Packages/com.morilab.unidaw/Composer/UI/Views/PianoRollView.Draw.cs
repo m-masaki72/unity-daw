@@ -45,6 +45,9 @@ namespace UniDAW.Composer
             canvas.style.width = p.length * CellW;
             canvas.style.height = (hi - lo + 1) * RowH;
             PlaceOverlay(cursorCol, ctx.State.cursorRow, p.length);
+            PlaceOverlay(startLine, ctx.State.startRow, p.length);
+            ruler.style.width = p.length * CellW;
+            ruler.MarkDirtyRepaint();
             UpdatePlayhead();
             canvas.MarkDirtyRepaint();
             lane.Refresh();
@@ -73,6 +76,37 @@ namespace UniDAW.Composer
             bool show = row >= 0 && row < len;
             e.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (show) e.style.left = row * CellW;
+        }
+
+        static readonly Color StartColor = new Color(0.4f, 1f, 0.6f);
+
+        /// <summary>ルーラー：拍の目盛り・小節番号と、再生開始位置の三角。</summary>
+        void DrawRuler(MeshGenerationContext mgc)
+        {
+            var song = ctx.State.song;
+            var pat = ctx.State.CurrentPattern;
+            if (song == null || pat == null) return;
+            var p = mgc.painter2D;
+            float h = ruler.contentRect.height;
+            int rpb = Math.Max(1, song.rowsPerBeat), bar = rpb * 4;
+            p.lineWidth = 1f;
+            for (int r = 0; r <= pat.length; r += rpb)
+            {
+                float x = r * CellW + 0.5f;
+                bool isBar = r % bar == 0;
+                p.Line(new Vector2(x, isBar ? 2f : h * 0.6f), new Vector2(x, h), new Color(1f, 1f, 1f, isBar ? 0.4f : 0.18f));
+                if (isBar && r < pat.length) mgc.DrawText((r / bar + 1).ToString(), new Vector2(x + 2f, 1f), 9f, new Color(0.75f, 0.75f, 0.82f));
+            }
+            int s = ctx.State.startRow;
+            if (s < 0 || s >= pat.length) return;
+            float sx = s * CellW;
+            p.fillColor = StartColor;
+            p.BeginPath();
+            p.MoveTo(new Vector2(sx, 1f));
+            p.LineTo(new Vector2(sx + 9f, h * 0.5f));
+            p.LineTo(new Vector2(sx, h - 1f));
+            p.ClosePath();
+            p.Fill();
         }
 
         float YOf(int pitch) => (hi - pitch) * RowH;

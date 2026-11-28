@@ -177,8 +177,30 @@ namespace UniDAW.Composer
             State.orderIndex = 0;
             State.patternIndex = Song.order[0];
             State.cursorRow = 0;
+            State.startRow = 0;
             State.Clamp();
             if (Transport.IsPlaying) Transport.Start();
+            Changed?.Invoke();
+        }
+
+        /// <summary>再生開始位置を置く（ルーラー・行番号のクリック）。再生中ならそこから鳴らし直す。</summary>
+        public void SetStartRow(int row)
+        {
+            var p = State.CurrentPattern;
+            if (p == null) return;
+            row = Mathf.Clamp(row, 0, p.length - 1);
+            if (row == State.startRow) return;
+            State.startRow = row;
+            if (Transport.IsPlaying) Transport.Start();
+            Changed?.Invoke();
+        }
+
+        /// <summary>カーソル行を再生開始位置にして鳴らす（Shift+Space）。</summary>
+        public void PlayFromCursor()
+        {
+            if (State.CurrentPattern == null) return;
+            State.startRow = Mathf.Clamp(State.cursorRow, 0, State.CurrentPattern.length - 1);
+            Transport.Start();
             Changed?.Invoke();
         }
 

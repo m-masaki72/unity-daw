@@ -35,9 +35,10 @@ namespace UniDAW.Composer
             {
                 new KeyHelpSection("再生・画面", null,
                     ("Space", "再生 / 停止"),
-                    ("Enter", "再生"),
+                    ("Enter", "再生（再生開始位置から）"),
+                    ("Shift+Space", "カーソル行から再生"),
                     ("Num0 / Esc", "停止"),
-                    ("Num .", "先頭へ"),
+                    ("Num .", "先頭へ（再生開始位置も頭に）"),
                     ("Num /", "サイクル（ループ）"),
                     ("Num *", "録音"),
                     ("Num - / Num +", "前 / 次の順序へ"),

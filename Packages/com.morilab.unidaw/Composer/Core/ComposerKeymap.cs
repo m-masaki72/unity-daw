@@ -100,7 +100,7 @@ namespace UniDAW.Composer
             }
             if (s.Song == null) return false;
             if (HandleZone(k, ctrl, alt) || alt && HandleOrder(k, ctrl, shift)) return true;
-            if (HandleTransport(k) || HandleGlobal(k, shift)) return true;
+            if (HandleTransport(k, shift) || HandleGlobal(k, shift)) return true;
             if (s.State.view == PatternViewKind.PianoRoll) return HandleRoll(k, ctrl, shift, alt);
             return ctrl ? HandleCtrl(k, shift) : HandleCursor(k) || HandleEdit(k);
         }
@@ -166,11 +166,12 @@ namespace UniDAW.Composer
             return false;
         }
 
-        bool HandleTransport(KeyCode k)
+        bool HandleTransport(KeyCode k, bool shift)
         {
             var t = s.Transport;
             switch (k)
             {
+                case KeyCode.Space when shift: s.PlayFromCursor(); return true;
                 case KeyCode.Space: t.TogglePlay(); return true;
                 case KeyCode.Return:
                 case KeyCode.KeypadEnter: t.Start(); return true;
