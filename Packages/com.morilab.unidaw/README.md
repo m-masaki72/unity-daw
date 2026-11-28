@@ -37,6 +37,7 @@ Unity をエディタとして使う音楽制作向けの DAW です。ステッ
   - `.mid` を Assets に置くと読み取り専用の Song として自動インポート（Inspector で割り当て方式などを変更可）
   - File > Import MIDI（Auto / By Track / Split By Pitch）、Export MIDI / WAV
   - File > Import FamiTracker Text (.txt)：FamiTracker / 0CC の「Export text」を Song に変換（UTF-8 / Shift_JIS）。2A03 の 4ch（DPCM・拡張音源は無視）、先頭の曲、2A03 楽器のマクロ（音量・アルペジオ・ピッチ・デューティ。Fixed アルペジオは落とす）を読む。チャンネルごとのパターンは順序表の行ごとに 1 パターンへまとめ、同じ意味のエフェクト（0 1 2 3 4 A V S G Q R）を持ち込む。鳴り方を合わせるため、FamiTracker がチャンネルに持ち越す音量と 0 / 1 / 2 / 3 / 4 / A / V はノートの行に書き足し、Fxx は同じ速さの BPM（Fxx ≥ 20）に、Bxx / Cxx / Dxx はパターンの長さに直す。三角波は 1 オクターブ下げ、`---` は即カット、`===` はリリース点のある楽器だけノートオフ。テンポは tempo × 24 ÷ speed（行/分）を BPM × 行/拍 にする
+  - File > Export FamiTracker Text (.txt)：取り込みの逆で、FamiTracker / 0CC の「Import text」で読める .txt を書き出す（実機・NSF へはそこから）。楽器のマクロ、順序表（トランスポーズは音名に焼き込み）、セルを書き、UniDAW が発音で戻す音量と 0 / 1 / 2 / 3 / 4 / A / V は打ち消しを書き足す。BPM・speed は tempo / speed に直して DPCM 列の Fxx に、短いパターンは D00 で終える。ミキサー系（L M H D）・確率・条件トリガーは書けないので落とす（Console に件数）
   - MIDI 入力（Windows / WinMM）：ツールバーの MIDI In からデバイスを選ぶ。● Rec がオンのとき、停止中はステップ入力、再生中はリアルタイム録音
 - 映像連携：`UniDAWPlayer`（AudioSource）＋`UniDAWVisualizer`、`onNote` UnityEvent
 

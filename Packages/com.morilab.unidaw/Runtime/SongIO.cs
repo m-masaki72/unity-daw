@@ -52,6 +52,14 @@ namespace UniDAW
             AtomicFile.Commit(tmp, path);
         }
 
+        /// <summary>FamiTracker の「Import text」で読める .txt（UTF-8）を書き出す。</summary>
+        public static FamiTrackerExportReport ExportFamiTracker(Song song, string path)
+        {
+            var text = FamiTrackerExport.Export(song, out var report);
+            AtomicFile.WriteAllBytes(path, new System.Text.UTF8Encoding(false).GetBytes(text));
+            return report;
+        }
+
         /// <summary>MIDI ファイルを曲にする（曲名・アセット名はファイル名）。</summary>
         public static Song ImportMidi(string path, MidiImportOptions opt, out MidiImportReport report)
         {

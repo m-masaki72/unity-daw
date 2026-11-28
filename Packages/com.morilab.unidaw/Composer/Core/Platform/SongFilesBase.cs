@@ -97,6 +97,12 @@ namespace UniDAW.Composer
 
         public void ExportMidi() => Export("Export MIDI", ".mid", "MIDI", SongIO.ExportMidi);
 
+        public void ExportFamiTracker() => Export("Export FamiTracker Text", ".txt", "FamiTracker テキスト", (song, path) =>
+        {
+            var report = SongIO.ExportFamiTracker(song, path);
+            Debug.Log($"[UniDAW] export {System.IO.Path.GetFileName(path)}: {report}");
+        });
+
         void Export(string title, string ext, string what, Action<Song, string> write)
         {
             var song = s.Song;

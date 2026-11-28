@@ -43,6 +43,89 @@ ROW 02 : ... .. . ... ... : D#5 02 . A0F : ... .. . ... : ... .. . ... : ... .. 
 ";
 
         [Test]
+        public void Export_RoundTripsThroughImport()
+        {
+            var song = Song.CreateDefault(16);
+            Song back = null;
+            try
+            {
+                song.title = "Round \"Trip\"";
+                song.bpm = 150f;
+                song.speed = 6;
+                song.instruments[0].volume = Sequence.Parse("15 12 | 10 / 8 4");
+                song.instruments[0].pitch = Sequence.Parse("1 -2");
+                var a = song.patterns[0];
+                a.tracks[0].cells[0] = Cell.NoteCell(60, 0, 8);
+                a.tracks[0].cells[0].fx1 = new Fx(FxType.Vibrato, 0x34);
+                a.tracks[0].cells[0].fx2 = new Fx(FxType.EqLow, 0x10);
+                a.tracks[0].cells[4] = Cell.NoteCell(62);
+                a.tracks[0].cells[8] = Cell.Blank;
+                a.tracks[0].cells[8].note = Cell.Off;
+                a.tracks[2].cells[0] = Cell.NoteCell(45, 2);
+                a.tracks[3].cells[2] = Cell.NoteCell(5, 3, 10);
+                a.tracks[1].cells[3] = Cell.Blank;
+                a.tracks[1].cells[3].fx1 = new Fx(FxType.Speed, 0xC8);
+                var b = new Pattern(8, "B");
+                b.tracks[0].cells[0] = Cell.NoteCell(64, 1);
+                song.patterns.Add(b);
+                song.order = new System.Collections.Generic.List<int> { 0, 1, 0 };
+                song.orderTranspose = new System.Collections.Generic.List<int> { 0, 0, 2 };
+
+                var text = FamiTrackerExport.Export(song, out var report);
+                StringAssert.Contains("COLUMNS : 4 4 4 4 3", text);
+                Assert.AreEqual(2, report.skippedFx, "ミキサー系の Lxx は書けない（A を 2 回通る）");
+                back = FamiTrackerImport.Import(text, "x", out _);
+
+                Assert.AreEqual("Round \"Trip\"", back.title);
+                Assert.AreEqual(150f, back.bpm, 0.01f);
+                Assert.AreEqual(6, back.speed);
+                CollectionAssert.AreEqual(new[] { 0, 1, 2 }, back.order, "トランスポーズしたフレームは別のパターンになる");
+                Assert.AreEqual(8, back.patterns[1].length, "短いパターンは D00 で終わる");
+                CollectionAssert.AreEqual(song.instruments[0].volume.values, back.instruments[0].volume.values);
+                Assert.AreEqual(song.instruments[0].volume.loop, back.instruments[0].volume.loop);
+                Assert.AreEqual(song.instruments[0].volume.release, back.instruments[0].volume.release, "リリース点が往復で一致");
+                CollectionAssert.AreEqual(song.instruments[0].pitch.values, back.instruments[0].pitch.values, "ピッチの符号が往復で一致");
+
+                var p0 = back.patterns[0];
+                var c0 = p0.tracks[0].cells[0];
+                Assert.AreEqual(60, c0.note);
+                Assert.AreEqual(0, c0.instrument);
+                Assert.AreEqual(8, c0.volume);
+                Assert.IsTrue(c0.HasFx(FxType.Vibrato));
+                Assert.AreEqual(45, p0.tracks[2].cells[0].note, "三角波のオクターブが往復で一致");
+                Assert.AreEqual(5, p0.tracks[3].cells[2].note, "ノイズのピッチ");
+                Assert.AreEqual(62, p0.tracks[0].cells[4].note);
+                Assert.IsTrue(p0.tracks[0].cells[3].HasFx(FxType.Speed), "BPM の変化が戻る");
+                Assert.AreEqual(Cell.Off, p0.tracks[0].cells[8].note, "リリース点のある楽器のノートオフ");
+                Assert.AreEqual(64, back.patterns[2].tracks[0].cells[4].note, "トランスポーズを音名に焼き込む");
+            }
+            finally
+            {
+                Object.DestroyImmediate(song);
+                if (back != null) Object.DestroyImmediate(back);
+            }
+        }
+
+        [Test]
+        public void Export_CancelsEffectsFamiTrackerWouldCarry()
+        {
+            var song = Song.CreateDefault(8);
+            try
+            {
+                var t = song.patterns[0].tracks[0];
+                t.cells[0] = Cell.NoteCell(60, 0, 6);
+                t.cells[0].fx1 = new Fx(FxType.Arpeggio, 0x37);
+                t.cells[2] = Cell.NoteCell(62);
+                var text = FamiTrackerExport.Export(song, out _);
+                StringAssert.Contains("ROW 02 : D-4 .. F 000", text, "UniDAW では発音で音量 15・アルペジオ無しに戻るので書き足す");
+            }
+            finally
+            {
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void Import_ConvertsTrackOrderAndCells()
         {
             var song = FamiTrackerImport.Import(Text, "fallback", out var report);

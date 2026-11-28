@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.49.0] - 2026-11-29
+
+### Added
+- File > Export FamiTracker Text (.txt)：FamiTracker / 0CC の Import text で読める形式へ書き出す（`FamiTrackerExport`）。持ち越しの違い・テンポ・パターン長・三角波のオクターブ・トランスポーズを変換し、取り込みと往復できる
+
 ## [0.48.0] - 2026-11-29
 
 ### Added

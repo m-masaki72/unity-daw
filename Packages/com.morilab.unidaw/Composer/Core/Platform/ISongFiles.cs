@@ -42,6 +42,7 @@ namespace UniDAW.Composer
         void ExportWav();
         void ExportStems();
         void ExportMidi();
+        void ExportFamiTracker();
         void MakeEditableCopy();
     }
 }
