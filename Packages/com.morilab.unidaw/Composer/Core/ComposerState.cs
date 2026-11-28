@@ -31,8 +31,44 @@ namespace UniDAW.Composer
         public int patternIndex;
         public int orderIndex;
         public int cursorRow;
-        /// <summary>再生開始位置（パターン内の行）。再生はパターンでも曲でもここから始める。</summary>
+        /// <summary>
+        /// 再生開始位置 =（順序表のどのエントリ <see cref="startOrder"/>、そのパターン <see cref="startPattern"/>、何行目 <see cref="startRow"/>）。
+        /// startOrder が -1 なら曲に並べていないパターン上の位置。順序表を編集してエントリのパターンが変わったら無効（曲は選択位置の頭から）。
+        /// </summary>
         public int startRow;
+        public int startOrder;
+        public int startPattern;
+
+        /// <summary>開始位置を置く。</summary>
+        public void SetStart(int order, int pattern, int row)
+        {
+            startOrder = order;
+            startPattern = pattern;
+            startRow = Math.Max(0, row);
+        }
+
+        /// <summary>開始位置が順序表の今のエントリを指しているか（曲の再生をそこから始められるか）。</summary>
+        public bool StartInSong => song != null && startOrder >= 0 && startOrder < song.order.Count && song.order[startOrder] == startPattern;
+
+        /// <summary>今表示しているパターン・エントリの位置（順序表のエントリ。曲に並べていない表示なら -1）。</summary>
+        public int ViewOrder => song == null ? -1
+            : orderIndex >= 0 && orderIndex < song.order.Count && song.order[orderIndex] == patternIndex ? orderIndex
+            : song.order.IndexOf(patternIndex);
+
+        /// <summary>
+        /// 今の表示で開始位置の印を出す行（別のアレンジメント・パターンの位置なら -1）。
+        /// 同じパターンが順序表に何度も出ても、置いたエントリのときだけ出す。
+        /// </summary>
+        public int ShownStartRow
+        {
+            get
+            {
+                var p = CurrentPattern;
+                if (p == null || startPattern != patternIndex || startRow >= p.length) return -1;
+                if (startOrder < 0) return startRow;
+                return StartInSong && startOrder == ViewOrder ? startRow : -1;
+            }
+        }
         public int cursorCh;
         public int cursorCol;
         public int octave = 4;

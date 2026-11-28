@@ -128,7 +128,7 @@ namespace UniDAW.Composer
                 ui.root.EnableInClassList("beat", r % rpb == 0);
                 ui.root.EnableInClassList("bar", r % (rpb * 4) == 0);
                 ui.root.EnableInClassList("cursor-row", r == ctx.State.cursorRow);
-                ui.num.EnableInClassList("start", r == ctx.State.startRow);
+                ui.num.EnableInClassList("start", r == ctx.State.ShownStartRow);
                 for (int c = 0; c < Song.ChannelCount; c++)
                 {
                     int tl = p.TrackLength(c);

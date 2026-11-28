@@ -92,6 +92,8 @@ namespace UniDAW.Composer
         {
             if (state.song == null) return;
             state.loop = false;
+            order = Math.Max(0, Math.Min(order, state.song.order.Count - 1));
+            state.SetStart(order, state.song.order[order], 0);
             Prepare().Play(order, 0, CountIn);
             Changed?.Invoke();
         }
@@ -135,21 +137,19 @@ namespace UniDAW.Composer
 
         /// <summary>
         /// 再生開始：サイクルがオンならパターンをループ、オフなら順序表に沿って曲を再生。
-        /// どちらも再生開始位置（<see cref="ComposerState.startRow"/>）の行から始める。
+        /// サイクルは表示中のパターンに開始位置があればそこから、曲は開始位置（アレンジメント＋行）から始める。
         /// </summary>
         public void Start()
         {
             var song = state.song;
             if (song == null) return;
-            if (state.loop) Prepare().PlayPattern(state.patternIndex, StartRowIn(state.patternIndex), CountIn);
-            else Prepare().Play(state.orderIndex, StartRowIn(song.order[state.orderIndex]), CountIn);
-        }
-
-        /// <summary>そのパターンで使う再生開始行（パターンより長ければ頭から）。</summary>
-        int StartRowIn(int pattern)
-        {
-            var p = state.song.GetPattern(pattern);
-            return p != null && state.startRow < p.length ? Math.Max(0, state.startRow) : 0;
+            if (state.loop) Prepare().PlayPattern(state.patternIndex, Math.Max(0, state.ShownStartRow), CountIn);
+            else if (state.StartInSong)
+            {
+                var p = song.GetPattern(state.startPattern);
+                Prepare().Play(state.startOrder, p != null && state.startRow < p.length ? state.startRow : 0, CountIn);
+            }
+            else Prepare().Play(state.orderIndex, 0, CountIn);
         }
 
         /// <summary>Space：再生／停止の切り替え。</summary>

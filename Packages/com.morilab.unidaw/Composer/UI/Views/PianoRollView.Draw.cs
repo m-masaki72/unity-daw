@@ -45,7 +45,7 @@ namespace UniDAW.Composer
             canvas.style.width = p.length * CellW;
             canvas.style.height = (hi - lo + 1) * RowH;
             PlaceOverlay(cursorCol, ctx.State.cursorRow, p.length);
-            PlaceOverlay(startLine, ctx.State.startRow, p.length);
+            PlaceOverlay(startLine, ctx.State.ShownStartRow, p.length);
             ruler.style.width = p.length * CellW;
             ruler.MarkDirtyRepaint();
             UpdatePlayhead();
@@ -97,7 +97,7 @@ namespace UniDAW.Composer
                 p.Line(new Vector2(x, isBar ? 2f : h * 0.6f), new Vector2(x, h), new Color(1f, 1f, 1f, isBar ? 0.4f : 0.18f));
                 if (isBar && r < pat.length) mgc.DrawText((r / bar + 1).ToString(), new Vector2(x + 2f, 1f), 9f, new Color(0.75f, 0.75f, 0.82f));
             }
-            int s = ctx.State.startRow;
+            int s = ctx.State.ShownStartRow;
             if (s < 0 || s >= pat.length) return;
             float sx = s * CellW;
             p.fillColor = StartColor;

@@ -168,6 +168,9 @@ namespace UniDAW.Composer
             if (Song == null) return;
             State.orderIndex = Mathf.Clamp(idx, 0, Song.order.Count - 1);
             State.patternIndex = Song.order[State.orderIndex];
+            // 別のエントリを選んだら開始位置もその頭へ（再生追従では動かさない）
+            if (!State.StartInSong || State.startOrder != State.orderIndex)
+                State.SetStart(State.orderIndex, State.patternIndex, 0);
             State.Clamp();
             Changed?.Invoke();
         }
@@ -179,7 +182,7 @@ namespace UniDAW.Composer
             State.orderIndex = 0;
             State.patternIndex = Song.order[0];
             State.cursorRow = 0;
-            State.startRow = 0;
+            State.SetStart(0, State.patternIndex, 0);
             State.Clamp();
             if (Transport.IsPlaying) Transport.Start();
             Changed?.Invoke();
@@ -191,8 +194,9 @@ namespace UniDAW.Composer
             var p = State.CurrentPattern;
             if (p == null) return;
             row = Mathf.Clamp(row, 0, p.length - 1);
-            if (row == State.startRow) return;
-            State.startRow = row;
+            int order = State.ViewOrder;
+            if (row == State.ShownStartRow && order == State.startOrder) return;
+            State.SetStart(order, State.patternIndex, row);
             if (Transport.IsPlaying) Transport.Start();
             Changed?.Invoke();
         }
@@ -201,7 +205,7 @@ namespace UniDAW.Composer
         public void PlayFromCursor()
         {
             if (State.CurrentPattern == null) return;
-            State.startRow = Mathf.Clamp(State.cursorRow, 0, State.CurrentPattern.length - 1);
+            State.SetStart(State.ViewOrder, State.patternIndex, Mathf.Clamp(State.cursorRow, 0, State.CurrentPattern.length - 1));
             Transport.Start();
             Changed?.Invoke();
         }

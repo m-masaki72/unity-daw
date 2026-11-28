@@ -238,11 +238,35 @@ namespace UniDAW.Tests
 
                 session.Transport.Stop();
                 state.loop = false;
-                state.orderIndex = 1;
+                session.Transport.Start();
+                e.Render(buf, 0, 32, 2);
+                Assert.AreEqual(0, e.PlayingOrder);
+                Assert.AreEqual(20, e.PlayingRow, "曲の再生も開始位置（アレンジメント＋行）から");
+
+                // 再生追従で表示が別のエントリへ移っても、開始位置はもとのアレンジメントのまま
+                session.Transport.Stop();
+                session.FollowPlayback(0, 1);
+                Assert.AreEqual(-1, state.ShownStartRow, "同じパターンでも別のエントリには印を出さない");
+                session.Transport.Start();
+                e.Render(buf, 0, 32, 2);
+                Assert.AreEqual(0, e.PlayingOrder, "追従で移った先ではなく置いたエントリから");
+                Assert.AreEqual(20, e.PlayingRow);
+
+                // エントリを選ぶと開始位置はその頭、そこで置き直せばそのエントリの行
+                session.Transport.Stop();
+                session.SelectOrder(1);
+                Assert.AreEqual(1, state.startOrder);
+                Assert.AreEqual(0, state.startRow);
+                session.SetStartRow(7);
                 session.Transport.Start();
                 e.Render(buf, 0, 32, 2);
                 Assert.AreEqual(1, e.PlayingOrder);
-                Assert.AreEqual(20, e.PlayingRow, "曲の再生も選択中の順序の開始位置から");
+                Assert.AreEqual(7, e.PlayingRow);
+                session.Transport.Stop();
+                session.FollowPlayback(0, 0);
+                Assert.AreEqual(-1, state.ShownStartRow);
+                session.FollowPlayback(0, 1);
+                Assert.AreEqual(7, state.ShownStartRow);
 
                 session.Transport.Stop();
                 state.cursorRow = 5;
