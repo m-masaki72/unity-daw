@@ -248,6 +248,10 @@ daw.Visible = false;             // 隠す（隠すときに保存）。Save() �
 
 どちらも SIL Open Font License 1.1 で、ゲームに同梱して配布できます（ライセンス文は `Fonts/OFL-*.txt`。配布物にも添えてください）。ゲーム内 DAW の `font` に FontAsset を入れると画面全体をそれに差し替えます（トラッカーは等幅のまま）。
 
+## 曲データの版
+
+Song は `formatVersion`（データの版）を持ちます。版番号を持たない古い曲は 0 として読み込まれ、開いたときに今の版（`Song.CurrentFormat`）へ上がります。今の UniDAW より新しい版で保存された曲は、読めない項目を消してしまわないよう読み取り専用で開きます（UniDAW を更新すれば編集できます）。項目の意味を変えるときは `CurrentFormat` を上げ、`Song.Upgrade` に変換を足してください。
+
 ## デモ
 デモはパッケージ本体に含めず、UPM のサンプルとして同梱しています。Package Manager で UniDAW を選び、Samples の **Demo** を Import すると `Assets/Samples/UniDAW/<version>/Demo/` に入ります。File > Import Demo Songs / 開始画面の Demo Songs… でも同じ場所に取り込んでデモ曲を開きます（埋め込み・ローカルのパッケージで Package Manager に Import ボタンが出ない場合もこちらで入ります。取り込み済みなら足りないファイルだけ足します）。
 

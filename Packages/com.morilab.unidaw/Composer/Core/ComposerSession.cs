@@ -83,7 +83,7 @@ namespace UniDAW.Composer
         public int CursorRow => State.cursorRow;
         public int CursorChannel => State.cursorCh;
         public int CursorCol => State.cursorCol;
-        public bool IsReadOnly => Platform.IsReadOnly(State.song);
+        public bool IsReadOnly => Platform.IsReadOnly(State.song) || State.song != null && State.song.IsNewerFormat;
 
         public void NotifyChanged() => Changed?.Invoke();
         public void Notify(string message) => Notified?.Invoke(message);
@@ -97,6 +97,8 @@ namespace UniDAW.Composer
             State.Clamp();
             Transport.Attach(s);
             Changed?.Invoke();
+            if (s != null && s.IsNewerFormat)
+                Notify($"新しい版の UniDAW で保存された曲ですわ（データ版 {s.formatVersion}）。壊さないよう読み取り専用で開きますの。UniDAW を更新してくださいませ");
         }
 
         /// <summary>Undo/Redo 後：データの整合を取り直して再表示。</summary>
