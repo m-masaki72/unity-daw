@@ -44,6 +44,123 @@ namespace UniDAW.Tests
             public void DispatchEvents() { }
         }
 
+        static Song MakeSfx(int ch, int note, int rows = 4)
+        {
+            var s = MakeSong(rows);
+            s.patterns[0].tracks[ch].cells[0].note = note;
+            s.patterns[0].tracks[ch].cells[0].instrument = ch == 3 ? Song.InstSnare : Song.InstLead;
+            return s;
+        }
+
+        static float Peak(float[] buf)
+        {
+            float m = 0f;
+            foreach (var v in buf) m = Math.Max(m, Math.Abs(v));
+            return m;
+        }
+
+        [Test]
+        public void Sfx_BorrowsChannelOnceAndGivesBack()
+        {
+            var sfx = MakeSfx(0, 72);
+            var noise = MakeSfx(3, 8);
+            var both = MakeSfx(0, 60);
+            both.patterns[0].tracks[3].cells[0].note = 4;
+            try
+            {
+                Assert.AreEqual(1, ChipEngine.SfxChannelMask(sfx));
+                Assert.AreEqual(9, ChipEngine.SfxChannelMask(both));
+                var e = new ChipEngine(Rate);
+                e.Mute[0] = true; // BGM のレイヤーを抜いていても効果音は鳴る
+                Assert.IsTrue(e.PlaySfx(sfx));
+                var head = Render(e, Rate / 20);
+                Assert.AreEqual(1, e.SfxChannels, "鳴っている間はチャンネル 0 を借りる");
+                Assert.Greater(Peak(head), 0.01f, "BGM を止めていても鳴る");
+                Render(e, Rate); // 4 行（150bpm・4 行/拍）は 0.4 秒で終わる
+                Assert.AreEqual(0, e.SfxChannels, "1 回鳴らしたらチャンネルを返す");
+
+                e.PlaySfx(sfx, 5);
+                Render(e, 64);
+                e.PlaySfx(both, 0);
+                Render(e, 64);
+                Assert.AreEqual(1, e.SfxChannels, "優先度の高い効果音が鳴っていれば重なるものは鳴らさない");
+                e.PlaySfx(noise, 0);
+                Render(e, 64);
+                Assert.AreEqual(9, e.SfxChannels, "重ならないチャンネルは同時に鳴らせる");
+                e.PlaySfx(both, 5);
+                Render(e, 64);
+                Assert.AreEqual(9, e.SfxChannels, "同じ優先度なら置き換える");
+                e.StopSfx();
+                Render(e, 64);
+                Assert.AreEqual(0, e.SfxChannels);
+                Assert.IsFalse(e.PlaySfx(MakeSong(4)), "ノートのない効果音は鳴らせない");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(sfx);
+                UnityEngine.Object.DestroyImmediate(noise);
+                UnityEngine.Object.DestroyImmediate(both);
+            }
+        }
+
+        [Test]
+        public void Sfx_BgmKeepsRunningUnderneath()
+        {
+            var song = MakeSong(64);
+            var sfx = MakeSfx(0, 84);
+            try
+            {
+                for (int r = 0; r < 64; r += 4) song.patterns[0].tracks[0].cells[r].note = 48;
+                var e = new ChipEngine(Rate) { Song = song };
+                e.Play();
+                Render(e, Rate / 10);
+                e.PlaySfx(sfx);
+                Render(e, Rate / 20);
+                Assert.AreEqual(48f, e.GetChannelPitch(0), 0.6f, "BGM のチャンネルは裏で 48 のまま進む");
+                int before = e.PlayingRow;
+                Render(e, Rate);
+                Assert.Greater(e.PlayingRow, before, "効果音の間も BGM は進む");
+                Assert.AreEqual(0, e.SfxChannels);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+                UnityEngine.Object.DestroyImmediate(sfx);
+            }
+        }
+
+        [Test]
+        public void FormatVersion_UpgradesOldAndLocksNewer()
+        {
+            var song = MakeSong(16);
+            try
+            {
+                Assert.AreEqual(Song.CurrentFormat, song.formatVersion, "新しい曲は今の版");
+                song.formatVersion = 0;
+                song.Validate();
+                Assert.AreEqual(Song.CurrentFormat, song.formatVersion, "版のない古いデータは今の版へ上がる");
+
+                var old = ScriptableObject.CreateInstance<Song>();
+                UnityEngine.JsonUtility.FromJsonOverwrite("{\"title\":\"Old\"}", old);
+                Assert.AreEqual(0, old.formatVersion, "版番号を持たない JSON は 0 として読まれる");
+                old.Validate();
+                Assert.AreEqual(Song.CurrentFormat, old.formatVersion);
+                UnityEngine.Object.DestroyImmediate(old);
+
+                song.formatVersion = Song.CurrentFormat + 1;
+                song.Validate();
+                Assert.AreEqual(Song.CurrentFormat + 1, song.formatVersion, "新しい版は下げない");
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, new TestHost()), DawPlatform.Current);
+                session.SetSong(song);
+                Assert.IsTrue(session.IsReadOnly, "新しい版の曲は読み取り専用");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
         [Test]
         public void StartRow_PlaysFromLocator_InPatternAndSong()
         {

@@ -137,6 +137,20 @@ namespace UniDAW
         public void Stop() => Engine?.Stop();
 
         /// <summary>
+        /// 効果音を鳴らす（短い Song を 1 回）。効果音のノートがあるチャンネルを BGM から借り、終わったら返す。
+        /// 同じチャンネルの効果音は、優先度が同じか高ければ置き換える。BGM を止めていても鳴る。
+        /// </summary>
+        public bool PlaySfx(Song sfx, int priority = 0)
+        {
+            if (Engine == null) return false;
+            EnsureSourceRunning();
+            return Engine.PlaySfx(sfx, priority);
+        }
+
+        /// <summary>鳴っている効果音をすべて止める。</summary>
+        public void StopSfx() => Engine?.StopSfx();
+
+        /// <summary>
         /// 順序表の位置 <paramref name="order"/> へ移る予約（既定は次の小節の頭、false なら今のパターンの終わり）。
         /// ループ再生（loopPatternOnly）中はパターン番号として扱う。
         /// </summary>

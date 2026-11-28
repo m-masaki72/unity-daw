@@ -205,12 +205,17 @@ Fx はエフェクトの種類（V デューティ、4 ビブラートなど）�
 - `onBeat(bar, beatInBar)` / `onBar(bar)` / `onSection(order)`（UnityEvent）と `BeatTriggered`（C# event）で拍・小節・区間の頭を受け取れる（4/4 として数える）
 - `QueueSection(order)` / `QueueSection("B")`：次の小節の頭で別の区間へ移る。`atNextBar: false` なら今のパターンの終わりで移る。`-1` で取り消し
 - `SetLayer(channel, on)`：パートの抜き差し（曲のミキサー設定はそのまま）
+- `PlaySfx(sfx, priority)` / `StopSfx()`：効果音。短い Song を 1 回だけ鳴らし、その間はノートのあるチャンネルを BGM から借りる（NES のドライバと同じ）。BGM は裏で進み続け、効果音が終わるとチャンネルは BGM に戻る。同じチャンネルの効果音は、優先度が同じか高ければ置き換え、低ければ鳴らさない。重ならないチャンネルの効果音は同時に鳴る。BGM を止めていても、`SetLayer` で抜いたチャンネルでも鳴る
+> 効果音は普通の曲と同じく DAW で作ります（1 パターンの短い Song。楽器・エフェクトは曲と同じに鳴ります）。BGM と同じ `UniDAWPlayer` で鳴らすので、借りたチャンネルのミキサー（音量・パン・EQ）を通ります。
+
 - 再生中に音声デバイスが替わっても、再生位置・ミュート・メトロノーム等の設定を引き継ぐ。音声の処理で例外が出たらそのブロックは無音にして、Console に 1 度だけ出す
 
 ```csharp
 player.onBar.AddListener(bar => Debug.Log($"bar {bar}"));
 player.QueueSection("Boss");   // 戦闘に入ったら次の小節から Boss 区間へ
 player.SetLayer(3, false);     // ノイズを抜く
+player.PlaySfx(jumpSfx);       // ジャンプ音（Pulse 2 だけに書いた Song なら Pulse 2 を借りる）
+player.PlaySfx(hitSfx, 10);    // 被弾音は優先度を上げて、ほかの効果音に消されないように
 ```
 
 ## ゲーム内 DAW（UniDAWComposer）

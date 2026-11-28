@@ -32,7 +32,7 @@ namespace UniDAW
     /// このクラスは行・tick の進行（シーケンサー）を受け持ち、発音は <see cref="ChipChannel"/>、
     /// ミックスは <see cref="ChipMixer"/>、トリガー条件は <see cref="TriggerConditions"/> に任せる。
     /// </summary>
-    public sealed class ChipEngine
+    public sealed partial class ChipEngine
     {
         public const int Channels = Song.ChannelCount;
         const int MaxQueuedNoteEvents = 512;
@@ -52,12 +52,13 @@ namespace UniDAW
             public RowCell cell;
         }
 
-        enum CmdType { Play, PlayPattern, Stop, NoteOn, NoteOff, AllNotesOff, Queue }
+        enum CmdType { Play, PlayPattern, Stop, NoteOn, NoteOff, AllNotesOff, Queue, PlaySfx, StopSfx }
 
         struct Command
         {
             public CmdType type;
             public int a, b, c, d;
+            public Song obj;
         }
 
         readonly ChipChannel[] channels = new ChipChannel[Channels];
@@ -230,7 +231,7 @@ namespace UniDAW
         {
             DrainCommands();
             var s = song;
-            mixer.BeginBlock(s, Mute, Solo, MasterVolume, CurrentBpm(s), frames, BypassMaster ? null : (MasterOverride ?? s?.master));
+            mixer.BeginBlock(s, MuteForMix(), Solo, MasterVolume, CurrentBpm(s), frames, BypassMaster ? null : (MasterOverride ?? s?.master));
             mixer.Meter = playing ? Loudness : null;
             mixer.SetAudition(AuditionBypass, AuditionGainDb);
 
@@ -243,8 +244,9 @@ namespace UniDAW
                     Tick(s);
                     samplesToTick += SamplesPerTick(s);
                 }
+                if (SfxChannels != 0) StepSfx();
 
-                mixer.Mix(channels, sampleRate, out float l, out float r);
+                mixer.Mix(ChannelsForMix(), sampleRate, out float l, out float r);
                 float k = click.Next(MetronomeVolume);
                 l += k;
                 r += k;
@@ -290,6 +292,12 @@ namespace UniDAW
                         break;
                     case CmdType.AllNotesOff:
                         CutAll();
+                        break;
+                    case CmdType.PlaySfx:
+                        StartSfx(cmd.obj, cmd.a, cmd.b);
+                        break;
+                    case CmdType.StopSfx:
+                        StopAllSfx();
                         break;
                     case CmdType.Queue:
                         Queued = playing ? Math.Max(-1, cmd.a) : -1;
@@ -513,6 +521,11 @@ namespace UniDAW
                 orderPos++;
                 if (s == null || orderPos >= s.order.Count)
                 {
+                    if (isSfx)
+                    {
+                        StopNow(); // 効果音は 1 回で終わり
+                        return;
+                    }
                     orderPos = 0;
                     songLoops++;
                     SongLoopCount = songLoops;

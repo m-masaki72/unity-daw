@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.47.0] - 2026-11-29
+
+### Added
+- 効果音：`UniDAWPlayer.PlaySfx(sfx, priority)` / `StopSfx()`（`ChipEngine` にも同名）。短い Song を 1 回鳴らし、その間はノートのあるチャンネルを BGM から借りて、終わったら返す。BGM は裏で進み続ける。優先度で置き換え・却下を決め、重ならないチャンネルなら同時に鳴る
+
 ## [0.46.0] - 2026-11-29
 
 ### Added
