@@ -70,7 +70,7 @@ namespace UniDAW.Composer
             if (s.Song == null) return 0;
             if (key.IsChromatic)
             {
-                s.Notify("先にキー（スケール）を選んでくださいまし");
+                s.Notify(Loc.T("先にキー（スケール）を選んでくださいまし", "Pick a key (scale) first"));
                 return 0;
             }
             if (!s.CanEdit()) return 0;
@@ -101,7 +101,7 @@ namespace UniDAW.Composer
 
             int count = Visit(s.CurrentPattern, false);
             if (count > 0) s.ModifyPattern("Conform To Scale", p => Visit(p, true));
-            s.Notify(count > 0 ? $"{count} 音を {key} に合わせましたわ" : $"すべて {key} の音ですわ");
+            s.Notify(count > 0 ? Loc.T($"{count} 音を {key} に合わせましたわ", $"Fitted {count} notes to {key}") : Loc.T($"すべて {key} の音ですわ", $"All notes are already in {key}"));
             return count;
         }
 
@@ -133,12 +133,12 @@ namespace UniDAW.Composer
             bool needChords = st.assistBass != BassStyle.None || st.assistChord != ChordStyle.None;
             if (needChords && chords.Count == 0)
             {
-                s.Notify(error ?? "コード進行を入力してくださいまし（例: C G Am F / I V vi IV）");
+                s.Notify(error ?? Loc.T("コード進行を入力してくださいまし（例: C G Am F / I V vi IV）", "Enter a chord progression (e.g. C G Am F / I V vi IV)"));
                 return false;
             }
             if (!needChords && st.assistDrums == DrumStyle.None)
             {
-                s.Notify("作るパートを選んでくださいまし");
+                s.Notify(Loc.T("作るパートを選んでくださいまし", "Pick the parts to generate"));
                 return false;
             }
             if (!s.CanEdit()) return false;
@@ -150,7 +150,7 @@ namespace UniDAW.Composer
                 if (st.assistBass != BassStyle.None) Put(pat, BassChannel, Accompaniment.Bass(chords, len, rpb, st.assistBass, Inst(song, Song.InstBass)));
                 if (st.assistDrums != DrumStyle.None) Put(pat, DrumChannel, Accompaniment.Drums(len, rpb, st.assistDrums, st.assistFill));
             });
-            s.Notify(error != null ? $"伴奏を作りましたわ（{error}）" : $"伴奏を作りましたわ（{chords.Count} コード）");
+            s.Notify(error != null ? Loc.T($"伴奏を作りましたわ（{error}）", $"Generated the backing ({error})") : Loc.T($"伴奏を作りましたわ（{chords.Count} コード）", $"Generated the backing ({chords.Count} chords)"));
             return true;
         }
 
@@ -178,7 +178,7 @@ namespace UniDAW.Composer
             int ch = State.cursorCh;
             if (Song.Kinds[ch] == ChannelKind.Noise)
             {
-                s.Notify("メロディの提案は音程のあるチャンネル（Pulse / Triangle）で使ってくださいまし");
+                s.Notify(Loc.T("メロディの提案は音程のあるチャンネル（Pulse / Triangle）で使ってくださいまし", "Melody suggestions work on pitched channels (Pulse / Triangle)"));
                 return 0;
             }
             if (!s.CanEdit()) return 0;
@@ -197,7 +197,7 @@ namespace UniDAW.Composer
             }
             if (rows <= 0)
             {
-                s.Notify("トラックの終わりですわ。カーソルを手前に置いてくださいまし");
+                s.Notify(Loc.T("トラックの終わりですわ。カーソルを手前に置いてくださいまし", "End of the track. Move the cursor earlier"));
                 return 0;
             }
 
@@ -224,7 +224,7 @@ namespace UniDAW.Composer
             roll.ReplaceRange(reroll ? "AI Reroll" : "AI Continue", from, to,
                 notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst))));
             last = (song, pi, ch, from, rows);
-            s.Notify($"{notes.Count} 音を提案しましたわ（行 {from}〜{to - 1}、学習 {model.TrainedSteps} 手）。別案は Reroll");
+            s.Notify(Loc.T($"{notes.Count} 音を提案しましたわ（行 {from}〜{to - 1}、学習 {model.TrainedSteps} 手）。別案は Reroll", $"Suggested {notes.Count} notes (rows {from}-{to - 1}, learned from {model.TrainedSteps} steps). Reroll for another"));
             return notes.Count;
         }
 

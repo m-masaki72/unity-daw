@@ -54,18 +54,18 @@ namespace UniDAW.Composer
         // ---- 共通の流れ
 
         public void ImportMidi(VoiceAssignMode mode) =>
-            PickImportFile("Import MIDI", "MIDI ファイル（.mid）", new[] { ".mid", ".midi" }, p => ImportMidiFrom(p, mode));
+            PickImportFile("Import MIDI", Loc.T("MIDI ファイル（.mid）", "MIDI file (.mid)"), new[] { ".mid", ".midi" }, p => ImportMidiFrom(p, mode));
 
         public void ImportMidiFrom(string path, VoiceAssignMode mode) =>
-            Import(path, "MIDI の読み込みに失敗しましたわ… ", () =>
+            Import(path, Loc.T("MIDI の読み込みに失敗しましたわ… ", "Failed to read the MIDI file… "), () =>
             {
                 var song = SongIO.ImportMidi(path, new MidiImportOptions { mode = mode }, out var report);
                 return (song, $"{report.patterns} patterns, dropped {report.droppedNotes}");
             });
 
         public void ImportFamiTracker() =>
-            PickImportFile("Import FamiTracker Text", "FamiTracker の Export text（.txt）", new[] { ".txt" }, path =>
-                Import(path, "FamiTracker テキストの読み込みに失敗しましたわ… ", () =>
+            PickImportFile("Import FamiTracker Text", Loc.T("FamiTracker の Export text（.txt）", "FamiTracker Export text (.txt)"), new[] { ".txt" }, path =>
+                Import(path, Loc.T("FamiTracker テキストの読み込みに失敗しましたわ… ", "Failed to read the FamiTracker text… "), () =>
                 {
                     var song = SongIO.ImportFamiTracker(path, out var report);
                     return (song, report.ToString());
@@ -84,7 +84,7 @@ namespace UniDAW.Composer
                 }
                 Show(stored);
                 Debug.Log($"[UniDAW] import {System.IO.Path.GetFileName(path)}: {report}");
-                s.Notify("インポート完了: " + report);
+                s.Notify(Loc.T("インポート完了: ", "Imported: ") + report);
             }
             catch (Exception ex)
             {
@@ -97,7 +97,7 @@ namespace UniDAW.Composer
 
         public void ExportMidi() => Export("Export MIDI", ".mid", "MIDI", SongIO.ExportMidi);
 
-        public void ExportFamiTracker() => Export("Export FamiTracker Text", ".txt", "FamiTracker テキスト", (song, path) =>
+        public void ExportFamiTracker() => Export("Export FamiTracker Text", ".txt", Loc.T("FamiTracker テキスト", "FamiTracker text"), (song, path) =>
         {
             var report = SongIO.ExportFamiTracker(song, path);
             Debug.Log($"[UniDAW] export {System.IO.Path.GetFileName(path)}: {report}");
@@ -112,13 +112,13 @@ namespace UniDAW.Composer
                 if (string.IsNullOrEmpty(path)) return;
                 try
                 {
-                    RunWithProgress($"{what} を書き出しています…", () => write(song, path));
-                    s.Notify($"{what} を書き出しましたわ: {path}");
+                    RunWithProgress(Loc.T($"{what} を書き出しています…", $"Exporting {what}…"), () => write(song, path));
+                    s.Notify(Loc.T($"{what} を書き出しましたわ: {path}", $"Exported {what}: {path}"));
                 }
                 catch (Exception ex)
                 {
                     Debug.LogException(ex);
-                    ReportError($"{what} を書き出せませんでしたわ… " + ex.Message);
+                    ReportError(Loc.T($"{what} を書き出せませんでしたわ… ", $"Could not export {what}… ") + ex.Message);
                 }
             });
         }
@@ -128,19 +128,19 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song == null) return;
             var baseName = SongIO.BaseName(song);
-            PickExportFolder("Export Stems（チャンネル別 WAV）", baseName, dir =>
+            PickExportFolder(Loc.T("Export Stems（チャンネル別 WAV）", "Export Stems (WAV per channel)"), baseName, dir =>
             {
                 if (string.IsNullOrEmpty(dir)) return;
                 try
                 {
                     string[] paths = null;
-                    RunWithProgress("ステムを書き出しています…", () => paths = SongIO.ExportStems(song, dir, baseName));
-                    s.Notify($"ステムを {paths.Length} 本書き出しましたわ: {dir}");
+                    RunWithProgress(Loc.T("ステムを書き出しています…", "Exporting stems…"), () => paths = SongIO.ExportStems(song, dir, baseName));
+                    s.Notify(Loc.T($"ステムを {paths.Length} 本書き出しましたわ: {dir}", $"Exported {paths.Length} stems: {dir}"));
                 }
                 catch (Exception ex)
                 {
                     Debug.LogException(ex);
-                    ReportError("ステムを書き出せませんでしたわ… " + ex.Message);
+                    ReportError(Loc.T("ステムを書き出せませんでしたわ… ", "Could not export the stems… ") + ex.Message);
                 }
             });
         }

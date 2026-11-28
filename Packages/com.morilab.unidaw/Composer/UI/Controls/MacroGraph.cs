@@ -42,7 +42,7 @@ namespace UniDAW.Composer
             hover = new Label { pickingMode = PickingMode.Ignore };
             hover.AddToClassList("cd-macro-hover");
             Add(hover);
-            tooltip = "ドラッグで描画（右の空き列に描くと伸びる）・右クリックでメニュー\n下段: Loop / Release レーンをクリックで位置を設定";
+            tooltip = Loc.T("ドラッグで描画（右の空き列に描くと伸びる）・右クリックでメニュー\n下段: Loop / Release レーンをクリックで位置を設定", "Drag to draw (drawing past the end extends it), right-click for menu\nBottom: click the Loop / Release lanes to set them");
             generateVisualContent += Draw;
             RegisterCallback<PointerDownEvent>(OnPointerDown);
             RegisterCallback<PointerMoveEvent>(OnPointerMove);
@@ -192,13 +192,13 @@ namespace UniDAW.Composer
         {
             var m = new DawMenu(ComposerRoot.PlatformOf(this));
             bool inside = col < Length;
-            Item(m, $"ここで終わる（長さ {col + 1}）", true, () => { SetLength(col + 1); Commit(); });
-            Item(m, $"ループ開始をここに（{col}）", inside, () => { seq.loop = col; Commit(); });
-            Item(m, $"リリース開始をここに（{col}）", inside, () => { seq.release = col; Commit(); });
+            Item(m, Loc.T($"ここで終わる（長さ {col + 1}）", $"End here (length {col + 1})"), true, () => { SetLength(col + 1); Commit(); });
+            Item(m, Loc.T($"ループ開始をここに（{col}）", $"Loop starts here ({col})"), inside, () => { seq.loop = col; Commit(); });
+            Item(m, Loc.T($"リリース開始をここに（{col}）", $"Release starts here ({col})"), inside, () => { seq.release = col; Commit(); });
             m.AddSeparator("");
-            Item(m, "ループを解除", seq.loop >= 0, () => { seq.loop = -1; Commit(); });
-            Item(m, "リリースを解除", seq.release >= 0, () => { seq.release = -1; Commit(); });
-            Item(m, "すべて消去", Length > 0, () => { seq = new Sequence(); Commit(); });
+            Item(m, Loc.T("ループを解除", "Clear loop"), seq.loop >= 0, () => { seq.loop = -1; Commit(); });
+            Item(m, Loc.T("リリースを解除", "Clear release"), seq.release >= 0, () => { seq.release = -1; Commit(); });
+            Item(m, Loc.T("すべて消去", "Clear all"), Length > 0, () => { seq = new Sequence(); Commit(); });
             m.DropDown(new Rect(this.LocalToWorld(pos), Vector2.zero));
         }
 

@@ -13,10 +13,10 @@ namespace UniDAW
 
         public override string ToString() =>
             $"{patterns} patterns, {instruments} instruments, skipped fx {skippedFx}" +
-            (skippedMacros > 0 ? $", 未対応マクロ {skippedMacros}" : "") +
-            (clampedTempo > 0 ? $", 範囲外テンポ {clampedTempo}" : "") +
-            (tracks > 1 ? $", 先頭の曲のみ（全 {tracks} 曲）" : "") +
-            (skippedChannels > 0 ? $", 2A03 以外の {skippedChannels} ch は無視" : "");
+            (skippedMacros > 0 ? Loc.T($", 未対応マクロ {skippedMacros}", $", unsupported macros {skippedMacros}") : "") +
+            (clampedTempo > 0 ? Loc.T($", 範囲外テンポ {clampedTempo}", $", out-of-range tempo {clampedTempo}") : "") +
+            (tracks > 1 ? Loc.T($", 先頭の曲のみ（全 {tracks} 曲）", $", first track only (of {tracks})") : "") +
+            (skippedChannels > 0 ? Loc.T($", 2A03 以外の {skippedChannels} ch は無視", $", ignored {skippedChannels} non-2A03 channels") : "");
     }
 
     /// <summary>

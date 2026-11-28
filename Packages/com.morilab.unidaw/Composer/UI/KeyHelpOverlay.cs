@@ -30,9 +30,9 @@ namespace UniDAW.Composer
             var head = new VisualElement();
             head.AddToClassList("cd-keyhelp-head");
             head.Add(ComposerContext.Title("Keys"));
-            search = new TextField { tooltip = "キーや操作の名前で絞り込む（空白区切りで AND。Esc で閉じる）" };
+            search = new TextField { tooltip = Loc.T("キーや操作の名前で絞り込む（空白区切りで AND。Esc で閉じる）", "Filter by key or action (space-separated words must all match; Esc closes)") };
             search.AddToClassList("cd-keyhelp-search");
-            search.textEdition.placeholder = "検索（例：移調、Ctrl、ノート）";
+            search.textEdition.placeholder = Loc.T("検索（例：移調、Ctrl、ノート）", "Search (e.g. transpose, Ctrl, note)");
             search.RegisterValueChangedCallback(_ => Rebuild());
             // 入力欄にフォーカスがあるとウィンドウのキー処理は動かないので、Esc はここで閉じる
             search.RegisterCallback<KeyDownEvent>(e =>
@@ -48,7 +48,7 @@ namespace UniDAW.Composer
             var spacer = new VisualElement();
             spacer.style.flexGrow = 1;
             head.Add(spacer);
-            head.Add(new Button(Close) { text = "×", tooltip = "閉じる（F1 / Esc）" });
+            head.Add(new Button(Close) { text = "×", tooltip = Loc.T("閉じる（F1 / Esc）", "Close (F1 / Esc)") });
             card.Add(head);
             var sv = new ScrollView();
             sv.style.flexShrink = 1;
@@ -70,7 +70,7 @@ namespace UniDAW.Composer
             if (preset == builtPreset && view == builtView && search.value == builtQuery) return;
             builtPreset = preset;
             builtView = view;
-            presetLabel.text = DawKeys.DisplayName(preset) + " 準拠";
+            presetLabel.text = DawKeys.DisplayName(preset) + Loc.T(" 準拠", " layout");
             Rebuild();
         }
 
@@ -81,7 +81,7 @@ namespace UniDAW.Composer
             var sections = KeyHelp.Arrange(KeyHelp.Sections(builtPreset), builtView, builtQuery);
             if (sections.Count == 0)
             {
-                var none = new Label($"「{builtQuery}」に合う操作はありません");
+                var none = new Label(Loc.T($"「{builtQuery}」に合う操作はありません", $"Nothing matches \"{builtQuery}\""));
                 none.AddToClassList("cd-keyhelp-empty");
                 columns.Add(none);
                 return;
@@ -91,7 +91,7 @@ namespace UniDAW.Composer
                 var box = new VisualElement();
                 box.AddToClassList("cd-keyhelp-sec");
                 box.EnableInClassList("current", sec.IsFor(builtView));
-                var title = new Label(sec.IsFor(builtView) ? sec.Title + "（いまの表示）" : sec.Title);
+                var title = new Label(sec.IsFor(builtView) ? sec.Title + Loc.T("（いまの表示）", " (current view)") : sec.Title);
                 title.AddToClassList("cd-keyhelp-title");
                 box.Add(title);
                 foreach (var (keys, desc) in sec.Rows)

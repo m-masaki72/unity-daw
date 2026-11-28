@@ -99,7 +99,7 @@ namespace UniDAW.Composer
             taskSong = song;
             song = snapshot = Snapshot(song);
             var master = song.master.Clone();
-            Status = "解析中…（曲をレンダリングしています）";
+            Status = Loc.T("解析中…（曲をレンダリングしています）", "Analyzing… (rendering the song)");
             analyzeTask = Task.Run(() => MasterAnalysis.Analyze(song, master));
             session.NotifyChanged();
         }
@@ -112,7 +112,7 @@ namespace UniDAW.Composer
             taskSong = song;
             song = snapshot = Snapshot(song);
             var master = song.master.Clone();
-            Status = $"ラウドネスを {master.targetLufs:0.#} LUFS に合わせています…";
+            Status = Loc.T($"ラウドネスを {master.targetLufs:0.#} LUFS に合わせています…", $"Matching loudness to {master.targetLufs:0.#} LUFS…");
             matchTask = Task.Run(() => MasterAnalysis.MatchLoudness(song, master, out _));
             session.NotifyChanged();
         }
@@ -161,7 +161,7 @@ namespace UniDAW.Composer
                 DropSnapshot();
                 if (t.IsFaulted)
                 {
-                    Status = "解析に失敗しました：" + t.Exception?.GetBaseException().Message;
+                    Status = Loc.T("解析に失敗しました：", "Analysis failed: ") + t.Exception?.GetBaseException().Message;
                     Report = null;
                 }
                 else
@@ -178,8 +178,8 @@ namespace UniDAW.Composer
                 matchTask = null;
                 taskSong = null;
                 DropSnapshot();
-                if (t.IsFaulted) Status = "ラウドネス合わせに失敗しました：" + t.Exception?.GetBaseException().Message;
-                else if (t.Result == null) Status = "音が出ていないので合わせられません";
+                if (t.IsFaulted) Status = Loc.T("ラウドネス合わせに失敗しました：", "Loudness matching failed: ") + t.Exception?.GetBaseException().Message;
+                else if (t.Result == null) Status = Loc.T("音が出ていないので合わせられません", "The song is silent, so it cannot be matched");
                 else
                 {
                     float gain = t.Result.gainDb;
@@ -190,7 +190,7 @@ namespace UniDAW.Composer
                         s.master.gainDb = gain;
                     });
                     Status = "";
-                    session.Notify($"マスターのゲインを {gain:+0.0;-0.0;0} dB にしました");
+                    session.Notify(Loc.T($"マスターのゲインを {gain:+0.0;-0.0;0} dB にしました", $"Set the master gain to {gain:+0.0;-0.0;0} dB"));
                     Analyze();
                     return;
                 }

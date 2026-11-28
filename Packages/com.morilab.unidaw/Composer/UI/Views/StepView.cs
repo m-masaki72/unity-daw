@@ -52,13 +52,13 @@ namespace UniDAW.Composer
                 var name = new Label(Song.ChannelNames[c]);
                 name.AddToClassList("cd-chname");
                 head.Add(name);
-                ui.mute = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = "ミュート" };
-                ui.solo = new Button(() => ctx.Mixer.ToggleSolo(ch)) { text = "S", tooltip = "ソロ" };
+                ui.mute = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = Loc.T("ミュート", "Mute") };
+                ui.solo = new Button(() => ctx.Mixer.ToggleSolo(ch)) { text = "S", tooltip = Loc.T("ソロ", "Solo") };
                 ui.mute.AddToClassList("cd-ms");
                 ui.solo.AddToClassList("cd-ms");
                 head.Add(ui.mute);
                 head.Add(ui.solo);
-                ui.len = new IntegerField("Len") { isDelayed = true, tooltip = "トラック長（0 = パターン長）。パターン長より短くするとポリメーター" };
+                ui.len = new IntegerField("Len") { isDelayed = true, tooltip = Loc.T("トラック長（0 = パターン長）。パターン長より短くするとポリメーター", "Track length (0 = pattern length). Shorter than the pattern makes a polymeter") };
                 ui.len.AddToClassList("cd-len");
                 ui.len.RegisterValueChangedCallback(e => ctx.Session.SetTrackLength(ch, e.newValue));
                 head.Add(ui.len);

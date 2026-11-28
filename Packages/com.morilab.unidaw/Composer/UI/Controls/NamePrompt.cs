@@ -46,7 +46,7 @@ namespace UniDAW.Composer
             card.Add(field);
             var row = new VisualElement();
             row.AddToClassList("cd-prompt-buttons");
-            row.Add(new Button(Close) { text = "キャンセル" });
+            row.Add(new Button(Close) { text = Loc.T("キャンセル", "Cancel") });
             var okButton = new Button(Submit) { text = "OK" };
             okButton.AddToClassList("cd-prompt-ok");
             row.Add(okButton);

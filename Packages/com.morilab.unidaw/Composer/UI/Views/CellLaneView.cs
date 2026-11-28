@@ -50,7 +50,7 @@ namespace UniDAW.Composer
             fxField.RegisterValueChangedCallback(e => { fx = ParseLabel(e.newValue); Refresh(); });
             fxField.AddToClassList("cd-lane-fx");
             head.Add(fxField);
-            hint = new Label("ドラッグ: 描く   Shift: 直線   右ドラッグ / Alt: 消す");
+            hint = new Label(Loc.T("ドラッグ: 描く   Shift: 直線   右ドラッグ / Alt: 消す", "Drag: draw   Shift: line   Right-drag / Alt: erase"));
             hint.AddToClassList("cd-chinfo");
             head.Add(hint);
             Add(head);

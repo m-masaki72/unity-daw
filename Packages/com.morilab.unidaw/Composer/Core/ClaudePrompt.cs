@@ -14,7 +14,9 @@ namespace UniDAW.Composer
     /// </summary>
     public static class ClaudePrompt
     {
-        public static readonly string[] TargetNames = { "メロディ", "コード進行", "メロディ＋コード", "曲構成", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手" };
+        public static string[] TargetNames => Loc.English ? TargetNamesEn : TargetNamesJa;
+        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "曲構成", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手" };
+        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Structure", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps" };
 
         /// <summary>ノートかコードを書く依頼か（範囲・チャンネルを持つ）。</summary>
         public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords;
@@ -35,7 +37,9 @@ namespace UniDAW.Composer
             return set;
         }
         /// <summary>チャンネルごとの役割（Assist の表示用）。</summary>
-        public static readonly string[] PartNames = { "メロディ", "ハーモニー", "ベース", "ドラム" };
+        public static string[] PartNames => Loc.English ? PartNamesEn : PartNamesJa;
+        static readonly string[] PartNamesJa = { "メロディ", "ハーモニー", "ベース", "ドラム" };
+        static readonly string[] PartNamesEn = { "Melody", "Harmony", "Bass", "Drums" };
 
         /// <summary>ドラムは GM ドラム番号で頼み、<see cref="UniDAW.Midi.DrumMap"/> でノイズの音に置き換える。</summary>
         public const int DrumMinKey = 35, DrumMaxKey = 59;
@@ -44,13 +48,15 @@ namespace UniDAW.Composer
         public static string TargetLabel(AiTarget t, int ch)
         {
             string part = ch >= 0 && ch < PartNames.Length ? PartNames[ch] : TargetNames[0];
-            return t == AiTarget.Melody ? part : t == AiTarget.MelodyAndChords ? part + "＋コード" : TargetNames[(int)t];
+            return t == AiTarget.Melody ? part : t == AiTarget.MelodyAndChords ? part + Loc.T("＋コード", " + Chords") : TargetNames[(int)t];
         }
 
         public static string[] TargetLabels(int ch) =>
             ((AiTarget[])Enum.GetValues(typeof(AiTarget))).Select(t => TargetLabel(t, ch)).ToArray();
         public static readonly string[] ModelIds = { "claude-opus-5-5", "claude-sonnet-5-5" };
-        public static readonly string[] ModelNames = { "Opus 5.5（高品質）", "Sonnet 5.5（速い）" };
+        public static string[] ModelNames => Loc.English ? ModelNamesEn : ModelNamesJa;
+        static readonly string[] ModelNamesJa = { "Opus 5.5（高品質）", "Sonnet 5.5（速い）" };
+        static readonly string[] ModelNamesEn = { "Opus 5.5 (best)", "Sonnet 5.5 (fast)" };
 
 
         /// <summary>頼む範囲（対象チャンネルの行 from..to-1）。</summary>

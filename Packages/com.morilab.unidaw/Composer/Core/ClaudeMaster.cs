@@ -134,9 +134,9 @@ namespace UniDAW.Composer
         /// <summary>表示用の要約。</summary>
         public static string Label(SongMaster m) =>
             $"EQ {SongMaster.FormatParam(MasterParam.EqLow, m.eqLowDb)}/{SongMaster.FormatParam(MasterParam.EqMid, m.eqMidDb)}/{SongMaster.FormatParam(MasterParam.EqHigh, m.eqHighDb)}" +
-            $" 幅 {SongMaster.FormatParam(MasterParam.Width, m.width)}" +
-            $" コンプ {SongMaster.FormatParam(MasterParam.Threshold, m.compThresholdDb)} {SongMaster.FormatParam(MasterParam.Ratio, m.compRatio)}" +
-            $" ゲイン {SongMaster.FormatParam(MasterParam.Gain, m.gainDb)}" +
-            (m.limiter ? $" CEIL {SongMaster.FormatParam(MasterParam.Ceiling, m.ceilingDb)}" : " リミッター off");
+            $" {Loc.T("幅", "width")} {SongMaster.FormatParam(MasterParam.Width, m.width)}" +
+            $" {Loc.T("コンプ", "comp")} {SongMaster.FormatParam(MasterParam.Threshold, m.compThresholdDb)} {SongMaster.FormatParam(MasterParam.Ratio, m.compRatio)}" +
+            $" {Loc.T("ゲイン", "gain")} {SongMaster.FormatParam(MasterParam.Gain, m.gainDb)}" +
+            (m.limiter ? $" CEIL {SongMaster.FormatParam(MasterParam.Ceiling, m.ceilingDb)}" : Loc.T(" リミッター off", " limiter off"));
     }
 }

@@ -38,8 +38,8 @@ namespace UniDAW.Composer
 
             int tl = p.TrackLength(ch);
             int sel = Roll.Selection.Count;
-            info.text = (tl < p.length ? $"poly {tl}/{p.length}   " : "") + (sel > 0 ? $"{sel} 選択   " : "") +
-                        "ダブルクリック: 作成/削除   ドラッグ: 移動 (Alt 複製)   右端: 長さ   右クリック: メニュー";
+            info.text = (tl < p.length ? $"poly {tl}/{p.length}   " : "") + (sel > 0 ? Loc.T($"{sel} 選択   ", $"{sel} selected   ") : "") +
+                        Loc.T("ダブルクリック: 作成/削除   ドラッグ: 移動 (Alt 複製)   右端: 長さ   右クリック: メニュー", "Double-click: add/delete   Drag: move (Alt copies)   Right edge: length   Right-click: menu");
 
             if (keysBuilt != (lo, hi, noise)) RebuildKeys(noise);
             canvas.style.width = p.length * CellW;

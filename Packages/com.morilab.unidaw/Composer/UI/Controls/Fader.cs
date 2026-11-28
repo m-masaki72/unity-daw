@@ -38,7 +38,7 @@ namespace UniDAW.Composer
             value = defaultValue;
             AddToClassList("cd-fader");
             AddToClassList(vertical ? "vertical" : "horizontal");
-            tooltip = "ドラッグ（Shift で微調整）・ホイールで変更\nダブルクリック / Ctrl+クリックで既定値";
+            tooltip = Loc.T("ドラッグ（Shift で微調整）・ホイールで変更\nダブルクリック / Ctrl+クリックで既定値", "Drag (Shift for fine) or wheel to change\nDouble-click / Ctrl+click for default");
             generateVisualContent += Draw;
             RegisterCallback<PointerDownEvent>(OnPointerDown);
             RegisterCallback<PointerMoveEvent>(OnPointerMove);

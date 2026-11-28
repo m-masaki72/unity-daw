@@ -12,13 +12,15 @@ namespace UniDAW.Composer
     public sealed class InstrumentEditor : VisualElement
     {
         static readonly string[] MacroNames = { "Volume", "Arp", "Pitch", "Duty" };
-        static readonly string[] MacroHelp =
+        static string[] MacroHelp => Loc.English ? MacroHelpEn : MacroHelpJa;
+        static readonly string[] MacroHelpJa =
         {
             "音量 0〜15。tick ごとに 1 つ進む",
             "半音オフセット（-24〜24）。| 0 4 7 で和音アルペジオ",
             "音程の微調整（1/16 半音、tick ごとに積み上がる）。正で上昇、負で下降",
             "デューティ 0〜3（12.5 / 25 / 50 / 75%）。ノイズは 1 で短周期、三角波は無効",
         };
+        static readonly string[] MacroHelpEn = { "Volume 0-15, one step per tick", "Semitone offset (-24 to 24). | 0 4 7 makes a chord arpeggio", "Fine pitch (1/16 semitone, accumulates each tick). Positive rises, negative falls", "Duty 0-3 (12.5 / 25 / 50 / 75%). Noise: 1 = short period; ignored on triangle" };
         static readonly Color[] MacroColors =
         {
             new Color(0.45f, 0.65f, 1f), new Color(1f, 0.75f, 0.35f), new Color(0.5f, 0.9f, 0.6f), new Color(0.85f, 0.55f, 1f),
@@ -57,14 +59,14 @@ namespace UniDAW.Composer
             presetList.AddToClassList("cd-insted-list");
             left.Add(presetList);
             songButtons = ComposerContext.ButtonRow(
-                new Button(() => s.AddInstrument(false)) { text = "New", tooltip = "新しい楽器を追加" },
-                new Button(() => s.AddInstrument(true)) { text = "Dup", tooltip = "選択中の楽器を複製" },
-                new Button(SaveCurrent) { text = "Save", tooltip = "選択中の楽器をプリセットに保存（同じ名前は上書き）" });
+                new Button(() => s.AddInstrument(false)) { text = "New", tooltip = Loc.T("新しい楽器を追加", "Add a new instrument") },
+                new Button(() => s.AddInstrument(true)) { text = "Dup", tooltip = Loc.T("選択中の楽器を複製", "Duplicate the selected instrument") },
+                new Button(SaveCurrent) { text = "Save", tooltip = Loc.T("選択中の楽器をプリセットに保存（同じ名前は上書き）", "Save the selected instrument as a preset (same name overwrites)") });
             left.Add(songButtons);
-            deleteButton = new Button(DeletePreset) { text = "Del", tooltip = "保存したプリセットを消す（内蔵は消せない）" };
+            deleteButton = new Button(DeletePreset) { text = "Del", tooltip = Loc.T("保存したプリセットを消す（内蔵は消せない）", "Delete a saved preset (built-ins cannot be deleted)") };
             presetButtons = ComposerContext.ButtonRow(
-                new Button(() => s.LoadPreset(SelectedPreset?.instrument)) { text = "Load", tooltip = "選択中の楽器をこのプリセットで置き換える（ダブルクリックでも）" },
-                new Button(() => s.AddPreset(SelectedPreset?.instrument)) { text = "Add", tooltip = "新しい楽器として曲に足す" },
+                new Button(() => s.LoadPreset(SelectedPreset?.instrument)) { text = "Load", tooltip = Loc.T("選択中の楽器をこのプリセットで置き換える（ダブルクリックでも）", "Replace the selected instrument with this preset (or double-click)") },
+                new Button(() => s.AddPreset(SelectedPreset?.instrument)) { text = "Add", tooltip = Loc.T("新しい楽器として曲に足す", "Add it to the song as a new instrument") },
                 deleteButton);
             left.Add(presetButtons);
             Add(left);
@@ -74,13 +76,13 @@ namespace UniDAW.Composer
             right.AddToClassList("cd-insted-right");
             var head = new VisualElement();
             head.AddToClassList("cd-insted-head");
-            nameField = new TextField { isDelayed = true, tooltip = "楽器名" };
+            nameField = new TextField { isDelayed = true, tooltip = Loc.T("楽器名", "Instrument name") };
             nameField.AddToClassList("cd-insted-name");
             nameField.RegisterValueChangedCallback(e => s.ModifyInstrument("Rename Instrument", i => i.name = e.newValue));
             head.Add(nameField);
             macroSeg = new SegmentedControl(MacroNames, i => s.SetMacro((MacroKind)i));
             head.Add(macroSeg);
-            var audition = new Button(s.Audition) { text = "▶ Audition", tooltip = "楽器を試聴（曲で使っているチャンネル、無ければ楽器に合う音源で鳴らす）" };
+            var audition = new Button(s.Audition) { text = "▶ Audition", tooltip = Loc.T("楽器を試聴（曲で使っているチャンネル、無ければ楽器に合う音源で鳴らす）", "Preview the instrument (on a channel that uses it, otherwise a matching voice)") };
             head.Add(audition);
             right.Add(head);
 
@@ -90,7 +92,7 @@ namespace UniDAW.Composer
 
             var foot = new VisualElement();
             foot.AddToClassList("cd-insted-foot");
-            seqField = new TextField { isDelayed = true, tooltip = "テキストで直接編集。| = ループ開始、/ = リリース開始" };
+            seqField = new TextField { isDelayed = true, tooltip = Loc.T("テキストで直接編集。| = ループ開始、/ = リリース開始", "Edit as text. | = loop start, / = release start") };
             seqField.AddToClassList("cd-insted-seq");
             seqField.RegisterValueChangedCallback(e => s.SetMacro(ctx.State.macro, Sequence.Parse(e.newValue)));
             foot.Add(seqField);
@@ -122,7 +124,7 @@ namespace UniDAW.Composer
             Instrument.MacroRange(kind, out int min, out int max);
             graph.SetData(seq, min, max, MacroColors[(int)kind]);
             seqField.SetValueWithoutNotify(seq.ToString());
-            info.text = $"{Song.ChannelNames[ctx.State.cursorCh]} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}";
+            info.text = Loc.T($"{Song.ChannelNames[ctx.State.cursorCh]} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{Song.ChannelNames[ctx.State.cursorCh]} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}");
         }
 
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -135,7 +137,7 @@ namespace UniDAW.Composer
             if (inst == null) return;
             InstrumentPresets.Save(inst);
             presets = null;
-            ctx.Session.Notify($"プリセット「{inst.name}」を保存しましたわ");
+            ctx.Session.Notify(Loc.T($"プリセット「{inst.name}」を保存しましたわ", $"Saved preset \"{inst.name}\""));
         }
 
         void DeletePreset()

@@ -26,7 +26,7 @@ namespace UniDAW.Composer
         public LoudnessGraph()
         {
             AddToClassList("cd-loud-graph");
-            tooltip = "ラウドネスの推移（ショートターム 3 秒）。青 = マスターの後、灰 = マスターの前、橙 = 目標。横線は 6 dB ごと";
+            tooltip = Loc.T("ラウドネスの推移（ショートターム 3 秒）。青 = マスターの後、灰 = マスターの前、橙 = 目標。横線は 6 dB ごと", "Loudness over time (short-term 3 s). Blue = after master, grey = before master, orange = target. Lines every 6 dB");
             generateVisualContent += Draw;
         }
 

@@ -142,22 +142,22 @@ namespace UniDAW.Composer
             catch (Exception) { r = null; }
             if (r == null)
             {
-                error = "返答を読めませんでした";
+                error = Loc.T("返答を読めませんでした", "Could not read the reply");
                 return null;
             }
             if (r.type == "error" || r.error != null && !string.IsNullOrEmpty(r.error.message))
             {
-                error = $"API エラー: {r.error?.type} {r.error?.message}".TrimEnd();
+                error = Loc.T($"API エラー: {r.error?.type} {r.error?.message}", $"API error: {r.error?.type} {r.error?.message}").TrimEnd();
                 return null;
             }
             if (r.stop_reason == "refusal")
             {
-                error = "この依頼には応えられないと返されましたわ。言い方を変えてみてくださいまし";
+                error = Loc.T("この依頼には応えられないと返されましたわ。言い方を変えてみてくださいまし", "Claude declined this request. Try wording it differently");
                 return null;
             }
             if (r.stop_reason == "max_tokens")
             {
-                error = "返答が途中で切れました。範囲を短くしてくださいまし";
+                error = Loc.T("返答が途中で切れました。範囲を短くしてくださいまし", "The reply was cut off. Try a shorter range");
                 return null;
             }
             Body sg = null;
@@ -176,7 +176,7 @@ namespace UniDAW.Composer
                 var text = r.type == "result" ? r.result : r.content?.LastOrDefault(b => b != null && b.type == "text")?.text;
                 if (string.IsNullOrEmpty(text))
                 {
-                    error = "返答が空でした";
+                    error = Loc.T("返答が空でした", "The reply was empty");
                     return null;
                 }
                 try { sg = JsonUtility.FromJson<Body>(text); }
@@ -184,7 +184,7 @@ namespace UniDAW.Composer
             }
             if (sg == null || !sg.HasContent)
             {
-                error = "提案の形式を読めませんでした";
+                error = Loc.T("提案の形式を読めませんでした", "Could not read the suggestion format");
                 return null;
             }
             return sg.ToList();

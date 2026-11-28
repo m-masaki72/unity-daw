@@ -23,28 +23,28 @@ namespace UniDAW.Composer
             title = ComposerContext.Title("");
             Add(title);
 
-            noteField = new TextField("Note") { isDelayed = true, tooltip = "C-4 / C#5 / === (オフ) / --- (空)。ノイズは 0-#〜F-#" };
+            noteField = new TextField("Note") { isDelayed = true, tooltip = Loc.T("C-4 / C#5 / === (オフ) / --- (空)。ノイズは 0-#〜F-#", "C-4 / C#5 / === (off) / --- (empty). Noise is 0-# to F-#") };
             noteField.RegisterValueChangedCallback(e =>
             {
                 if (NoteText.TryParse(e.newValue, Song.Kinds[ctx.State.cursorCh], out int n)) s.ModifyCell("Edit Note", (ref Cell c) => c.note = n);
                 else Refresh();
             });
             Add(noteField);
-            instField = new IntegerField("Instrument") { isDelayed = true, tooltip = "-1 = 変更なし" };
+            instField = new IntegerField("Instrument") { isDelayed = true, tooltip = Loc.T("-1 = 変更なし", "-1 = no change") };
             instField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Instrument", (ref Cell c) => c.instrument = Mathf.Clamp(e.newValue, -1, 255)));
             Add(instField);
-            volField = new IntegerField("Volume") { isDelayed = true, tooltip = "0-15、-1 = 既定（パラメータロック解除）" };
+            volField = new IntegerField("Volume") { isDelayed = true, tooltip = Loc.T("0-15、-1 = 既定（パラメータロック解除）", "0-15, -1 = default (clears the lock)") };
             volField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Volume", (ref Cell c) => c.volume = Mathf.Clamp(e.newValue, -1, 15)));
             Add(volField);
             fx1Field = FxField("Fx 1", (ref Cell c, Fx fx) => c.fx1 = fx);
             fx2Field = FxField("Fx 2", (ref Cell c, Fx fx) => c.fx2 = fx);
-            probField = new SliderInt("Probability", 0, 100) { showInputField = true, tooltip = "発音確率（%）" };
+            probField = new SliderInt("Probability", 0, 100) { showInputField = true, tooltip = Loc.T("発音確率（%）", "Chance to play (%)") };
             probField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Probability", (ref Cell c) => c.probability = e.newValue));
             Add(probField);
 
             var condRow = new VisualElement();
             condRow.AddToClassList("cd-condrow");
-            condAField = new IntegerField("Condition A:B") { isDelayed = true, tooltip = "B 回に 1 回、A 回目だけ鳴らす（B ≤ 1 で無効）" };
+            condAField = new IntegerField("Condition A:B") { isDelayed = true, tooltip = Loc.T("B 回に 1 回、A 回目だけ鳴らす（B ≤ 1 で無効）", "Play only on pass A of every B (off when B ≤ 1)") };
             condBField = new IntegerField { isDelayed = true };
             condAField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Condition", (ref Cell c) => c.condA = Mathf.Clamp(e.newValue, 0, 16)));
             condBField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Condition", (ref Cell c) => c.condB = Mathf.Clamp(e.newValue, 0, 16)));
@@ -53,13 +53,13 @@ namespace UniDAW.Composer
             condRow.Add(condBField);
             Add(condRow);
 
-            trackLenField = new IntegerField("Track Length") { isDelayed = true, tooltip = "このチャンネルのループ長（0 = パターン長）" };
+            trackLenField = new IntegerField("Track Length") { isDelayed = true, tooltip = Loc.T("このチャンネルのループ長（0 = パターン長）", "Loop length of this channel (0 = pattern length)") };
             trackLenField.RegisterValueChangedCallback(e => s.SetTrackLength(ctx.State.cursorCh, e.newValue));
             Add(trackLenField);
 
             Add(ComposerContext.ButtonRow(
-                new Button(ctx.Cells.ClearCell) { text = "Clear Cell", tooltip = "カーソル位置のセルを空にする" },
-                new Button(ctx.Cells.ClearLocks) { text = "Clear Locks", tooltip = "ノートは残し、音量・エフェクト・確率・条件を消す" }));
+                new Button(ctx.Cells.ClearCell) { text = "Clear Cell", tooltip = Loc.T("カーソル位置のセルを空にする", "Clear the cell at the cursor") },
+                new Button(ctx.Cells.ClearLocks) { text = "Clear Locks", tooltip = Loc.T("ノートは残し、音量・エフェクト・確率・条件を消す", "Keep the note, clear volume, effects, chance and condition") }));
 
             fxHelp = new Label();
             fxHelp.AddToClassList("cd-help");

@@ -28,11 +28,11 @@ namespace UniDAW.Composer
 
             // ---- メニュー・曲 ----
             var left = Group();
-            var menuButton = new IconButton(Glyph.Menu, null, null, "ファイル");
+            var menuButton = new IconButton(Glyph.Menu, null, null, Loc.T("ファイル", "File"));
             menuButton.AddToClassList("flat");
             menuButton.AddManipulator(new Clickable(() => ShowFileMenu(menuButton)));
             left.Add(menuButton);
-            songChip = new MenuChip(ShowSongMenu, "編集する Song（Project からドラッグでも開けます）");
+            songChip = new MenuChip(ShowSongMenu, Loc.T("編集する Song（Project からドラッグでも開けます）", "Song to edit (you can also drag one in from the Project)"));
             songChip.AddToClassList("cd-songchip");
             left.Add(songChip);
             Add(left);
@@ -41,14 +41,14 @@ namespace UniDAW.Composer
             // ---- 再生操作 ----
             var transport = Group();
             // Cubase / Studio One と同じ並び：先頭へ・停止・再生・録音・サイクル
-            var toStart = new IconButton(Glyph.ToStart, "START", () => { s.GoToStart(); ctx.FocusMain(); }, "先頭へ (Num .)");
-            var stop = new IconButton(Glyph.Stop, "STOP", () => { t.Stop(); ctx.FocusMain(); }, "停止 (Num 0 / Esc)");
+            var toStart = new IconButton(Glyph.ToStart, "START", () => { s.GoToStart(); ctx.FocusMain(); }, Loc.T("先頭へ (Num .)", "To start (Num .)"));
+            var stop = new IconButton(Glyph.Stop, "STOP", () => { t.Stop(); ctx.FocusMain(); }, Loc.T("停止 (Num 0 / Esc)", "Stop (Num 0 / Esc)"));
             playButton = new IconButton(Glyph.Play, "PLAY", () => { t.TogglePlay(); ctx.FocusMain(); },
-                "再生／停止 (Space)。サイクルがオンならパターンをループ、オフなら順序表の位置から曲を再生");
+                Loc.T("再生／停止 (Space)。サイクルがオンならパターンをループ、オフなら順序表の位置から曲を再生", "Play / stop (Space). With cycle on, loops the pattern; with it off, plays the song from the order position"));
             recButton = new IconButton(Glyph.Record, "REC", () => s.SetRecording(!ctx.State.recording),
-                "MIDI 入力を記録 (Num *)。停止中はステップ入力、再生中はリアルタイム録音");
+                Loc.T("MIDI 入力を記録 (Num *)。停止中はステップ入力、再生中はリアルタイム録音", "Record MIDI input (Num *). Step input while stopped, real-time while playing"));
             loopButton = new IconButton(Glyph.Loop, "CYCLE", () => { t.ToggleLoop(); ctx.FocusMain(); },
-                "サイクル (Num /)。オン＝パターンをループ、オフ＝曲を通して再生");
+                Loc.T("サイクル (Num /)。オン＝パターンをループ、オフ＝曲を通して再生", "Cycle (Num /). On = loop the pattern, off = play through the song"));
             playButton.AddToClassList("play");
             recButton.AddToClassList("rec");
             loopButton.AddToClassList("loop");
@@ -57,8 +57,8 @@ namespace UniDAW.Composer
             transport.Add(playButton);
             transport.Add(recButton);
             transport.Add(loopButton);
-            clickChip = new ToggleChip("CLICK", _ => { t.ToggleMetronome(); ctx.FocusMain(); }, "メトロノーム (Alt+C)。再生中に拍ごとにクリック（書き出しには入りません）");
-            preChip = new ToggleChip("PRE", _ => { t.ToggleCountIn(); ctx.FocusMain(); }, "プリカウント。録音オンで再生を始めると 1 小節数えてから始めます");
+            clickChip = new ToggleChip("CLICK", _ => { t.ToggleMetronome(); ctx.FocusMain(); }, Loc.T("メトロノーム (Alt+C)。再生中に拍ごとにクリック（書き出しには入りません）", "Metronome (Alt+C). Clicks each beat while playing (not in exports)"));
+            preChip = new ToggleChip("PRE", _ => { t.ToggleCountIn(); ctx.FocusMain(); }, Loc.T("プリカウント。録音オンで再生を始めると 1 小節数えてから始めます", "Count-in. With record on, counts one bar before playback starts"));
             transport.Add(clickChip);
             transport.Add(preChip);
             Add(transport);
@@ -78,7 +78,7 @@ namespace UniDAW.Composer
             foreach (var f in new[] { lcdBpm.parent, lcdKey.parent })
             {
                 f.AddToClassList("cd-lcd-link");
-                f.tooltip = "クリックで右パネルの Song 欄を開く（BPM / Rows/Beat / Speed / キー）";
+                f.tooltip = Loc.T("クリックで右パネルの Song 欄を開く（BPM / Rows/Beat / Speed / キー）", "Click to open Song in the right panel (BPM / Rows/Beat / Speed / key)");
                 f.AddManipulator(new Clickable(s.ShowRightZone));
             }
             Add(lcd);
@@ -89,24 +89,24 @@ namespace UniDAW.Composer
             Add(spacer);
 
             // ---- レベル・MIDI 入力 ----
-            meter = new LevelMeter(Song.ChannelCount) { tooltip = "チャンネルごとの出力レベル" };
+            meter = new LevelMeter(Song.ChannelCount) { tooltip = Loc.T("チャンネルごとの出力レベル", "Output level per channel") };
             Add(meter);
-            midiChip = new MenuChip(ShowMidiMenu, "MIDI 入力デバイス");
+            midiChip = new MenuChip(ShowMidiMenu, Loc.T("MIDI 入力デバイス", "MIDI input device"));
             midiChip.AddToClassList("cd-midichip");
             Add(midiChip);
 
             // ---- ゾーンの開閉（Cubase の Left / Lower / Right Zone）----
             var zones = Group();
-            leftChip = new ToggleChip("LEFT", _ => s.ToggleLeftZone(), "左ゾーン：パターン一覧（Ctrl+Alt+L）");
-            bandChip = new ToggleChip("ARRANGE", _ => s.ToggleBandZone(), "上部のアレンジ帯（Ctrl+Alt+A）");
-            lowerChip = new ToggleChip("LOWER", _ => s.ToggleLowerZone(), "下ゾーン：ミキサーなど（Ctrl+Alt+E）");
-            rightChip = new ToggleChip("RIGHT", _ => s.ToggleRightZone(), "右ゾーン：インスペクター（Ctrl+Alt+R）");
+            leftChip = new ToggleChip("LEFT", _ => s.ToggleLeftZone(), Loc.T("左ゾーン：パターン一覧（Ctrl+Alt+L）", "Left zone: pattern list (Ctrl+Alt+L)"));
+            bandChip = new ToggleChip("ARRANGE", _ => s.ToggleBandZone(), Loc.T("上部のアレンジ帯（Ctrl+Alt+A）", "Arrangement strip at the top (Ctrl+Alt+A)"));
+            lowerChip = new ToggleChip("LOWER", _ => s.ToggleLowerZone(), Loc.T("下ゾーン：ミキサーなど（Ctrl+Alt+E）", "Lower zone: mixer and more (Ctrl+Alt+E)"));
+            rightChip = new ToggleChip("RIGHT", _ => s.ToggleRightZone(), Loc.T("右ゾーン：インスペクター（Ctrl+Alt+R）", "Right zone: inspector (Ctrl+Alt+R)"));
             zones.Add(leftChip);
             zones.Add(bandChip);
             zones.Add(lowerChip);
             zones.Add(rightChip);
             Add(zones);
-            var keys = new Button(() => s.SetKeyHelp(!ctx.State.keyHelpOpen)) { text = "?", tooltip = "キー操作の一覧（F1）" };
+            var keys = new Button(() => s.SetKeyHelp(!ctx.State.keyHelpOpen)) { text = "?", tooltip = Loc.T("キー操作の一覧（F1）", "Key commands (F1)") };
             keys.AddToClassList("cd-tb-help");
             Add(keys);
         }
@@ -172,6 +172,11 @@ namespace UniDAW.Composer
                 var preset = p;
                 Item(m, "Key Commands/" + DawKeys.DisplayName(preset), true, () => ctx.Session.SetKeyPreset(preset), DawKeys.Preset == preset);
             }
+            foreach (UiLanguage l in System.Enum.GetValues(typeof(UiLanguage)))
+            {
+                var lang = l;
+                Item(m, "Language/" + UiLanguagePref.DisplayName(lang), true, () => ctx.Session.SetLanguage(lang), Loc.Language == lang);
+            }
             m.DropDown(anchor.worldBound);
         }
 
@@ -182,7 +187,7 @@ namespace UniDAW.Composer
             var m = ctx.NewMenu();
             var f = ctx.Files;
             var songs = f.ListSongs();
-            if (songs.Count == 0) Item(m, "(Song がありません)", false, null);
+            if (songs.Count == 0) Item(m, Loc.T("(Song がありません)", "(no Songs)"), false, null);
             string currentId = f.IdOf(current);
             foreach (var e in songs)
             {
@@ -202,14 +207,14 @@ namespace UniDAW.Composer
             var s = ctx.Session;
             var m = ctx.NewMenu();
             var names = MidiInput.GetDeviceNames();
-            if (names.Length == 0) Item(m, "(デバイスなし)", false, null);
+            if (names.Length == 0) Item(m, Loc.T("(デバイスなし)", "(no devices)"), false, null);
             for (int i = 0; i < names.Length; i++)
             {
                 int idx = i;
                 string n = names[i];
                 Item(m, $"{i}: {n}", true, () =>
                 {
-                    if (!MidiInput.Open(idx)) s.Notify($"MIDI デバイス {n} を開けませんでしたわ");
+                    if (!MidiInput.Open(idx)) s.Notify(Loc.T($"MIDI デバイス {n} を開けませんでしたわ", $"Could not open MIDI device {n}"));
                     s.NotifyChanged();
                 }, MidiInput.OpenDeviceName == n);
             }
@@ -225,7 +230,7 @@ namespace UniDAW.Composer
         public void Refresh()
         {
             var st = ctx.State;
-            songChip.Text = st.song != null ? st.song.name : "Song を選択";
+            songChip.Text = st.song != null ? st.song.name : Loc.T("Song を選択", "Select Song");
             songChip.EnableInClassList("empty", st.song == null);
             recButton.Active = st.recording;
             loopButton.Active = st.loop;

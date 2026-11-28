@@ -32,7 +32,9 @@ namespace UniDAW
         public float targetLufs = -14f;
 
         public static readonly float[] TargetChoices = { -14f, -16f, -11f, -9f, -23f };
-        public static readonly string[] TargetNames = { "-14 LUFS（配信）", "-16 LUFS（控えめ）", "-11 LUFS（ゲーム BGM）", "-9 LUFS（大きめ）", "-23 LUFS（放送）" };
+        public static string[] TargetNames => Loc.English ? TargetNamesEn : TargetNamesJa;
+        static readonly string[] TargetNamesJa = { "-14 LUFS（配信）", "-16 LUFS（控えめ）", "-11 LUFS（ゲーム BGM）", "-9 LUFS（大きめ）", "-23 LUFS（放送）" };
+        static readonly string[] TargetNamesEn = { "-14 LUFS (streaming)", "-16 LUFS (quiet)", "-11 LUFS (game BGM)", "-9 LUFS (loud)", "-23 LUFS (broadcast)" };
 
         public SongMaster Clone() => (SongMaster)MemberwiseClone();
 

@@ -12,10 +12,10 @@ namespace UniDAW
 
         public override string ToString() =>
             $"{frames} frames, {patterns} patterns, {instruments} instruments" +
-            (skippedFx > 0 ? $", 書けないエフェクト {skippedFx}" : "") +
-            (clampedNotes > 0 ? $", 音域外のノート {clampedNotes}" : "") +
-            (clampedTempo > 0 ? $", 範囲外テンポ {clampedTempo}" : "") +
-            (ignoredTriggers > 0 ? $", 確率・条件トリガー {ignoredTriggers}（常に鳴る）" : "");
+            (skippedFx > 0 ? Loc.T($", 書けないエフェクト {skippedFx}", $", unsupported fx {skippedFx}") : "") +
+            (clampedNotes > 0 ? Loc.T($", 音域外のノート {clampedNotes}", $", out-of-range notes {clampedNotes}") : "") +
+            (clampedTempo > 0 ? Loc.T($", 範囲外テンポ {clampedTempo}", $", out-of-range tempo {clampedTempo}") : "") +
+            (ignoredTriggers > 0 ? Loc.T($", 確率・条件トリガー {ignoredTriggers}（常に鳴る）", $", chance/condition triggers {ignoredTriggers} (always play)") : "");
     }
 
     /// <summary>

@@ -18,7 +18,7 @@ namespace UniDAW.Composer
         public TouchRightClick(VisualElement root)
         {
             this.root = root;
-            button = new Button(() => Armed = !Armed) { text = "右", tooltip = "次のタッチを右クリックとして扱う（消去・メニュー）" };
+            button = new Button(() => Armed = !Armed) { text = Loc.T("右", "R"), tooltip = Loc.T("次のタッチを右クリックとして扱う（消去・メニュー）", "Treat the next touch as a right-click (erase / menu)") };
             button.AddToClassList("cd-touch-right");
             root.Add(button);
             root.RegisterCallback<PointerDownEvent>(OnDown, TrickleDown.TrickleDown);

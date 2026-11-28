@@ -89,12 +89,25 @@ namespace UniDAW.Editor
         {
             state ??= new ComposerState();
             composer = new ComposerRoot(state, s => new SongFileCommands(s)) { WindowCommandsHandledOutside = true };
+            composer.Session.LanguageChanged += RebuildForLanguage;
             shortcutContext = new UniDAWShortcuts.Context(this);
             UnityEditor.ShortcutManagement.ShortcutManager.RegisterContext(shortcutContext);
         }
 
+        /// <summary>言語の切り替え：文言は作るときに決まるので画面ごと作り直す（状態は ComposerState に残る）。</summary>
+        void RebuildForLanguage()
+        {
+            rootVisualElement.schedule.Execute(() =>
+            {
+                OnDisable();
+                OnEnable();
+                CreateGUI();
+            });
+        }
+
         void OnDisable()
         {
+            if (composer != null) composer.Session.LanguageChanged -= RebuildForLanguage;
             UnityEditor.ShortcutManagement.ShortcutManager.UnregisterContext(shortcutContext);
             composer?.Dispose();
         }

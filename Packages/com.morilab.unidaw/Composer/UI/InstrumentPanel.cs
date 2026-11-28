@@ -17,14 +17,14 @@ namespace UniDAW.Composer
             var s = ctx.Session;
             Add(ComposerContext.Title("Instrument"));
 
-            dropdown = new DropdownField("Channel Inst") { tooltip = "カーソルのあるチャンネルで入力に使うインストゥルメント" };
+            dropdown = new DropdownField("Channel Inst") { tooltip = Loc.T("カーソルのあるチャンネルで入力に使うインストゥルメント", "Instrument used for input on the cursor channel") };
             dropdown.RegisterValueChangedCallback(_ => s.SetChannelInstrument(ctx.State.cursorCh, dropdown.index));
             Add(dropdown);
 
             Add(ComposerContext.ButtonRow(
-                new Button(() => s.ShowLowerTab(LowerTab.Instrument)) { text = "Edit…", tooltip = "楽器エディタを開く" },
-                new Button(() => s.AddInstrument(false)) { text = "New", tooltip = "楽器を追加" },
-                new Button(s.Audition) { text = "▶", tooltip = "選択中の楽器を試聴" }));
+                new Button(() => s.ShowLowerTab(LowerTab.Instrument)) { text = "Edit…", tooltip = Loc.T("楽器エディタを開く", "Open the instrument editor") },
+                new Button(() => s.AddInstrument(false)) { text = "New", tooltip = Loc.T("楽器を追加", "Add an instrument") },
+                new Button(s.Audition) { text = "▶", tooltip = Loc.T("選択中の楽器を試聴", "Preview the selected instrument") }));
         }
 
         public void Refresh()

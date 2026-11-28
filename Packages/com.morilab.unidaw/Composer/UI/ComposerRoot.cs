@@ -73,6 +73,7 @@ namespace UniDAW.Composer
         {
             this.state = state ?? new ComposerState();
             this.platform = platform ?? DawPlatform.Current;
+            UiLanguagePref.Load(this.platform);
             Transport = new Transport(this.state, null, this.platform);
             Session = new ComposerSession(this.state, Transport, this.platform);
             Cells = new CellCommands(Session);
@@ -137,8 +138,8 @@ namespace UniDAW.Composer
 
             readOnlyBanner = new VisualElement();
             readOnlyBanner.AddToClassList("cd-banner");
-            readOnlyBanner.Add(new Label("この Song は読み取り専用ですわ（MIDI ファイルから読み込んだままの曲など）。編集するには複製してくださいませ。"));
-            readOnlyBanner.Add(new Button(Files.MakeEditableCopy) { text = "編集用に複製", tooltip = "この Song を編集できる曲として複製して開く" });
+            readOnlyBanner.Add(new Label(Loc.T("この Song は読み取り専用ですわ（MIDI ファイルから読み込んだままの曲など）。編集するには複製してくださいませ。", "This Song is read-only (for example, a song read straight from a MIDI file). Make a copy to edit it.")));
+            readOnlyBanner.Add(new Button(Files.MakeEditableCopy) { text = Loc.T("編集用に複製", "Make Editable Copy"), tooltip = Loc.T("この Song を編集できる曲として複製して開く", "Copy this Song as an editable song and open it") });
             Add(readOnlyBanner);
 
             body = new VisualElement();
@@ -148,9 +149,9 @@ namespace UniDAW.Composer
             body.Add(patternList);
             rightPanel = new RightPanel(Context);
             leftSplit = new Splitter(patternList, PanelEdge.Left, () => ComposerState.MinSideWidth, () => MaxSide(rightPanel),
-                w => Session.SetPanelSize(PanelEdge.Left, w), Session.ToggleLeftZone, "ドラッグで幅を変更・ダブルクリックで閉じる（Ctrl+Alt+L）");
+                w => Session.SetPanelSize(PanelEdge.Left, w), Session.ToggleLeftZone, Loc.T("ドラッグで幅を変更・ダブルクリックで閉じる（Ctrl+Alt+L）", "Drag to resize, double-click to close (Ctrl+Alt+L)"));
             rightSplit = new Splitter(rightPanel, PanelEdge.Right, () => ComposerState.MinSideWidth, () => MaxSide(patternList),
-                w => Session.SetPanelSize(PanelEdge.Right, w), Session.ToggleRightZone, "ドラッグで幅を変更・ダブルクリックで閉じる（Ctrl+Alt+R）");
+                w => Session.SetPanelSize(PanelEdge.Right, w), Session.ToggleRightZone, Loc.T("ドラッグで幅を変更・ダブルクリックで閉じる（Ctrl+Alt+R）", "Drag to resize, double-click to close (Ctrl+Alt+R)"));
             body.Add(leftSplit);
             body.Add(center);
             body.Add(rightSplit);
@@ -191,7 +192,7 @@ namespace UniDAW.Composer
             center.Add(arrangeBand);
             bandSplit = new Splitter(arrangeBand, PanelEdge.Band, () => ComposerState.MinBandHeight,
                 () => Mathf.Min(ComposerState.MaxBandHeight, mainArea.resolvedStyle.height + arrangeBand.resolvedStyle.height - PanelLayout.EditorMinHeight),
-                h => Session.SetPanelSize(PanelEdge.Band, h), Session.ToggleBandZone, "ドラッグで高さを変更・ダブルクリックで閉じる（Ctrl+Alt+A）");
+                h => Session.SetPanelSize(PanelEdge.Band, h), Session.ToggleBandZone, Loc.T("ドラッグで高さを変更・ダブルクリックで閉じる（Ctrl+Alt+A）", "Drag to resize, double-click to close (Ctrl+Alt+A)"));
             center.Add(bandSplit);
             editorHeader = new EditorHeader(Context);
             center.Add(editorHeader);
@@ -207,7 +208,7 @@ namespace UniDAW.Composer
             lowerZone = new LowerZone(Context);
             lowerSplit = new Splitter(lowerZone, PanelEdge.Lower, () => ComposerState.MinLowerHeight,
                 () => Mathf.Min(ComposerState.MaxLowerHeight, mainArea.resolvedStyle.height + lowerZone.resolvedStyle.height - PanelLayout.EditorMinHeight),
-                h => Session.SetPanelSize(PanelEdge.Lower, h), Session.ToggleLowerZone, "ドラッグで高さを変更・ダブルクリックで閉じる（Ctrl+Alt+E）");
+                h => Session.SetPanelSize(PanelEdge.Lower, h), Session.ToggleLowerZone, Loc.T("ドラッグで高さを変更・ダブルクリックで閉じる（Ctrl+Alt+E）", "Drag to resize, double-click to close (Ctrl+Alt+E)"));
             center.Add(lowerSplit);
             center.Add(lowerZone);
         }

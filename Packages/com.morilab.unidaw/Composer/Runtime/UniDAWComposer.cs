@@ -112,23 +112,56 @@ namespace UniDAW.Composer
                 DawPlatform.Current = platform;
             }
 
-            var state = new ComposerState();
-            composer = new ComposerRoot(state, s => files = new RuntimeSongFiles(s, platform, root), platform);
-            composer.Session.SongModified += RaiseSongModified;
-
+            dataRoot = root;
+            state = new ComposerState();
             var ui = doc.rootVisualElement;
             if (styleSheet != null) ui.styleSheets.Add(styleSheet);
             // 既定のフォントは UniDAW.uss が同梱のものを指定する
             if (font != null) ui.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromSDFFont(font));
-            ui.Add(composer);
-            // メニューの基準は画面そのもの（破棄で先に外れ、開いているメニューも一緒に閉じる）
-            platform.MenuRoot = composer;
             platform.TrackPointer(ui);
             ui.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
-            if (touchRightClick == TouchButtonMode.Always || (touchRightClick == TouchButtonMode.Auto && Application.isMobilePlatform))
-                touch = new TouchRightClick(composer);
+            CreateComposer();
             ApplyVisible();
             return true;
+        }
+
+        ComposerState state;
+        string dataRoot;
+
+        void CreateComposer()
+        {
+            composer = new ComposerRoot(state, s => files = new RuntimeSongFiles(s, platform, dataRoot), platform);
+            composer.Session.SongModified += RaiseSongModified;
+            composer.Session.LanguageChanged += RebuildForLanguage;
+            GetComponent<UIDocument>().rootVisualElement.Add(composer);
+            // メニューの基準は画面そのもの（破棄で先に外れ、開いているメニューも一緒に閉じる）
+            platform.MenuRoot = composer;
+            if (touchRightClick == TouchButtonMode.Always || (touchRightClick == TouchButtonMode.Auto && Application.isMobilePlatform))
+                touch = new TouchRightClick(composer);
+        }
+
+        void ReleaseComposer()
+        {
+            composer.Session.SongModified -= RaiseSongModified;
+            composer.Session.LanguageChanged -= RebuildForLanguage;
+            composer.Dispose();
+            composer.RemoveFromHierarchy();
+            composer = null;
+            touch = null;
+        }
+
+        /// <summary>言語の切り替え：文言は作るときに決まるので画面ごと作り直す（状態は ComposerState に残る）。</summary>
+        void RebuildForLanguage()
+        {
+            GetComponent<UIDocument>().rootVisualElement.schedule.Execute(() =>
+            {
+                if (composer == null) return;
+                files?.SaveAll();
+                ReleaseComposer();
+                CreateComposer();
+                ApplyVisible();
+                composer.RefreshAll();
+            });
         }
 
         void RaiseSongModified(Song song) => SongModified?.Invoke(song);
@@ -236,9 +269,7 @@ namespace UniDAW.Composer
             destroyed = true;
             if (platform == null) return;
             platform.Unload();
-            if (composer != null) composer.Session.SongModified -= RaiseSongModified;
-            composer?.Dispose();
-            composer?.RemoveFromHierarchy();
+            if (composer != null) ReleaseComposer();
             if (installed && DawPlatform.Current == platform) DawPlatform.Current = previous;
             if (createdPanel != null)
             {

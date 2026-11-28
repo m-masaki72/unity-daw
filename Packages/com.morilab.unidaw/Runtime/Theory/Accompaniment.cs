@@ -13,9 +13,15 @@ namespace UniDAW
     /// </summary>
     public static class Accompaniment
     {
-        public static readonly string[] BassNames = { "なし", "白玉", "4分", "ルート-5度", "オクターブ", "ウォーキング" };
-        public static readonly string[] ChordNames = { "なし", "アルペジオ (0xy)", "裏拍 (0xy)", "分散 ↑", "分散 (1-5-3-5)" };
-        public static readonly string[] DrumNames = { "なし", "8ビート", "4つ打ち", "ハーフタイム", "ブレイクビーツ" };
+        public static string[] BassNames => Loc.English ? BassNamesEn : BassNamesJa;
+        static readonly string[] BassNamesJa = { "なし", "白玉", "4分", "ルート-5度", "オクターブ", "ウォーキング" };
+        static readonly string[] BassNamesEn = { "None", "Whole notes", "Quarters", "Root-fifth", "Octaves", "Walking" };
+        public static string[] ChordNames => Loc.English ? ChordNamesEn : ChordNamesJa;
+        static readonly string[] ChordNamesJa = { "なし", "アルペジオ (0xy)", "裏拍 (0xy)", "分散 ↑", "分散 (1-5-3-5)" };
+        static readonly string[] ChordNamesEn = { "None", "Arpeggio (0xy)", "Offbeat (0xy)", "Broken ↑", "Broken (1-5-3-5)" };
+        public static string[] DrumNames => Loc.English ? DrumNamesEn : DrumNamesJa;
+        static readonly string[] DrumNamesJa = { "なし", "8ビート", "4つ打ち", "ハーフタイム", "ブレイクビーツ" };
+        static readonly string[] DrumNamesEn = { "None", "8-beat", "Four on the floor", "Half-time", "Breakbeat" };
 
         /// <summary>ベースの根音を置く範囲の下端（E-2 〜 D#3）と、和音の範囲の下端（A-3 〜 G#4）。</summary>
         public const int BassLow = 40, ChordLow = 57;

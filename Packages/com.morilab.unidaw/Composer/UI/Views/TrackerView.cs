@@ -47,11 +47,11 @@ namespace UniDAW.Composer
                 var box = new VisualElement();
                 box.AddToClassList("cd-chhead-t");
                 box.AddToClassList("ch" + c);
-                var name = new Label(Song.ChannelNames[c]) { tooltip = "列：ノート / 楽器 / 音量 / エフェクト 1 / エフェクト 2" };
+                var name = new Label(Song.ChannelNames[c]) { tooltip = Loc.T("列：ノート / 楽器 / 音量 / エフェクト 1 / エフェクト 2", "Columns: note / instrument / volume / effect 1 / effect 2") };
                 name.AddToClassList("cd-chname");
                 box.Add(name);
-                mute[c] = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = "ミュート" };
-                solo[c] = new Button(() => ctx.Mixer.ToggleSolo(ch)) { text = "S", tooltip = "ソロ" };
+                mute[c] = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = Loc.T("ミュート", "Mute") };
+                solo[c] = new Button(() => ctx.Mixer.ToggleSolo(ch)) { text = "S", tooltip = Loc.T("ソロ", "Solo") };
                 mute[c].AddToClassList("cd-ms");
                 solo[c].AddToClassList("cd-ms");
                 box.Add(mute[c]);
@@ -76,7 +76,7 @@ namespace UniDAW.Composer
                 ui.num = new Label(r.ToString("X2"));
                 ui.num.AddToClassList("cd-cell");
                 ui.num.AddToClassList("cd-num");
-                ui.num.tooltip = "クリックで再生開始位置にする（Shift+Space でカーソル行から再生）";
+                ui.num.tooltip = Loc.T("クリックで再生開始位置にする（Shift+Space でカーソル行から再生）", "Click to set the play start (Shift+Space plays from the cursor row)");
                 int startAt = r;
                 ui.num.RegisterCallback<PointerDownEvent>(e =>
                 {
@@ -194,7 +194,7 @@ namespace UniDAW.Composer
                 string help = FxText.Help(fx.type);
                 text = text == null ? help : text + "\n\n" + help;
             }
-            if (text != null && ghost) text += $"\n（ポリメーター：行 {v.x % tl:X2} の繰り返し）";
+            if (text != null && ghost) text += Loc.T($"\n（ポリメーター：行 {v.x % tl:X2} の繰り返し）", $"\n(polymeter: repeats row {v.x % tl:X2})");
             return text;
         }
 

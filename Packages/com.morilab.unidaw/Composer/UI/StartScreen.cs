@@ -20,15 +20,15 @@ namespace UniDAW.Composer
             var title = new Label("UniDAW");
             title.AddToClassList("cd-start-title");
             card.Add(title);
-            var sub = new Label("Song を作るか開いて始めてくださいませ。.mid をウィンドウへドロップしても読み込めますわ。");
+            var sub = new Label(Loc.T("Song を作るか開いて始めてくださいませ。.mid をウィンドウへドロップしても読み込めますわ。", "Create or open a Song to begin. You can also drop a .mid file onto the window."));
             sub.AddToClassList("cd-start-sub");
             card.Add(sub);
             var f = ctx.Files;
             card.Add(ComposerContext.ButtonRow(
-                new Button(f.NewSong) { text = "New Song", tooltip = "空の Song を作る" },
-                new Button(f.OpenSong) { text = "Open…", tooltip = "保存済みの Song を選んで開く" },
-                new Button(() => f.ImportMidi(VoiceAssignMode.Auto)) { text = "Import MIDI…", tooltip = "MIDI ファイルを 4ch に割り振って Song にする" },
-                new Button(f.OpenSamples) { text = "Demo Songs…", tooltip = "デモ曲を開く" }));
+                new Button(f.NewSong) { text = "New Song", tooltip = Loc.T("空の Song を作る", "Create an empty Song") },
+                new Button(f.OpenSong) { text = "Open…", tooltip = Loc.T("保存済みの Song を選んで開く", "Open a saved Song") },
+                new Button(() => f.ImportMidi(VoiceAssignMode.Auto)) { text = "Import MIDI…", tooltip = Loc.T("MIDI ファイルを 4ch に割り振って Song にする", "Turn a MIDI file into a Song, spread over the 4 channels") },
+                new Button(f.OpenSamples) { text = "Demo Songs…", tooltip = Loc.T("デモ曲を開く", "Open a demo song") }));
             var cap = new Label("Songs in project");
             cap.AddToClassList("cd-start-cap");
             card.Add(cap);
@@ -44,7 +44,7 @@ namespace UniDAW.Composer
             var songs = ctx.Files.ListSongs();
             if (songs.Count == 0)
             {
-                var none = new Label("（まだ Song がありません）");
+                var none = new Label(Loc.T("（まだ Song がありません）", "(no Songs yet)"));
                 none.AddToClassList("cd-start-sub");
                 list.Add(none);
                 return;
@@ -62,7 +62,7 @@ namespace UniDAW.Composer
             }
             if (songs.Count > MaxListed)
             {
-                var more = new Label($"ほか {songs.Count - MaxListed} 曲は Open… から");
+                var more = new Label(Loc.T($"ほか {songs.Count - MaxListed} 曲は Open… から", $"{songs.Count - MaxListed} more under Open…"));
                 more.AddToClassList("cd-start-sub");
                 list.Add(more);
             }

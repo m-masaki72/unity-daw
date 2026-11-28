@@ -22,20 +22,20 @@ namespace UniDAW
         {
             var inv = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
-            sb.Append("ラウドネス ").Append(LoudnessMeter.Format(mix.integratedLufs)).Append(" LUFS（目標 ")
+            sb.Append(Loc.T("ラウドネス ", "Loudness ")).Append(LoudnessMeter.Format(mix.integratedLufs)).Append(Loc.T(" LUFS（目標 ", " LUFS (target "))
               .Append(targetLufs.ToString("0.#", inv));
-            if (!mix.Silent) sb.Append("、").Append(TargetDelta.ToString("+0.0;-0.0;0.0", inv)).Append(" dB");
-            sb.Append("）\n");
-            sb.Append("ピーク ").Append(LoudnessMeter.Format(mix.peakDb)).Append(" dBFS　PLR ")
-              .Append(mix.Silent ? "—" : mix.Plr.ToString("0.0", inv)).Append(" dB　短時間最大 ")
+            if (!mix.Silent) sb.Append(Loc.T("、", ", ")).Append(TargetDelta.ToString("+0.0;-0.0;0.0", inv)).Append(" dB");
+            sb.Append(Loc.T("）\n", ")\n"));
+            sb.Append(Loc.T("ピーク ", "Peak ")).Append(LoudnessMeter.Format(mix.peakDb)).Append(" dBFS　PLR ")
+              .Append(mix.Silent ? "—" : mix.Plr.ToString("0.0", inv)).Append(Loc.T(" dB　短時間最大 ", " dB  short-term max "))
               .Append(LoudnessMeter.Format(mix.shortTermMaxLufs)).Append(" LUFS\n");
-            sb.Append("帯域 低 ").Append(Pct(mix.lowShare)).Append(" / 中 ").Append(Pct(mix.midShare)).Append(" / 高 ").Append(Pct(mix.highShare))
-              .Append("　相関 ").Append(mix.correlation.ToString("0.00", inv));
+            sb.Append(Loc.T("帯域 低 ", "Bands low ")).Append(Pct(mix.lowShare)).Append(Loc.T(" / 中 ", " / mid ")).Append(Pct(mix.midShare)).Append(Loc.T(" / 高 ", " / high ")).Append(Pct(mix.highShare))
+              .Append(Loc.T("　相関 ", "  correlation ")).Append(mix.correlation.ToString("0.00", inv));
             int sec = (int)Math.Round(mix.seconds);
             sb.Append("　").Append(sec / 60).Append(':').Append((sec % 60).ToString("00"));
             if (channelLufs != null)
             {
-                sb.Append("\nチャンネル");
+                sb.Append(Loc.T("\nチャンネル", "\nChannels"));
                 for (int c = 0; c < channelLufs.Length; c++)
                     sb.Append(' ').Append(Song.ChannelNames[c]).Append(' ').Append(LoudnessMeter.Format(channelLufs[c]));
             }
@@ -112,22 +112,22 @@ namespace UniDAW
             var inv = CultureInfo.InvariantCulture;
             if (s.Silent)
             {
-                h.Add("音が出ていません。ミュート・ソロ・音量を確認してください");
+                h.Add(Loc.T("音が出ていません。ミュート・ソロ・音量を確認してください", "The song is silent. Check mute, solo and volume"));
                 return;
             }
             if (s.peakDb > -0.1f)
-                h.Add("ピークが 0 dBFS に達しています（音割れの恐れ）。マスターを ON にしてリミッターの上限を -1 dB に");
+                h.Add(Loc.T("ピークが 0 dBFS に達しています（音割れの恐れ）。マスターを ON にしてリミッターの上限を -1 dB に", "Peaks reach 0 dBFS (may clip). Turn the master on and set the limiter ceiling to -1 dB"));
             float d = r.TargetDelta;
-            if (d > 1f) h.Add($"目標より {d.ToString("0.0", inv)} dB 大きい。ゲインを下げるか「ラウドネスを合わせる」");
-            else if (d < -1f) h.Add($"目標より {(-d).ToString("0.0", inv)} dB 小さい。「ラウドネスを合わせる」でゲインを上げられます");
-            if (s.Plr < 6f) h.Add($"ダイナミクスが少なめ（PLR {s.Plr.ToString("0.0", inv)} dB）。コンプのレシオやゲインを控えると抜けが良くなります");
-            else if (s.Plr > 18f) h.Add($"ピークに比べて平均が小さい（PLR {s.Plr.ToString("0.0", inv)} dB）。コンプで粒をそろえると音量を稼げます");
-            if (s.lowShare > 0.55f) h.Add($"低域が多め（{Math.Round(s.lowShare * 100)}%）。EQ のローを下げるか Triangle の音量を控えめに");
-            else if (s.lowShare < 0.08f) h.Add($"低域が少なく軽い（{Math.Round(s.lowShare * 100)}%）。Triangle のベースや EQ のローを足すと厚みが出ます");
-            if (s.highShare > 0.3f) h.Add($"高域が強め（{Math.Round(s.highShare * 100)}%、耳に痛い恐れ）。EQ のハイを下げるか、細いデューティ・ノイズを控えめに");
-            else if (s.highShare < 0.02f) h.Add($"高域が少なくこもり気味（{Math.Round(s.highShare * 100)}%）。EQ のハイを少し足すと明るくなります");
-            if (s.correlation < 0.3f) h.Add($"左右の相関が低い（{s.correlation.ToString("0.00", inv)}）。モノラル再生で痩せる恐れ。幅を 100% 以下に");
-            else if (s.correlation > 0.97f) h.Add("ほぼモノラルです。パンを振るか、ディレイのピンポン・幅で広がりを");
+            if (d > 1f) h.Add(Loc.T($"目標より {d.ToString("0.0", inv)} dB 大きい。ゲインを下げるか「ラウドネスを合わせる」", $"{d.ToString("0.0", inv)} dB above target. Lower the gain or use Match Loudness"));
+            else if (d < -1f) h.Add(Loc.T($"目標より {(-d).ToString("0.0", inv)} dB 小さい。「ラウドネスを合わせる」でゲインを上げられます", $"{(-d).ToString("0.0", inv)} dB below target. Match Loudness can raise the gain"));
+            if (s.Plr < 6f) h.Add(Loc.T($"ダイナミクスが少なめ（PLR {s.Plr.ToString("0.0", inv)} dB）。コンプのレシオやゲインを控えると抜けが良くなります", $"Low dynamics (PLR {s.Plr.ToString("0.0", inv)} dB). Less compressor ratio or gain will open it up"));
+            else if (s.Plr > 18f) h.Add(Loc.T($"ピークに比べて平均が小さい（PLR {s.Plr.ToString("0.0", inv)} dB）。コンプで粒をそろえると音量を稼げます", $"Average is low compared to peaks (PLR {s.Plr.ToString("0.0", inv)} dB). Compression can even it out and add loudness"));
+            if (s.lowShare > 0.55f) h.Add(Loc.T($"低域が多め（{Math.Round(s.lowShare * 100)}%）。EQ のローを下げるか Triangle の音量を控えめに", $"Heavy lows ({Math.Round(s.lowShare * 100)}%). Lower the EQ low or the Triangle volume"));
+            else if (s.lowShare < 0.08f) h.Add(Loc.T($"低域が少なく軽い（{Math.Round(s.lowShare * 100)}%）。Triangle のベースや EQ のローを足すと厚みが出ます", $"Thin lows ({Math.Round(s.lowShare * 100)}%). A Triangle bass or more EQ low adds weight"));
+            if (s.highShare > 0.3f) h.Add(Loc.T($"高域が強め（{Math.Round(s.highShare * 100)}%、耳に痛い恐れ）。EQ のハイを下げるか、細いデューティ・ノイズを控えめに", $"Strong highs ({Math.Round(s.highShare * 100)}%, may be harsh). Lower the EQ high or use less thin duty / noise"));
+            else if (s.highShare < 0.02f) h.Add(Loc.T($"高域が少なくこもり気味（{Math.Round(s.highShare * 100)}%）。EQ のハイを少し足すと明るくなります", $"Few highs, a bit muffled ({Math.Round(s.highShare * 100)}%). A little EQ high brightens it"));
+            if (s.correlation < 0.3f) h.Add(Loc.T($"左右の相関が低い（{s.correlation.ToString("0.00", inv)}）。モノラル再生で痩せる恐れ。幅を 100% 以下に", $"Low stereo correlation ({s.correlation.ToString("0.00", inv)}). May thin out in mono. Keep width at 100% or less"));
+            else if (s.correlation > 0.97f) h.Add(Loc.T("ほぼモノラルです。パンを振るか、ディレイのピンポン・幅で広がりを", "Nearly mono. Pan channels or use ping-pong delay / width for space"));
             if (r.channelLufs != null)
             {
                 float loudest = float.NegativeInfinity;
@@ -138,12 +138,12 @@ namespace UniDAW
                 {
                     float v = r.channelLufs[c];
                     if (c != top && !float.IsNegativeInfinity(v) && loudest - v > 12f)
-                        h.Add($"{Song.ChannelNames[c]} が {Song.ChannelNames[top]} より {(loudest - v).ToString("0", inv)} dB 小さめです（伴奏・エコーとして控えめにしているなら問題ありません）");
+                        h.Add(Loc.T($"{Song.ChannelNames[c]} が {Song.ChannelNames[top]} より {(loudest - v).ToString("0", inv)} dB 小さめです（伴奏・エコーとして控えめにしているなら問題ありません）", $"{Song.ChannelNames[c]} is {(loudest - v).ToString("0", inv)} dB quieter than {Song.ChannelNames[top]} (fine if it is meant as a quiet backing or echo)"));
                 }
             }
             if (m.enabled && m.compRatio > 4f && m.compThresholdDb < -20f)
-                h.Add("コンプが深めです。ポンピング（音量の揺れ）が気になるならスレッショルドを上げてください");
-            if (h.Count == 0) h.Add("大きな問題は見つかりませんでした");
+                h.Add(Loc.T("コンプが深めです。ポンピング（音量の揺れ）が気になるならスレッショルドを上げてください", "Heavy compression. Raise the threshold if pumping bothers you"));
+            if (h.Count == 0) h.Add(Loc.T("大きな問題は見つかりませんでした", "No major problems found"));
         }
     }
 }

@@ -70,7 +70,7 @@ namespace UniDAW.Composer
             {
                 int ch = c;
                 var b = new IconButton(ChGlyphs[c], ChCaptions[c], () => { ctx.Session.SetCursor(ctx.State.cursorRow, ch, 0); ctx.FocusMain(); },
-                    $"{Song.ChannelNames[c]} を編集する");
+                    Loc.T($"{Song.ChannelNames[c]} を編集する", $"Edit {Song.ChannelNames[c]}"));
                 b.AddToClassList("cd-roll-ch");
                 b.AddToClassList("ch" + c);
                 chButtons[c] = b;
@@ -94,7 +94,7 @@ namespace UniDAW.Composer
             rulerRow.Add(rulerPad);
             var rulerClip = new VisualElement();
             rulerClip.AddToClassList("cd-roll-ruler-clip");
-            ruler = new VisualElement { tooltip = "クリック／ドラッグで再生開始位置を置く（再生中はそこへ飛ぶ）" };
+            ruler = new VisualElement { tooltip = Loc.T("クリック／ドラッグで再生開始位置を置く（再生中はそこへ飛ぶ）", "Click or drag to set the play start (jumps there while playing)") };
             ruler.AddToClassList("cd-roll-ruler");
             ruler.generateVisualContent += DrawRuler;
             ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);

@@ -24,13 +24,13 @@ namespace UniDAW.Composer
             this.ctx = ctx;
             AddToClassList("cd-right");
 
-            summary = new Label { tooltip = "カーソル位置：チャンネル・行・音・楽器" };
+            summary = new Label { tooltip = Loc.T("カーソル位置：チャンネル・行・音・楽器", "Cursor: channel, row, note, instrument") };
             summary.AddToClassList("cd-right-summary");
             Add(summary);
 
             tabs = new SegmentedControl(TabNames, i => ctx.Session.ShowRightTab((RightTab)i));
             tabs.AddToClassList("cd-right-tabs");
-            tabs.tooltip = "Inspector：セル・楽器・曲の設定 / Assist：入力支援（スケール補正・伴奏・メロディ・Claude）";
+            tabs.tooltip = Loc.T("Inspector：セル・楽器・曲の設定 / Assist：入力支援（スケール補正・伴奏・メロディ・Claude）", "Inspector: cell, instrument and song settings / Assist: writing aids (scale fix, backing, melody, Claude)");
             Add(tabs);
 
             inspectorPage = Page();

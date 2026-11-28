@@ -68,28 +68,29 @@ namespace UniDAW
         {
             public FxType type;
             public char ch;
-            public string name, help;
-            public Info(FxType type, char ch, string name, string help) { this.type = type; this.ch = ch; this.name = name; this.help = help; }
+            public string name, helpJa, helpEn;
+            public string help => Loc.T(helpJa, helpEn);
+            public Info(FxType type, char ch, string name, string helpJa, string helpEn) { this.type = type; this.ch = ch; this.name = name; this.helpJa = helpJa; this.helpEn = helpEn; }
         }
 
         static readonly Info[] Table =
         {
-            new Info(FxType.Arpeggio, '0', "Arpeggio", "0xy アルペジオ: 0 / +x / +y 半音を tick 毎に巡回（例 037 = マイナー）"),
-            new Info(FxType.SlideUp, '1', "Slide Up", "1xx スライドアップ: tick 毎に xx/16 半音上昇"),
-            new Info(FxType.SlideDown, '2', "Slide Down", "2xx スライドダウン: tick 毎に xx/16 半音下降"),
-            new Info(FxType.Portamento, '3', "Portamento", "3xx ポルタメント: 次ノートへ xx/16 半音/tick で滑る（再発音しない）"),
-            new Info(FxType.Vibrato, '4', "Vibrato", "4xy ビブラート: 速度 x, 深さ y"),
-            new Info(FxType.VolumeSlide, 'A', "Volume Slide", "Axy ボリュームスライド: x 上昇 / y 下降（1/8 段/tick）"),
-            new Info(FxType.Duty, 'V', "Duty / Noise Mode", "Vxx デューティ: 0=12.5% 1=25% 2=50% 3=75%（ノイズは 1 でショートモード）"),
-            new Info(FxType.Speed, 'F', "Speed / Tempo", "Fxx スピード/テンポ: 00-1F は tick/行, 20 以上は BPM"),
-            new Info(FxType.NoteCut, 'S', "Note Cut", "Sxx ノートカット: 行の xx tick 目で音を止める"),
-            new Info(FxType.NoteDelay, 'G', "Note Delay", "Gxx ノートディレイ: 行の xx tick 目まで発音を遅らせる（スウィング・フラム）"),
-            new Info(FxType.NoteSlideUp, 'Q', "Note Slide Up", "Qxy ノートスライドアップ: 速度 x で y 半音上へ滑る"),
-            new Info(FxType.NoteSlideDown, 'R', "Note Slide Down", "Rxy ノートスライドダウン: 速度 x で y 半音下へ滑る"),
-            new Info(FxType.EqLow, 'L', "EQ Low", "Lxx EQ ロー（120 Hz）: 00-18 → -12〜+12 dB（0C = 0 dB）。再生中ずっと効き、止めるとミキサーの値に戻る"),
-            new Info(FxType.EqMid, 'M', "EQ Mid", "Mxx EQ ミッド（1 kHz）: 00-18 → -12〜+12 dB（0C = 0 dB）"),
-            new Info(FxType.EqHigh, 'H', "EQ High", "Hxx EQ ハイ（6 kHz）: 00-18 → -12〜+12 dB（0C = 0 dB）"),
-            new Info(FxType.Duck, 'D', "Sidechain Duck", "Dxx サイドチェインの深さ: 00-FF → 0〜100%（80 ≒ 50%）"),
+            new Info(FxType.Arpeggio, '0', "Arpeggio", "0xy アルペジオ: 0 / +x / +y 半音を tick 毎に巡回（例 037 = マイナー）", "0xy Arpeggio: cycles 0 / +x / +y semitones each tick (e.g. 037 = minor)"),
+            new Info(FxType.SlideUp, '1', "Slide Up", "1xx スライドアップ: tick 毎に xx/16 半音上昇", "1xx Slide up: rises xx/16 semitone per tick"),
+            new Info(FxType.SlideDown, '2', "Slide Down", "2xx スライドダウン: tick 毎に xx/16 半音下降", "2xx Slide down: falls xx/16 semitone per tick"),
+            new Info(FxType.Portamento, '3', "Portamento", "3xx ポルタメント: 次ノートへ xx/16 半音/tick で滑る（再発音しない）", "3xx Portamento: glides to the next note at xx/16 semitone per tick (no retrigger)"),
+            new Info(FxType.Vibrato, '4', "Vibrato", "4xy ビブラート: 速度 x, 深さ y", "4xy Vibrato: speed x, depth y"),
+            new Info(FxType.VolumeSlide, 'A', "Volume Slide", "Axy ボリュームスライド: x 上昇 / y 下降（1/8 段/tick）", "Axy Volume slide: x up / y down (1/8 step per tick)"),
+            new Info(FxType.Duty, 'V', "Duty / Noise Mode", "Vxx デューティ: 0=12.5% 1=25% 2=50% 3=75%（ノイズは 1 でショートモード）", "Vxx Duty: 0=12.5% 1=25% 2=50% 3=75% (noise: 1 = short mode)"),
+            new Info(FxType.Speed, 'F', "Speed / Tempo", "Fxx スピード/テンポ: 00-1F は tick/行, 20 以上は BPM", "Fxx Speed/Tempo: 00-1F = ticks per row, 20 and up = BPM"),
+            new Info(FxType.NoteCut, 'S', "Note Cut", "Sxx ノートカット: 行の xx tick 目で音を止める", "Sxx Note cut: stops the note at tick xx of the row"),
+            new Info(FxType.NoteDelay, 'G', "Note Delay", "Gxx ノートディレイ: 行の xx tick 目まで発音を遅らせる（スウィング・フラム）", "Gxx Note delay: delays the note to tick xx of the row (swing, flams)"),
+            new Info(FxType.NoteSlideUp, 'Q', "Note Slide Up", "Qxy ノートスライドアップ: 速度 x で y 半音上へ滑る", "Qxy Note slide up: glides y semitones up at speed x"),
+            new Info(FxType.NoteSlideDown, 'R', "Note Slide Down", "Rxy ノートスライドダウン: 速度 x で y 半音下へ滑る", "Rxy Note slide down: glides y semitones down at speed x"),
+            new Info(FxType.EqLow, 'L', "EQ Low", "Lxx EQ ロー（120 Hz）: 00-18 → -12〜+12 dB（0C = 0 dB）。再生中ずっと効き、止めるとミキサーの値に戻る", "Lxx EQ low (120 Hz): 00-18 → -12 to +12 dB (0C = 0 dB). Holds while playing, back to the mixer value on stop"),
+            new Info(FxType.EqMid, 'M', "EQ Mid", "Mxx EQ ミッド（1 kHz）: 00-18 → -12〜+12 dB（0C = 0 dB）", "Mxx EQ mid (1 kHz): 00-18 → -12 to +12 dB (0C = 0 dB)"),
+            new Info(FxType.EqHigh, 'H', "EQ High", "Hxx EQ ハイ（6 kHz）: 00-18 → -12〜+12 dB（0C = 0 dB）", "Hxx EQ high (6 kHz): 00-18 → -12 to +12 dB (0C = 0 dB)"),
+            new Info(FxType.Duck, 'D', "Sidechain Duck", "Dxx サイドチェインの深さ: 00-FF → 0〜100%（80 ≒ 50%）", "Dxx Sidechain depth: 00-FF → 0-100% (80 ≈ 50%)"),
         };
 
         /// <summary>入力できるエフェクト文字の一覧（例 "0 1 2 3 4 A V F S G Q R"）。</summary>
@@ -124,7 +125,7 @@ namespace UniDAW
         public static string Help(FxType t)
         {
             int i = IndexOf(t);
-            return i >= 0 ? Table[i].help : "エフェクト: " + AllChars + " + 2 桁 16 進";
+            return i >= 0 ? Table[i].help : Loc.T("エフェクト: ", "Effect: ") + AllChars + Loc.T(" + 2 桁 16 進", " + 2 hex digits");
         }
 
         public static string Format(Fx fx) =>

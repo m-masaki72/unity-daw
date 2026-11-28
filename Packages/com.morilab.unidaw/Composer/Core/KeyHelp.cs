@@ -33,45 +33,45 @@ namespace UniDAW.Composer
             bool s1 = preset == DawKeyPreset.StudioOne;
             return new[]
             {
-                new KeyHelpSection("再生・画面", null,
-                    ("Space", "再生 / 停止"),
-                    ("Enter", "再生（再生開始位置から）"),
-                    ("Shift+Space", "カーソル行から再生"),
-                    ("Num0 / Esc", "停止"),
-                    ("Num .", "先頭へ（再生開始位置も頭に）"),
-                    ("Num /", "サイクル（ループ）"),
-                    ("Num *", "録音"),
-                    ("Num - / Num +", "前 / 次の順序へ"),
-                    ("Alt+C", "メトロノーム"),
-                    ("F1", "この一覧"),
-                    ("F3", "ミキサー"),
-                    ("Ctrl+Alt+E", "下ゾーン"),
-                    ("Ctrl+Alt+A", "アレンジ帯"),
-                    ("Ctrl+Alt+L / R", "左 / 右ゾーン")),
-                new KeyHelpSection("トラッカー / ステップ", TrackerStep,
-                    ("Z〜M / Q〜P", "ノート入力（2 段鍵盤）"),
-                    ("1", "ノートオフ"),
-                    ("Del", "消去"),
-                    ("0-9 A-F", "数値列（16 進）"),
-                    ("0 1 2 3 4 A V F S …", "Fx 列のエフェクト"),
-                    ("[ ]", "オクターブ ±1"),
-                    ("Tab", "次のチャンネル"),
-                    ("PgUp / PgDn", "16 行ずつ移動"),
-                    ("Home / End", "先頭 / 末尾の行"),
-                    ("Ctrl+↑↓", "半音移調（+Shift で 1 オクターブ）"),
-                    ("Ctrl+C / Ctrl+V", "トラックのコピー / 貼り付け"),
-                    ("Ctrl+I", "補間（音量列・Fx 列の上下の値の間を直線で）")),
-                new KeyHelpSection("ピアノロール", Piano, PianoRows(s1)),
-                new KeyHelpSection("順序表（どの表示でも）", null,
-                    ("Alt+Ins", "順序を追加"),
-                    ("Alt+Del", "順序を外す"),
-                    ("Alt+PgUp / PgDn", "前後へ移動"),
-                    ("Alt+[ ]", "パターン番号 ±1"),
-                    ("Ctrl+Alt+↑↓", "移調（+Shift で 1 オクターブ）"),
-                    ("Ctrl+Alt+←→", "Claude 候補の切替")),
-                new KeyHelpSection("そのほか", null,
-                    (".mid をドロップ", "MIDI のインポート"),
-                    ("Edit > Shortcuts", "再生・テンキー・F1 / F3・Alt+C・Ctrl+Alt+… はウィンドウ内のどこでも効く。ここで変更できる")),
+                new KeyHelpSection(Loc.T("再生・画面", "Playback & Layout"), null,
+                    ("Space", Loc.T("再生 / 停止", "Play / stop")),
+                    ("Enter", Loc.T("再生（再生開始位置から）", "Play (from the play start)")),
+                    ("Shift+Space", Loc.T("カーソル行から再生", "Play from the cursor row")),
+                    ("Num0 / Esc", Loc.T("停止", "Stop")),
+                    ("Num .", Loc.T("先頭へ（再生開始位置も頭に）", "To start (also resets the play start)")),
+                    ("Num /", Loc.T("サイクル（ループ）", "Cycle (loop)")),
+                    ("Num *", Loc.T("録音", "Record")),
+                    ("Num - / Num +", Loc.T("前 / 次の順序へ", "Previous / next order entry")),
+                    ("Alt+C", Loc.T("メトロノーム", "Metronome")),
+                    ("F1", Loc.T("この一覧", "This list")),
+                    ("F3", Loc.T("ミキサー", "Mixer")),
+                    ("Ctrl+Alt+E", Loc.T("下ゾーン", "Lower zone")),
+                    ("Ctrl+Alt+A", Loc.T("アレンジ帯", "Arrangement strip")),
+                    ("Ctrl+Alt+L / R", Loc.T("左 / 右ゾーン", "Left / right zone"))),
+                new KeyHelpSection(Loc.T("トラッカー / ステップ", "Tracker / Step"), TrackerStep,
+                    (Loc.T("Z〜M / Q〜P", "Z-M / Q-P"), Loc.T("ノート入力（2 段鍵盤）", "Note input (two-row keyboard)")),
+                    ("1", Loc.T("ノートオフ", "Note off")),
+                    ("Del", Loc.T("消去", "Clear")),
+                    ("0-9 A-F", Loc.T("数値列（16 進）", "Number columns (hex)")),
+                    ("0 1 2 3 4 A V F S …", Loc.T("Fx 列のエフェクト", "Effects in Fx columns")),
+                    ("[ ]", Loc.T("オクターブ ±1", "Octave ±1")),
+                    ("Tab", Loc.T("次のチャンネル", "Next channel")),
+                    ("PgUp / PgDn", Loc.T("16 行ずつ移動", "Move 16 rows")),
+                    ("Home / End", Loc.T("先頭 / 末尾の行", "First / last row")),
+                    ("Ctrl+↑↓", Loc.T("半音移調（+Shift で 1 オクターブ）", "Transpose a semitone (+Shift: an octave)")),
+                    ("Ctrl+C / Ctrl+V", Loc.T("トラックのコピー / 貼り付け", "Copy / paste track")),
+                    ("Ctrl+I", Loc.T("補間（音量列・Fx 列の上下の値の間を直線で）", "Interpolate (straight line between values in volume / Fx columns)"))),
+                new KeyHelpSection(Loc.T("ピアノロール", "Piano Roll"), Piano, PianoRows(s1)),
+                new KeyHelpSection(Loc.T("順序表（どの表示でも）", "Order (in every view)"), null,
+                    ("Alt+Ins", Loc.T("順序を追加", "Add order entry")),
+                    ("Alt+Del", Loc.T("順序を外す", "Remove order entry")),
+                    ("Alt+PgUp / PgDn", Loc.T("前後へ移動", "Move earlier / later")),
+                    ("Alt+[ ]", Loc.T("パターン番号 ±1", "Pattern number ±1")),
+                    ("Ctrl+Alt+↑↓", Loc.T("移調（+Shift で 1 オクターブ）", "Transpose (+Shift: an octave)")),
+                    ("Ctrl+Alt+←→", Loc.T("Claude 候補の切替", "Switch Claude options"))),
+                new KeyHelpSection(Loc.T("そのほか", "Other"), null,
+                    (Loc.T(".mid をドロップ", "Drop a .mid"), Loc.T("MIDI のインポート", "Import MIDI")),
+                    ("Edit > Shortcuts", Loc.T("再生・テンキー・F1 / F3・Alt+C・Ctrl+Alt+… はウィンドウ内のどこでも効く。ここで変更できる", "Playback, numpad, F1 / F3, Alt+C and Ctrl+Alt+… work anywhere in the window. Change them here"))),
             };
         }
 
@@ -79,19 +79,19 @@ namespace UniDAW.Composer
         {
             var rows = new List<(string, string)>
             {
-                ("ダブルクリック", "ノートの作成 / 削除"),
-                ("ドラッグ", "移動（Alt で複製）・右端で長さ"),
-                ("空き地をドラッグ", "範囲選択"),
-                s1 ? ("1 / 4 / 5", "矢印 / 消しゴム / ペイント") : ("1 / 5 / 8", "選択 / 消しゴム / 鉛筆"),
-                ("↑↓", "移調（+Shift で 1 オクターブ）"),
-                ("←→", "前後のノート"),
-                s1 ? ("Alt+←→", "ナッジ") : ("Ctrl+←→", "ナッジ"),
-                s1 ? ("D", "複製") : ("Ctrl+D", "複製"),
+                (Loc.T("ダブルクリック", "Double-click"), Loc.T("ノートの作成 / 削除", "Add / delete a note")),
+                (Loc.T("ドラッグ", "Drag"), Loc.T("移動（Alt で複製）・右端で長さ", "Move (Alt copies), right edge for length")),
+                (Loc.T("空き地をドラッグ", "Drag empty space"), Loc.T("範囲選択", "Select a range")),
+                s1 ? ("1 / 4 / 5", Loc.T("矢印 / 消しゴム / ペイント", "Arrow / eraser / paint")) : ("1 / 5 / 8", Loc.T("選択 / 消しゴム / 鉛筆", "Select / eraser / pencil")),
+                ("↑↓", Loc.T("移調（+Shift で 1 オクターブ）", "Transpose (+Shift: an octave)")),
+                ("←→", Loc.T("前後のノート", "Previous / next note")),
+                s1 ? ("Alt+←→", Loc.T("ナッジ", "Nudge")) : ("Ctrl+←→", Loc.T("ナッジ", "Nudge")),
+                s1 ? ("D", Loc.T("複製", "Duplicate")) : ("Ctrl+D", Loc.T("複製", "Duplicate")),
             };
-            if (s1) rows.Add(("Ctrl+D", "選択解除"));
-            rows.Add(("Ctrl+A", "すべて選択"));
-            rows.Add(("Ctrl+C / X / V", "コピー / 切り取り / 貼り付け"));
-            rows.Add(("Del", "削除"));
+            if (s1) rows.Add(("Ctrl+D", Loc.T("選択解除", "Deselect")));
+            rows.Add(("Ctrl+A", Loc.T("すべて選択", "Select all")));
+            rows.Add(("Ctrl+C / X / V", Loc.T("コピー / 切り取り / 貼り付け", "Copy / cut / paste")));
+            rows.Add(("Del", Loc.T("削除", "Delete")));
             return rows.ToArray();
         }
 
@@ -123,7 +123,7 @@ namespace UniDAW.Composer
         public static string Text(DawKeyPreset preset)
         {
             var sb = new System.Text.StringBuilder();
-            sb.Append("キー操作（").Append(DawKeys.DisplayName(preset)).Append(" 準拠）\n");
+            sb.Append(Loc.T("キー操作（", "Key commands (")).Append(DawKeys.DisplayName(preset)).Append(Loc.T(" 準拠）\n", " layout)\n"));
             foreach (var sec in Sections(preset))
             {
                 sb.Append('\n').Append(sec.Title).Append('\n');

@@ -18,7 +18,9 @@ namespace UniDAW.Composer
         public const string EnvVar = "ANTHROPIC_API_KEY";
         const string PrefKey = "UniDAW.Claude.ApiKey";
         const string BackendPref = "UniDAW.Claude.Backend";
-        public static readonly string[] BackendNames = { "自動", "Claude Code", "API キー" };
+        public static string[] BackendNames => Loc.English ? BackendNamesEn : BackendNamesJa;
+        static readonly string[] BackendNamesJa = { "自動", "Claude Code", "API キー" };
+        static readonly string[] BackendNamesEn = { "Auto", "Claude Code", "API key" };
 
         public static ClaudeBackend Backend
         {
@@ -37,11 +39,11 @@ namespace UniDAW.Composer
         {
             if (Effective == ClaudeBackend.ClaudeCode)
                 return ClaudeCodeClient.Available
-                    ? "接続: Claude Code（" + ClaudeCodeClient.ExecutablePath + "）のログインを使います。送るのは曲の音符・コード・頼みごとだけです"
-                    : "接続: Claude Code が見つかりません（claude をインストールしてログイン、または API キー）";
+                    ? Loc.T("接続: Claude Code（", "Connection: Claude Code (") + ClaudeCodeClient.ExecutablePath + Loc.T("）のログインを使います。送るのは曲の音符・コード・頼みごとだけです", ") login. Only the notes, chords and your request are sent")
+                    : Loc.T("接続: Claude Code が見つかりません（claude をインストールしてログイン、または API キー）", "Connection: Claude Code not found (install claude and log in, or use an API key)");
             return KeySource != null
-                ? $"接続: API キー（{KeySource}）。送るのは曲の音符・コード・頼みごとだけです"
-                : $"API キーが未設定です（「API キー…」か環境変数 {EnvVar}）。Claude Code があれば接続を切り替えられます";
+                ? Loc.T($"接続: API キー（{KeySource}）。送るのは曲の音符・コード・頼みごとだけです", $"Connection: API key ({KeySource}). Only the notes, chords and your request are sent")
+                : Loc.T($"API キーが未設定です（「API キー…」か環境変数 {EnvVar}）。Claude Code があれば接続を切り替えられます", $"No API key (use API Key… or the {EnvVar} environment variable). With Claude Code installed you can switch the connection");
         }
 
         const int TimeoutSeconds = 600;
@@ -62,7 +64,7 @@ namespace UniDAW.Composer
         public static string ApiKey => StoredKey.Length > 0 ? StoredKey : EnvKey.Trim();
 
         /// <summary>キーの出どころ（表示用）。なければ null。</summary>
-        public static string KeySource => StoredKey.Length > 0 ? "この PC に保存" : EnvKey.Trim().Length > 0 ? "環境変数 " + EnvVar : null;
+        public static string KeySource => StoredKey.Length > 0 ? Loc.T("この PC に保存", "saved on this PC") : EnvKey.Trim().Length > 0 ? Loc.T("環境変数 ", "environment variable ") + EnvVar : null;
 
         /// <summary>
         /// 依頼文を送る（schema の JSON で返すよう頼む）。done(返答 JSON, 通信エラー) はメインスレッドで 1 回だけ呼ばれる
@@ -110,7 +112,7 @@ namespace UniDAW.Composer
             string key = ApiKey;
             if (key.Length == 0)
             {
-                done(null, "API キーが未設定ですわ（Assist タブの「API キー」か環境変数 " + EnvVar + "）");
+                done(null, Loc.T("API キーが未設定ですわ（Assist タブの「API キー」か環境変数 ", "No API key (API Key in the Assist tab, or the environment variable ") + EnvVar + Loc.T("）", ")"));
                 return () => { };
             }
 
@@ -148,7 +150,7 @@ namespace UniDAW.Composer
             {
                 if (!req.isDone) return;
                 string text = req.downloadHandler?.text;
-                string error = string.IsNullOrEmpty(text) ? (req.error ?? "通信に失敗しました") : null;
+                string error = string.IsNullOrEmpty(text) ? (req.error ?? Loc.T("通信に失敗しました", "The request failed")) : null;
                 Finish();
                 done(text, error);
             }

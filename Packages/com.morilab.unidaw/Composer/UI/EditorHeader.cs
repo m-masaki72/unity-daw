@@ -31,9 +31,9 @@ namespace UniDAW.Composer
             toolsHost = Group();
             Add(toolsHost);
 
-            octaveBox = new NumberBox("OCT", 0, ComposerState.MaxOctave, 1, "0", v => s.SetOctave((int)v), "ノート入力のオクターブ（[ ]）");
-            stepBox = new NumberBox("STEP", 0, ComposerState.MaxEditStep, 1, "0", v => s.SetEditStep((int)v), "ノート入力後に進む行数");
-            followChip = new ToggleChip("FOLLOW", v => s.SetFollow(v), "再生位置に表示を追従");
+            octaveBox = new NumberBox("OCT", 0, ComposerState.MaxOctave, 1, "0", v => s.SetOctave((int)v), Loc.T("ノート入力のオクターブ（[ ]）", "Octave for note input ([ ])"));
+            stepBox = new NumberBox("STEP", 0, ComposerState.MaxEditStep, 1, "0", v => s.SetEditStep((int)v), Loc.T("ノート入力後に進む行数", "Rows to advance after note input"));
+            followChip = new ToggleChip("FOLLOW", v => s.SetFollow(v), Loc.T("再生位置に表示を追従", "Follow the play position"));
             Add(Group(octaveBox, stepBox, followChip));
 
             var spacer = new VisualElement();
@@ -41,25 +41,25 @@ namespace UniDAW.Composer
             Add(spacer);
 
             var pat = Group();
-            var prev = new Button(() => { s.SelectPattern(ctx.State.patternIndex - 1); ctx.FocusMain(); }) { text = "◀", tooltip = "前のパターン" };
+            var prev = new Button(() => { s.SelectPattern(ctx.State.patternIndex - 1); ctx.FocusMain(); }) { text = "◀", tooltip = Loc.T("前のパターン", "Previous pattern") };
             prev.AddToClassList("cd-patnav");
             pat.Add(prev);
             label = new Label();
             label.AddToClassList("cd-patlabel");
             pat.Add(label);
-            var next = new Button(() => { s.SelectPattern(ctx.State.patternIndex + 1); ctx.FocusMain(); }) { text = "▶", tooltip = "次のパターン" };
+            var next = new Button(() => { s.SelectPattern(ctx.State.patternIndex + 1); ctx.FocusMain(); }) { text = "▶", tooltip = Loc.T("次のパターン", "Next pattern") };
             next.AddToClassList("cd-patnav");
             pat.Add(next);
-            nameField = new TextField { isDelayed = true, tooltip = "パターン名" };
+            nameField = new TextField { isDelayed = true, tooltip = Loc.T("パターン名", "Pattern name") };
             nameField.AddToClassList("cd-patname");
             nameField.RegisterValueChangedCallback(e => s.RenamePattern(e.newValue));
             pat.Add(nameField);
-            lenField = new IntegerField("LEN") { isDelayed = true, tooltip = "パターンの行数" };
+            lenField = new IntegerField("LEN") { isDelayed = true, tooltip = Loc.T("パターンの行数", "Rows in the pattern") };
             lenField.AddToClassList("cd-small");
             lenField.RegisterValueChangedCallback(e => s.ResizePattern(e.newValue));
             pat.Add(lenField);
-            pat.Add(new Button(() => { s.NewPattern(); ctx.FocusMain(); }) { text = "New", tooltip = "空のパターンを追加" });
-            pat.Add(new Button(() => { s.ClonePattern(); ctx.FocusMain(); }) { text = "Clone", tooltip = "現在のパターンを複製" });
+            pat.Add(new Button(() => { s.NewPattern(); ctx.FocusMain(); }) { text = "New", tooltip = Loc.T("空のパターンを追加", "Add an empty pattern") });
+            pat.Add(new Button(() => { s.ClonePattern(); ctx.FocusMain(); }) { text = "Clone", tooltip = Loc.T("現在のパターンを複製", "Duplicate the current pattern") });
             Add(pat);
         }
 
@@ -91,7 +91,7 @@ namespace UniDAW.Composer
             var p = st.CurrentPattern;
             if (song == null || p == null)
             {
-                label.text = "(Song なし)";
+                label.text = Loc.T("(Song なし)", "(no Song)");
                 return;
             }
             label.text = $"{st.patternIndex:X2}/{song.patterns.Count - 1:X2}";

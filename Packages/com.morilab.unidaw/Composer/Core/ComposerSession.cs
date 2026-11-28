@@ -98,7 +98,7 @@ namespace UniDAW.Composer
             Transport.Attach(s);
             Changed?.Invoke();
             if (s != null && s.IsNewerFormat)
-                Notify($"新しい版の UniDAW で保存された曲ですわ（データ版 {s.formatVersion}）。壊さないよう読み取り専用で開きますの。UniDAW を更新してくださいませ");
+                Notify(Loc.T($"新しい版の UniDAW で保存された曲ですわ（データ版 {s.formatVersion}）。壊さないよう読み取り専用で開きますの。UniDAW を更新してくださいませ", $"This song was saved by a newer UniDAW (data version {s.formatVersion}). It opens read-only to keep it safe. Please update UniDAW"));
         }
 
         /// <summary>Undo/Redo 後：データの整合を取り直して再表示。</summary>
@@ -260,6 +260,17 @@ namespace UniDAW.Composer
             Changed?.Invoke();
         }
 
+        /// <summary>画面の言語が変わった（ホストが画面を作り直す）。</summary>
+        public event Action LanguageChanged;
+
+        /// <summary>画面の言語を変えて保存する。文言は作るときに決まるので、ホストが <see cref="LanguageChanged"/> で作り直す。</summary>
+        public void SetLanguage(UiLanguage language)
+        {
+            if (Loc.Language == language) return;
+            UiLanguagePref.Save(Platform, language);
+            LanguageChanged?.Invoke();
+        }
+
         public void SetKeyPreset(DawKeyPreset preset)
         {
             DawKeys.Preset = preset;
@@ -385,7 +396,7 @@ namespace UniDAW.Composer
             if (Song == null) return false;
             if (IsReadOnly)
             {
-                Notify("読み取り専用の Song ですわ（編集用に複製してくださいませ）");
+                Notify(Loc.T("読み取り専用の Song ですわ（編集用に複製してくださいませ）", "This Song is read-only (make an editable copy)"));
                 return false;
             }
             return true;

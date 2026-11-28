@@ -30,7 +30,7 @@ namespace UniDAW.Composer
             fine = format.Contains(".") ? step * 0.1f : step;
             this.format = format;
             this.commit = commit;
-            this.tooltip = (tooltip != null ? tooltip + "\n" : "") + "上下ドラッグ・ホイールで変更、ダブルクリックで入力";
+            this.tooltip = (tooltip != null ? tooltip + "\n" : "") + Loc.T("上下ドラッグ・ホイールで変更、ダブルクリックで入力", "Drag up/down or wheel to change, double-click to type");
             AddToClassList("cd-nbox");
 
             var cap = new Label(caption) { pickingMode = PickingMode.Ignore };

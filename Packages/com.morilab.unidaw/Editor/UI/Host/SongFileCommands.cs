@@ -38,7 +38,7 @@ namespace UniDAW.Editor
 
         public override void NewSong()
         {
-            var path = EditorUtility.SaveFilePanelInProject("New Song", "NewSong", "asset", "Song の保存先");
+            var path = EditorUtility.SaveFilePanelInProject("New Song", "NewSong", "asset", Loc.T("Song の保存先", "Where to save the Song"));
             if (string.IsNullOrEmpty(path)) return;
             var song = Song.CreateDefault(64);
             song.title = Path.GetFileNameWithoutExtension(path);
@@ -54,7 +54,7 @@ namespace UniDAW.Editor
             var song = string.IsNullOrEmpty(rel) ? null : AssetDatabase.LoadAssetAtPath<Song>(rel);
             if (song == null)
             {
-                s.Notify("プロジェクト内の Song アセットを選んでくださいませ");
+                s.Notify(Loc.T("プロジェクト内の Song アセットを選んでくださいませ", "Pick a Song asset in the project"));
                 return;
             }
             s.SetSong(song);
@@ -80,7 +80,7 @@ namespace UniDAW.Editor
             var song = AssetDatabase.LoadAssetAtPath<Song>(dst + "/DemoSong.asset");
             if (song != null) s.SetSong(song);
             EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(dst));
-            s.Notify(added > 0 ? $"デモを {dst} に取り込みましたわ（{added} ファイル）" : $"デモは取り込み済みですわ（{dst}）");
+            s.Notify(added > 0 ? Loc.T($"デモを {dst} に取り込みましたわ（{added} ファイル）", $"Imported the demos into {dst} ({added} files)") : Loc.T($"デモは取り込み済みですわ（{dst}）", $"The demos are already imported ({dst})"));
         }
 
         /// <summary>前に取り込んだ Demo があればそこ（GUID が重複しないように）、無ければ今のバージョンのフォルダ。</summary>
@@ -120,7 +120,7 @@ namespace UniDAW.Editor
         /// <summary>プロジェクト内のアセットとして保存する（同じパスの Song があれば中身を差し替える）。</summary>
         protected override Song Store(Song song, string suggestedName, string title)
         {
-            var dst = EditorUtility.SaveFilePanelInProject(title, suggestedName, "asset", "Song の保存先");
+            var dst = EditorUtility.SaveFilePanelInProject(title, suggestedName, "asset", Loc.T("Song の保存先", "Where to save the Song"));
             return string.IsNullOrEmpty(dst) ? null : UniDAWAssets.SaveSong(song, dst);
         }
 

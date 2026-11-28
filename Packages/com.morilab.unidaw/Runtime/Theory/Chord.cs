@@ -122,7 +122,7 @@ namespace UniDAW
             {
                 if ((tok == "%" || tok == ".") && list.Count > 0) list.Add(list[list.Count - 1]);
                 else if (Chord.TryParse(tok, key, out var c)) list.Add(c);
-                else error = error == null ? $"読めないコード: {tok}" : error + $", {tok}";
+                else error = error == null ? Loc.T($"読めないコード: {tok}", $"Unreadable chord: {tok}") : error + $", {tok}";
             }
             return list;
         }

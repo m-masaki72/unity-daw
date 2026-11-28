@@ -107,7 +107,7 @@ namespace UniDAW.Composer
             string script = cachedScript;
             if (exe == null)
             {
-                done(null, "Claude Code（claude コマンド）が見つかりませんわ。インストールしてログインするか、API キーを使ってくださいまし");
+                done(null, Loc.T("Claude Code（claude コマンド）が見つかりませんわ。インストールしてログインするか、API キーを使ってくださいまし", "Claude Code (the claude command) was not found. Install it and log in, or use an API key"));
                 return () => { };
             }
 
@@ -151,7 +151,7 @@ namespace UniDAW.Composer
             catch (Exception ex)
             {
                 DeletePrompt();
-                done(null, "Claude Code を起動できませんでした: " + ex.Message);
+                done(null, Loc.T("Claude Code を起動できませんでした: ", "Could not start Claude Code: ") + ex.Message);
                 return () => { };
             }
 
@@ -210,7 +210,7 @@ namespace UniDAW.Composer
                     Kill();
                     Finish();
                     proc.Dispose();
-                    done(null, "Claude Code の返答が時間切れになりました");
+                    done(null, Loc.T("Claude Code の返答が時間切れになりました", "Claude Code timed out"));
                     return;
                 }
                 if (!proc.HasExited || !stdout.IsCompleted || !stderr.IsCompleted) return;
@@ -220,7 +220,7 @@ namespace UniDAW.Composer
                 Finish();
                 proc.Dispose();
                 if (!string.IsNullOrEmpty(text) && text.StartsWith("{")) done(text, null);
-                else done(null, $"Claude Code がエラーで終わりました（{code}）: " + Short(string.IsNullOrEmpty(err) ? text : err));
+                else done(null, Loc.T($"Claude Code がエラーで終わりました（{code}）: ", $"Claude Code exited with an error ({code}): ") + Short(string.IsNullOrEmpty(err) ? text : err));
             }
 
             host.Update += Poll;
@@ -233,7 +233,7 @@ namespace UniDAW.Composer
 
         static string Short(string s)
         {
-            if (string.IsNullOrEmpty(s)) return "出力なし";
+            if (string.IsNullOrEmpty(s)) return Loc.T("出力なし", "no output");
             s = s.Replace('\r', ' ').Replace('\n', ' ');
             return s.Length > 200 ? s.Substring(0, 200) + "…" : s;
         }

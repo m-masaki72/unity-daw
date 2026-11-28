@@ -57,14 +57,14 @@ namespace UniDAW.Composer
             var title = new Label("ARRANGE");
             title.AddToClassList("cd-arrange-name");
             bar.Add(title);
-            bar.Add(ToolButton("Ins", "現在のパターンを選択中のエントリの後ろに挿入（Alt+Insert）", O.Insert));
-            bar.Add(ToolButton("Dup", "選択中のエントリを後ろに複製（同じパターン）", () => O.Duplicate(ctx.State.orderIndex)));
-            bar.Add(ToolButton("Del", "選択中のエントリを順序表から外す（パターンは残る、Alt+Delete）", O.RemoveSelected));
-            bar.Add(ToolButton("Unique", "このエントリのパターンを複製して、ここだけ別に編集できるようにする", () => O.MakeUnique(ctx.State.orderIndex)));
-            bar.Add(ToolButton("◀", "前へ移動（Alt+PageUp）", () => O.MoveSelected(-1)));
-            bar.Add(ToolButton("▶", "後ろへ移動（Alt+PageDown）", () => O.MoveSelected(1)));
-            bar.Add(ToolButton("−", "縮小（Ctrl+ホイール）", () => S.SetArrangeZoom(ctx.State.arrangeZoom / 1.5f)));
-            bar.Add(ToolButton("＋", "拡大（Ctrl+ホイール）", () => S.SetArrangeZoom(ctx.State.arrangeZoom * 1.5f)));
+            bar.Add(ToolButton("Ins", Loc.T("現在のパターンを選択中のエントリの後ろに挿入（Alt+Insert）", "Insert the current pattern after the selected entry (Alt+Insert)"), O.Insert));
+            bar.Add(ToolButton("Dup", Loc.T("選択中のエントリを後ろに複製（同じパターン）", "Duplicate the selected entry after itself (same pattern)"), () => O.Duplicate(ctx.State.orderIndex)));
+            bar.Add(ToolButton("Del", Loc.T("選択中のエントリを順序表から外す（パターンは残る、Alt+Delete）", "Remove the selected entry from the order (the pattern stays, Alt+Delete)"), O.RemoveSelected));
+            bar.Add(ToolButton("Unique", Loc.T("このエントリのパターンを複製して、ここだけ別に編集できるようにする", "Copy this entry's pattern so it can be edited on its own"), () => O.MakeUnique(ctx.State.orderIndex)));
+            bar.Add(ToolButton("◀", Loc.T("前へ移動（Alt+PageUp）", "Move earlier (Alt+PageUp)"), () => O.MoveSelected(-1)));
+            bar.Add(ToolButton("▶", Loc.T("後ろへ移動（Alt+PageDown）", "Move later (Alt+PageDown)"), () => O.MoveSelected(1)));
+            bar.Add(ToolButton("−", Loc.T("縮小（Ctrl+ホイール）", "Zoom out (Ctrl+wheel)"), () => S.SetArrangeZoom(ctx.State.arrangeZoom / 1.5f)));
+            bar.Add(ToolButton("＋", Loc.T("拡大（Ctrl+ホイール）", "Zoom in (Ctrl+wheel)"), () => S.SetArrangeZoom(ctx.State.arrangeZoom * 1.5f)));
             info = new Label();
             info.AddToClassList("cd-arrange-info");
             bar.Add(info);
@@ -197,7 +197,7 @@ namespace UniDAW.Composer
             double sec = ArrangeLayout.Seconds(total, song);
             int bars = Mathf.CeilToInt(total / (float)(Mathf.Max(1, song.rowsPerBeat) * 4));
             info.text = $"{blocks.Count} entries · {bars} bars · {(int)sec / 60}:{(int)sec % 60:00}";
-            info.tooltip = "エントリ数・小節数・長さ（テンポ一定として）";
+            info.tooltip = Loc.T("エントリ数・小節数・長さ（テンポ一定として）", "Entries, bars and length (assuming a constant tempo)");
         }
 
         /// <summary>パターンの音符を取り直す。変わっていれば true。</summary>
@@ -251,7 +251,10 @@ namespace UniDAW.Composer
             var title = new Label($"{b.pattern:X2} {p?.name}{tr}") { pickingMode = PickingMode.Ignore };
             title.AddToClassList("cd-arrange-title");
             v.Add(title);
-            v.tooltip = $"順序 {index:X2}: パターン {b.pattern:X2} {p?.name}（{b.length} 行）{(b.transpose != 0 ? $"、移調 {b.transpose:+0;-0}" : "")}\n" +
+            v.tooltip = Loc.English
+                ? $"Order {index:X2}: pattern {b.pattern:X2} {p?.name} ({b.length} rows){(b.transpose != 0 ? $", transpose {b.transpose:+0;-0}" : "")}\n" +
+                  "Click: select   Double-click: play from here   Drag: reorder   Right-click: menu"
+                : $"順序 {index:X2}: パターン {b.pattern:X2} {p?.name}（{b.length} 行）{(b.transpose != 0 ? $"、移調 {b.transpose:+0;-0}" : "")}\n" +
                         "クリック：選択   ダブルクリック：ここから再生   ドラッグ：並べ替え   右クリック：メニュー";
             int pi = b.pattern;
             v.generateVisualContent += mgc => DrawNotes(mgc, v, pi);
@@ -423,28 +426,28 @@ namespace UniDAW.Composer
             var song = ctx.State.song;
             int cur = song.order[index];
             var m = ctx.NewMenu();
-            m.AddItem("ここから再生", false, () => ctx.Transport.PlayFromOrder(index));
+            m.AddItem(Loc.T("ここから再生", "Play from here"), false, () => ctx.Transport.PlayFromOrder(index));
             m.AddSeparator("");
-            m.AddItem("後ろに挿入（編集中のパターン）", false, O.Insert);
-            m.AddItem("複製", false, () => O.Duplicate(index));
-            if (song.order.Count > 1) m.AddItem("削除", false, () => O.Remove(index));
-            else m.AddDisabledItem("削除");
-            m.AddItem("固有化（パターンを複製）", false, () => O.MakeUnique(index));
+            m.AddItem(Loc.T("後ろに挿入（編集中のパターン）", "Insert after (current pattern)"), false, O.Insert);
+            m.AddItem(Loc.T("複製", "Duplicate"), false, () => O.Duplicate(index));
+            if (song.order.Count > 1) m.AddItem(Loc.T("削除", "Delete"), false, () => O.Remove(index));
+            else m.AddDisabledItem(Loc.T("削除", "Delete"));
+            m.AddItem(Loc.T("固有化（パターンを複製）", "Make unique (copy the pattern)"), false, () => O.MakeUnique(index));
             m.AddSeparator("");
-            if (cur > 0) m.AddItem("前のパターン（Alt+[）", false, () => O.SetPattern(index, cur - 1));
-            else m.AddDisabledItem("前のパターン（Alt+[）");
-            if (cur < song.patterns.Count - 1) m.AddItem("次のパターン（Alt+]）", false, () => O.SetPattern(index, cur + 1));
-            else m.AddDisabledItem("次のパターン（Alt+]）");
+            if (cur > 0) m.AddItem(Loc.T("前のパターン（Alt+[）", "Previous pattern (Alt+[)"), false, () => O.SetPattern(index, cur - 1));
+            else m.AddDisabledItem(Loc.T("前のパターン（Alt+[）", "Previous pattern (Alt+[)"));
+            if (cur < song.patterns.Count - 1) m.AddItem(Loc.T("次のパターン（Alt+]）", "Next pattern (Alt+])"), false, () => O.SetPattern(index, cur + 1));
+            else m.AddDisabledItem(Loc.T("次のパターン（Alt+]）", "Next pattern (Alt+])"));
             for (int i = 0; i < song.patterns.Count; i++)
             {
                 int pi = i;
-                m.AddItem($"パターン/{i:X2} {song.patterns[i].name}", cur == i, () => O.SetPattern(index, pi));
+                m.AddItem(Loc.T($"パターン/{i:X2} {song.patterns[i].name}", $"Pattern/{i:X2} {song.patterns[i].name}"), cur == i, () => O.SetPattern(index, pi));
             }
-            m.AddItem("移調/+1", false, () => O.Transpose(index, 1));
-            m.AddItem("移調/-1", false, () => O.Transpose(index, -1));
-            m.AddItem("移調/+12", false, () => O.Transpose(index, 12));
-            m.AddItem("移調/-12", false, () => O.Transpose(index, -12));
-            m.AddItem("移調/リセット", false, () => O.Transpose(index, null));
+            m.AddItem(Loc.T("移調/+1", "Transpose/+1"), false, () => O.Transpose(index, 1));
+            m.AddItem(Loc.T("移調/-1", "Transpose/-1"), false, () => O.Transpose(index, -1));
+            m.AddItem(Loc.T("移調/+12", "Transpose/+12"), false, () => O.Transpose(index, 12));
+            m.AddItem(Loc.T("移調/-12", "Transpose/-12"), false, () => O.Transpose(index, -12));
+            m.AddItem(Loc.T("移調/リセット", "Transpose/Reset"), false, () => O.Transpose(index, null));
             m.ShowAsContext();
         }
     }

@@ -24,12 +24,12 @@ namespace UniDAW.Composer
             var bar = new VisualElement();
             bar.AddToClassList("cd-lower-bar");
             seg = new SegmentedControl(new[] { "Mixer (F3)", "Instrument", "Master" }, i => ctx.Session.ShowLowerTab(Tabs[i]));
-            seg.tooltip = "Mixer：チャンネルの音量・パン・EQ・センド / Instrument：楽器エディタ / Master：マスターチェーンと曲の解析";
+            seg.tooltip = Loc.T("Mixer：チャンネルの音量・パン・EQ・センド / Instrument：楽器エディタ / Master：マスターチェーンと曲の解析", "Mixer: channel volume, pan, EQ, sends / Instrument: instrument editor / Master: master chain and song analysis");
             bar.Add(seg);
             var spacer = new VisualElement();
             spacer.style.flexGrow = 1;
             bar.Add(spacer);
-            var close = new Button(ctx.Session.ToggleLowerZone) { text = "×", tooltip = "下ゾーンを閉じる（Ctrl+Alt+E）" };
+            var close = new Button(ctx.Session.ToggleLowerZone) { text = "×", tooltip = Loc.T("下ゾーンを閉じる（Ctrl+Alt+E）", "Close the lower zone (Ctrl+Alt+E)") };
             close.AddToClassList("cd-lower-close");
             bar.Add(close);
             Add(bar);

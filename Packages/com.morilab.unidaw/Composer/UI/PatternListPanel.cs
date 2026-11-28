@@ -32,7 +32,7 @@ namespace UniDAW.Composer
             this.band = band;
             AddToClassList("cd-left");
             var title = ComposerContext.Title("Patterns");
-            title.tooltip = "クリックで編集、ダブルクリックで曲中のその位置から再生、上のアレンジ帯へドラッグで曲に並べる、右クリックでメニュー";
+            title.tooltip = Loc.T("クリックで編集、ダブルクリックで曲中のその位置から再生、上のアレンジ帯へドラッグで曲に並べる、右クリックでメニュー", "Click to edit, double-click to play from its place in the song, drag onto the arrangement strip to add it, right-click for menu");
             Add(title);
             var sv = new ScrollView();
             sv.style.flexGrow = 1;
@@ -40,9 +40,9 @@ namespace UniDAW.Composer
             sv.Add(list);
             Add(sv);
             Add(ComposerContext.ButtonRow(
-                new Button(() => { S.NewPattern(); ctx.FocusMain(); }) { text = "New", tooltip = "空のパターンを追加" },
-                new Button(() => { S.ClonePattern(); ctx.FocusMain(); }) { text = "Clone", tooltip = "編集中のパターンを複製" },
-                new Button(ctx.Order.Insert) { text = "→ Song", tooltip = "編集中のパターンを、アレンジ帯で選択中のエントリの後ろに並べる（Alt+Insert）" }));
+                new Button(() => { S.NewPattern(); ctx.FocusMain(); }) { text = "New", tooltip = Loc.T("空のパターンを追加", "Add an empty pattern") },
+                new Button(() => { S.ClonePattern(); ctx.FocusMain(); }) { text = "Clone", tooltip = Loc.T("編集中のパターンを複製", "Duplicate the pattern being edited") },
+                new Button(ctx.Order.Insert) { text = "→ Song", tooltip = Loc.T("編集中のパターンを、アレンジ帯で選択中のエントリの後ろに並べる（Alt+Insert）", "Place the pattern being edited after the selected arrangement entry (Alt+Insert)") }));
         }
 
         public void Refresh()
@@ -95,7 +95,7 @@ namespace UniDAW.Composer
             meta.AddToClassList("cd-patitem-meta");
             v.Add(meta);
             v.EnableInClassList("unused", uses == 0);
-            v.tooltip = $"パターン {index:X2} {p.name}：{p.length} 行、曲中で {uses} 回使用\nクリック：編集   ダブルクリック：そこから再生   アレンジ帯へドラッグ：並べる   右クリック：メニュー";
+            v.tooltip = Loc.T($"パターン {index:X2} {p.name}：{p.length} 行、曲中で {uses} 回使用\nクリック：編集   ダブルクリック：そこから再生   アレンジ帯へドラッグ：並べる   右クリック：メニュー", $"Pattern {index:X2} {p.name}: {p.length} rows, used {uses} times\nClick: edit   Double-click: play from there   Drag to arrangement: place   Right-click: menu");
             v.RegisterCallback<PointerDownEvent>(e => OnDown(e, v, index));
             v.RegisterCallback<PointerMoveEvent>(e => OnMove(e, v));
             v.RegisterCallback<PointerUpEvent>(e => OnUp(e, v, index));
@@ -164,11 +164,11 @@ namespace UniDAW.Composer
         {
             var song = ctx.State.song;
             var m = ctx.NewMenu();
-            m.AddItem("アレンジの選択中エントリの後ろに並べる", false, ctx.Order.Insert);
-            m.AddItem("曲の最後に並べる", false, () => ctx.Order.InsertPattern(song.order.Count, index));
+            m.AddItem(Loc.T("アレンジの選択中エントリの後ろに並べる", "Place after the selected arrangement entry"), false, ctx.Order.Insert);
+            m.AddItem(Loc.T("曲の最後に並べる", "Place at the end of the song"), false, () => ctx.Order.InsertPattern(song.order.Count, index));
             m.AddSeparator("");
-            m.AddItem("複製", false, S.ClonePattern);
-            m.AddItem("新規パターン", false, S.NewPattern);
+            m.AddItem(Loc.T("複製", "Duplicate"), false, S.ClonePattern);
+            m.AddItem(Loc.T("新規パターン", "New pattern"), false, S.NewPattern);
             m.ShowAsContext();
         }
     }

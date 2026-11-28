@@ -163,7 +163,7 @@ namespace UniDAW.Composer
             catch (Exception ex)
             {
                 Debug.LogException(ex);
-                s.Notify("曲を読み込めませんでしたわ… " + ex.Message);
+                s.Notify(Loc.T("曲を読み込めませんでしたわ… ", "Could not load the song… ") + ex.Message);
             }
         }
 
@@ -182,7 +182,7 @@ namespace UniDAW.Composer
             var list = ListSongs();
             if (list.Count == 0)
             {
-                s.Notify("保存された曲がまだありませんわ");
+                s.Notify(Loc.T("保存された曲がまだありませんわ", "No saved songs yet"));
                 return;
             }
             var menu = new DawMenu(platform);
@@ -210,7 +210,7 @@ namespace UniDAW.Composer
                 .OrderBy(p => p).ToArray();
             if (files.Length == 0)
             {
-                s.Notify($"{what} を {ImportFolder} に置いてから選んでくださいませ");
+                s.Notify(Loc.T($"{what} を {ImportFolder} に置いてから選んでくださいませ", $"Put the {what} in {ImportFolder}, then pick it"));
                 return;
             }
             var menu = new DawMenu(platform);
@@ -224,7 +224,7 @@ namespace UniDAW.Composer
 
         /// <summary>Export フォルダに書き出す。画面があればファイル名を聞く（既定は曲名）。</summary>
         protected override void PickExportPath(string title, string baseName, string ext, Action<string> picked) =>
-            AskName(title, $"ファイル名（{ext}・{ExportFolder} に書き出します）", baseName, name =>
+            AskName(title, Loc.T($"ファイル名（{ext}・{ExportFolder} に書き出します）", $"File name ({ext}, written to {ExportFolder})"), baseName, name =>
             {
                 Directory.CreateDirectory(ExportFolder);
                 picked(Path.Combine(ExportFolder, name + ext));
@@ -232,7 +232,7 @@ namespace UniDAW.Composer
 
         /// <summary>Export フォルダの下にフォルダを作って書き出す。画面があればフォルダ名を聞く（既定は曲名）。</summary>
         protected override void PickExportFolder(string title, string baseName, Action<string> picked) =>
-            AskName(title, $"フォルダ名（{ExportFolder} の中に作ります）", baseName,
+            AskName(title, Loc.T($"フォルダ名（{ExportFolder} の中に作ります）", $"Folder name (created in {ExportFolder})"), baseName,
                 name => picked(Path.Combine(ExportFolder, name)));
 
         /// <summary>

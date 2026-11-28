@@ -13,23 +13,23 @@ namespace UniDAW.Composer
             var sb = new StringBuilder();
             if (cell.HasNote || cell.IsOff)
             {
-                sb.Append(cell.IsOff ? "ノートオフ" : NoteText.Format(cell.note, kind));
-                if (length > 0) sb.Append("　長さ ").Append(length).Append(" 行");
+                sb.Append(cell.IsOff ? Loc.T("ノートオフ", "Note off") : NoteText.Format(cell.note, kind));
+                if (length > 0) sb.Append(Loc.T("　長さ ", "  length ")).Append(length).Append(Loc.T(" 行", " rows"));
                 sb.Append('\n');
             }
             if (cell.instrument >= 0)
             {
                 var inst = song?.GetInstrument(cell.instrument);
-                sb.Append("楽器 ").Append(cell.instrument.ToString("X2"));
+                sb.Append(Loc.T("楽器 ", "Instrument ")).Append(cell.instrument.ToString("X2"));
                 if (inst != null) sb.Append(' ').Append(inst.name);
                 sb.Append('\n');
             }
-            if (cell.volume >= 0) sb.Append("音量 ").Append(cell.volume.ToString("X")).Append(" / F\n");
+            if (cell.volume >= 0) sb.Append(Loc.T("音量 ", "Volume ")).Append(cell.volume.ToString("X")).Append(" / F\n");
             AppendFx(sb, cell.fx1);
             AppendFx(sb, cell.fx2);
-            if (cell.probability < 100) sb.Append("発音確率 ").Append(cell.probability).Append("%\n");
-            if (cell.HasCondition) sb.Append("条件 ").Append(cell.condA).Append(':').Append(cell.condB)
-                .Append("（").Append(cell.condB).Append(" 回に 1 回、").Append(cell.condA).Append(" 回目だけ鳴らす）\n");
+            if (cell.probability < 100) sb.Append(Loc.T("発音確率 ", "Chance ")).Append(cell.probability).Append("%\n");
+            if (cell.HasCondition) sb.Append(Loc.T("条件 ", "Condition ")).Append(cell.condA).Append(':').Append(cell.condB)
+                .Append(Loc.T("（", " (")).Append(cell.condB).Append(Loc.T(" 回に 1 回、", ": once every ")).Append(cell.condA).Append(Loc.T(" 回目だけ鳴らす）\n", " passes, on pass "));
             return sb.Length == 0 ? null : sb.ToString().TrimEnd('\n');
         }
 
