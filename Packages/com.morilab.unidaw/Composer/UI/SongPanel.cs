@@ -10,6 +10,7 @@ namespace UniDAW.Composer
         readonly FloatField bpmField;
         readonly IntegerField rpbField, speedField;
         readonly MenuChip rootChip, modeChip;
+        readonly ToggleChip hardwareChip;
 
         public SongPanel(ComposerContext ctx)
         {
@@ -40,6 +41,11 @@ namespace UniDAW.Composer
             keyRow.Add(rootChip);
             keyRow.Add(modeChip);
             Add(keyRow);
+
+            hardwareChip = new ToggleChip(Loc.T("FC 実機準拠", "FC hardware"), s.SetHardwareAccurate,
+                Loc.T("オン：音程を実機の周期レジスタ（11 ビット）に、音量を 4 ビットに丸め、実機の DAC の鳴り方にする。三角波は音量を持たず鳴るか無音か。実機と同じく、矩形波の約 12 kHz より上は鳴らず、低い音はレジスタの下限（矩形波 約 55 Hz・三角波 約 27 Hz）で頭打ち",
+                    "On: round pitch to the real 11-bit period register and volume to 4 bits, and use the real DAC response. Triangle has no volume (on or off). As on the hardware, pulse above ~12 kHz is silent and low notes stop at the register limit (pulse ~55 Hz, triangle ~27 Hz)"));
+            Add(hardwareChip);
         }
 
         public void Refresh()
@@ -52,6 +58,7 @@ namespace UniDAW.Composer
             var key = song.Key;
             rootChip.Text = key.IsChromatic ? "—" : Scale.RootNames[key.root];
             modeChip.Text = Scale.ModeNames[(int)key.mode];
+            hardwareChip.Value = song.hardwareAccurate;
         }
     }
 }

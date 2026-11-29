@@ -145,7 +145,7 @@ namespace UniDAW
         /// 1 tick 進めてボイスのパラメータを更新する。
         /// <paramref name="rowTick"/> は行内の tick 位置（再生停止中は -1、ノートカット判定に使う）。
         /// </summary>
-        public void Update(Instrument inst, int rowTick)
+        public void Update(Instrument inst, int rowTick, bool hardware = false)
         {
             if (!active)
             {
@@ -199,7 +199,8 @@ namespace UniDAW
             OutPitch = p;
 
             int duty = dutyOverride >= 0 ? dutyOverride : (seqDuty >= 0 ? seqDuty : (voice.kind == ChannelKind.Noise ? 0 : 2));
-            voice.volume = volume / 15f * (Math.Max(0, Math.Min(15, seqVol)) / 15f);
+            voice.hardware = hardware;
+            voice.volume = hardware ? HardwareLevel(NesApu.Volume((int)volume, seqVol)) : volume / 15f * (Math.Max(0, Math.Min(15, seqVol)) / 15f);
             voice.gate = true;
 
             if (voice.kind == ChannelKind.Noise)
@@ -209,9 +210,25 @@ namespace UniDAW
             }
             else
             {
-                voice.freq = NoteText.MidiToHz(p);
+                voice.freq = hardware ? HardwareHz(NoteText.MidiToHz(p)) : NoteText.MidiToHz(p);
                 voice.duty = duty & 3;
             }
+        }
+
+        /// <summary>実機の 4 ビット音量 → 振幅（三角波は音量を持たないので 0 か全開）。</summary>
+        float HardwareLevel(int v) => voice.kind == ChannelKind.Triangle ? (v > 0 ? 1f : 0f)
+            : voice.kind == ChannelKind.Pulse ? NesApu.PulseLevel(v) : NesApu.NoiseLevel(v);
+
+        /// <summary>周期レジスタに丸めた周波数（実機で鳴らない短い周期は 0 = 無音）。</summary>
+        double HardwareHz(double hz)
+        {
+            if (voice.kind == ChannelKind.Triangle)
+            {
+                int t = NesApu.TrianglePeriod(hz);
+                return t < NesApu.TriangleMinPeriod ? 0 : NesApu.TriangleHz(t);
+            }
+            int p = NesApu.PulsePeriod(hz);
+            return p < NesApu.PulseMinPeriod ? 0 : NesApu.PulseHz(p);
         }
     }
 }

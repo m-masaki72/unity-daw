@@ -1,0 +1,68 @@
+using System;
+
+namespace UniDAW
+{
+    /// <summary>
+    /// FC（2A03 APU、NTSC）の実機の値：周期レジスタ・4 ビット音量・非線形 DAC。
+    /// 「実機準拠」モード（<see cref="Song.hardwareAccurate"/>）で発振器に掛ける。値は NESdev Wiki の APU の仕様に従う。
+    /// </summary>
+    public static class NesApu
+    {
+        public const double CpuClock = 1789773.0;
+        /// <summary>周期レジスタは 11 ビット。</summary>
+        public const int MaxPeriod = 0x7FF;
+        /// <summary>これより短い周期の矩形波は実機では鳴らない（スイープユニットが止める）。</summary>
+        public const int PulseMinPeriod = 8;
+        /// <summary>これより短い周期の三角波は超音波になるので鳴らさない。</summary>
+        public const int TriangleMinPeriod = 2;
+
+        /// <summary>矩形波の周期レジスタ（f = CPU / (16 (t + 1))）。</summary>
+        public static int PulsePeriod(double hz) => Period(hz, 16);
+        /// <summary>三角波の周期レジスタ（f = CPU / (32 (t + 1))）。</summary>
+        public static int TrianglePeriod(double hz) => Period(hz, 32);
+        public static double PulseHz(int period) => CpuClock / (16.0 * (period + 1));
+        public static double TriangleHz(int period) => CpuClock / (32.0 * (period + 1));
+
+        static int Period(double hz, int div) =>
+            hz <= 0 ? MaxPeriod : (int)Math.Max(0, Math.Min(MaxPeriod, Math.Round(CpuClock / (div * hz)) - 1));
+
+        /// <summary>
+        /// 実機に書く音量：チャンネル音量 × 音色の音量（各 0-15）を 4 ビットに丸める。
+        /// どちらも 0 でなければ最低 1 は残す（FamiTracker と同じ）。
+        /// </summary>
+        public static int Volume(int channel, int envelope)
+        {
+            channel = Math.Clamp(channel, 0, 15);
+            envelope = Math.Clamp(envelope, 0, 15);
+            int v = channel * envelope / 15;
+            return v == 0 && channel > 0 && envelope > 0 ? 1 : v;
+        }
+
+        static readonly float[] pulseLevel = Table(n => PulseDac(n));
+        static readonly float[] noiseLevel = Table(n => TndDac(0, n));
+        static readonly float[] triangleLevel = Table(n => TndDac(n, 0));
+
+        /// <summary>矩形波の音量 0-15 → 振幅（15 = 1）。DAC の非線形で小さい音量が少し大きめに出る。</summary>
+        public static float PulseLevel(int volume) => pulseLevel[Math.Clamp(volume, 0, 15)];
+        /// <summary>ノイズの音量 0-15 → 振幅（15 = 1）。</summary>
+        public static float NoiseLevel(int volume) => noiseLevel[Math.Clamp(volume, 0, 15)];
+        /// <summary>三角波の段 0-15 → 出力（0..1）。DAC の非線形で波形がわずかに歪む。</summary>
+        public static float TriangleLevel(int step) => triangleLevel[Math.Clamp(step, 0, 15)];
+
+        static double PulseDac(int n) => n <= 0 ? 0 : 95.88 / (8128.0 / n + 100);
+
+        static double TndDac(int triangle, int noise)
+        {
+            double x = triangle / 8227.0 + noise / 12241.0;
+            return x <= 0 ? 0 : 159.79 / (1 / x + 100);
+        }
+
+        static float[] Table(Func<int, double> dac)
+        {
+            var t = new float[16];
+            double full = dac(15);
+            for (int i = 0; i < 16; i++) t[i] = (float)(dac(i) / full);
+            return t;
+        }
+    }
+}

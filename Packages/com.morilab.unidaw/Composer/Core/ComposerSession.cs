@@ -454,6 +454,7 @@ namespace UniDAW.Composer
         public void SetBpm(float bpm) => ModifySong("BPM", s => s.bpm = Mathf.Clamp(bpm, 20, 400));
         public void SetRowsPerBeat(int rpb) => ModifySong("Rows/Beat", s => s.rowsPerBeat = Mathf.Clamp(rpb, 1, 16));
         public void SetSpeed(int speed) => ModifySong("Speed", s => s.speed = Mathf.Clamp(speed, 1, 31));
+        public void SetHardwareAccurate(bool on) => ModifySong("FC Hardware Mode", s => s.hardwareAccurate = on);
 
         // ---- パターン --------------------------------------------------------------
 

@@ -619,7 +619,7 @@ namespace UniDAW
         void UpdateChannel(int c, Song s)
         {
             var ch = channels[c];
-            ch.Update(InstrumentOf(s, ch.Instrument), playing ? tickInRow : -1);
+            ch.Update(InstrumentOf(s, ch.Instrument), playing ? tickInRow : -1, s != null && s.hardwareAccurate);
         }
     }
 }

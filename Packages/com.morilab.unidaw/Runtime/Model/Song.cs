@@ -53,6 +53,8 @@ namespace UniDAW
         /// <summary>キーの主音（0..11）とスケール。Chromatic = 指定なし（補正・色分けをしない）。</summary>
         public int keyRoot;
         public ScaleMode scaleMode;
+        /// <summary>FC 実機準拠：音程を 11 ビットの周期レジスタに、音量を 4 ビットに丸め、DAC の非線形を掛ける。</summary>
+        public bool hardwareAccurate;
 
         public Scale Key => new Scale(keyRoot, scaleMode);
 

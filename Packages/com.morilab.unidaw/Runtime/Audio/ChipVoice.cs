@@ -7,7 +7,7 @@ namespace UniDAW
     /// </summary>
     public struct ChipVoice
     {
-        public const double NesCpuClock = 1789773.0;
+        public const double NesCpuClock = NesApu.CpuClock;
         static readonly double[] DutyTable = { 0.125, 0.25, 0.5, 0.75 };
         /// <summary>NTSC ノイズ周期テーブル（index 0 が最も高い）</summary>
         public static readonly int[] NoisePeriods = { 4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068 };
@@ -19,6 +19,8 @@ namespace UniDAW
         public int duty;          // 0..3
         public double noiseRate;  // LFSR クロック Hz
         public bool shortMode;
+        /// <summary>FC 実機準拠（三角波の段を実機の DAC で出す）。周期・音量の丸めは <see cref="ChipChannel"/> が掛ける。</summary>
+        public bool hardware;
 
         double phase;
         uint lfsr;
@@ -62,7 +64,7 @@ namespace UniDAW
             int val = step < 16 ? 15 - step : step - 16;
             phase += dt;
             if (phase >= 1.0) phase -= 1.0;
-            return (float)(val / 7.5 - 1.0);
+            return hardware ? NesApu.TriangleLevel(val) * 2f - 1f : (float)(val / 7.5 - 1.0);
         }
 
         float NextNoise(double sr)

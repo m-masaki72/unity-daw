@@ -26,6 +26,7 @@ UniDAW is a DAW for making music with Unity as the editor. It combines the stren
   - Transport bar at the top: playback (PATTERN / SONG / STOP / REC), position, BPM and key (click BPM / KEY to open the Song section of the right panel), a level meter per channel
   - Editor header: view switch (Tracker / Step / Piano), per-view tools (the piano roll's channel switch — buttons with waveform icons that take the channel's color when selected — and tools), OCT / STEP (drag or wheel to change, double-click to type), FOLLOW, and the pattern being edited (◀▶, name, LEN, New / Clone)
   - Song section of the right panel: BPM / Rows/Beat / Speed, key and scale
+  - "FC hardware" (per song): rounds pitch to the real 11-bit period register and volume to 4 bits, and plays through the real nonlinear DAC. Triangle has no volume (on or off), pulse above ~12 kHz is silent, and low notes stop at the register limit (pulse ~55 Hz, triangle ~27 Hz). Cross-channel DAC interaction is left out because it conflicts with the mixer's per-channel processing
   - Three views of the same data: tracker / step / piano roll (switch with Tracker / Step / Piano in the editor header). In the piano roll, left-click places or erases notes and right-click places a note-off
   - Parameter locks (per-step volume, effects, probability and A:B conditions)
   - Per-channel track length (polymeter)
