@@ -27,7 +27,12 @@ namespace UniDAW.Composer
         readonly TextField aiPrompt, keyField;
         readonly Button aiSend, aiCancel;
         readonly Label aiStatus, keyInfo, scaleInfo;
-        readonly Button[] candButtons = new Button[ClaudePrompt.CandidateCount + 1];
+        // 比較では 2 組分の案が並ぶ
+        readonly Button[] candButtons = new Button[ClaudePrompt.CandidateCount * 2 + 1];
+        readonly ToggleChip compareChip;
+        readonly VisualElement candTable, compareBox, voteRow, tallyRow;
+        readonly Label checkInfo, compareInfo, tallyInfo;
+        string shownTableKey;
         readonly VisualElement keyRow;
         readonly Button refineButton, draftNextButton;
         readonly ToggleChip draftAutoChip, draftFinishChip;
@@ -89,9 +94,13 @@ namespace UniDAW.Composer
             aiSend = new Button(() => { C.Request(); ctx.FocusMain(); }) { tooltip = Loc.T("曲の内容と頼みごとを送り、3 案を書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write 3 options in (Ctrl+Z undoes)") };
             aiSend.AddToClassList("cd-assist-send");
             aiCancel = new Button(C.Cancel) { text = Loc.T("中止", "Cancel"), tooltip = Loc.T("Claude への依頼を取り消す", "Cancel the request to Claude") };
+            compareChip = new ToggleChip(Loc.T("知識あり／なしで比べる", "Compare knowledge"), C.SetCompare,
+                Loc.T("オン：同じ依頼を「共通の音楽知識あり」と「なし」の 2 通りで同時に送り、A 組・B 組を目隠しで聴き比べて投票する（API 代は約 2 倍）。曲の下書き・講評は比べない",
+                    "On: send the same request with and without the shared music knowledge, then compare groups A and B blind and vote (about twice the API cost). Drafts and critiques are not compared"));
             var sendRow = Row(ai);
             sendRow.Add(aiSend);
             sendRow.Add(aiCancel);
+            sendRow.Add(compareChip);
             aiStatus = Info();
             ai.Add(aiStatus);
 
@@ -123,6 +132,32 @@ namespace UniDAW.Composer
                 candButtons[i] = b;
                 candRow.Add(b);
             }
+            // 案ごとの数値と自動チェックの結果
+            candTable = new VisualElement();
+            candTable.AddToClassList("cd-assist-table");
+            candBox.Add(candTable);
+            checkInfo = Info();
+            candBox.Add(checkInfo);
+            // ブラインド比較の投票
+            compareBox = new VisualElement();
+            compareBox.AddToClassList("cd-assist-compare");
+            candBox.Add(compareBox);
+            compareInfo = Info();
+            compareBox.Add(compareInfo);
+            voteRow = Row(compareBox);
+            string[] voteText = { Loc.T("A 組が良い", "A is better"), Loc.T("B 組が良い", "B is better"), Loc.T("同じくらい", "About the same") };
+            for (int v = 0; v < voteText.Length; v++)
+            {
+                int k = v;
+                var b = new Button(() => { C.Vote(k); Refresh(); }) { text = voteText[v], tooltip = Loc.T("投票すると、どちらが知識ありだったかと使ったトークンを明かします", "Voting reveals which group had the knowledge and the tokens each used") };
+                b.AddToClassList("cd-assist-vote");
+                voteRow.Add(b);
+            }
+            tallyRow = Row(compareBox);
+            tallyInfo = Info();
+            tallyRow.Add(tallyInfo);
+            var resetTally = new Button(() => { C.ResetTally(); Refresh(); }) { text = Loc.T("通算を消す", "Reset"), tooltip = Loc.T("この PC に残した勝敗の通算を消す", "Clear the win/loss totals stored on this PC") };
+            tallyRow.Add(resetTally);
             var candRow2 = Row(candBox);
             candRow2.Add(new Button(() => { ctx.Transport.PlayPatternFrom(C.AuditionRow); ctx.FocusMain(); }) { text = Loc.T("▶ 試聴", "▶ Preview"), tooltip = Loc.T("提案した範囲の頭からパターンを鳴らす", "Play the pattern from the start of the suggested range") });
             refineButton = new Button(() => { C.Refine(); ctx.FocusMain(); })
@@ -287,6 +322,31 @@ namespace UniDAW.Composer
             }
         }
 
+        /// <summary>案ごとの数値の表（案・選択・数値が変わったときだけ作り直す）。行を押すとその案を書き込む。</summary>
+        void RefreshTable()
+        {
+            var sb = new System.Text.StringBuilder().Append(C.Chosen).Append(C.Busy);
+            for (int k = 0; k < C.CandidateCount; k++) sb.Append('|').Append(C.CandidateLabel(k)).Append(C.CandidateStats(k));
+            string key = sb.ToString();
+            bool any = Enumerable.Range(0, C.CandidateCount).Any(k => C.CandidateStats(k).Length > 0);
+            candTable.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            if (key == shownTableKey) return;
+            shownTableKey = key;
+            candTable.Clear();
+            if (!any) return;
+            for (int i = 0; i < C.CandidateCount; i++)
+            {
+                int k = i;
+                var row = new Button(() => { C.Choose(k); ctx.FocusMain(); }) { tooltip = C.CandidateComment(k) };
+                row.AddToClassList("cd-assist-table-row");
+                row.EnableInClassList("on", k == C.Chosen);
+                row.SetEnabled(!C.Busy);
+                row.Add(ComposerContext.StyledLabel(C.CandidateLabel(k), "cd-assist-table-name"));
+                row.Add(ComposerContext.StyledLabel(C.CandidateStats(k), "cd-assist-table-stats"));
+                candTable.Add(row);
+            }
+        }
+
         public void Refresh()
         {
             var st = ctx.State;
@@ -337,8 +397,29 @@ namespace UniDAW.Composer
                 int k = i - 1;
                 candButtons[i].SetEnabled(!C.Busy && k < C.CandidateCount);
                 candButtons[i].EnableInClassList("on", k == C.Chosen);
-                if (k >= 0) candButtons[i].tooltip = C.CandidateComment(k);
+                candButtons[i].style.display = k < Math.Max(ClaudePrompt.CandidateCount, C.CandidateCount) ? DisplayStyle.Flex : DisplayStyle.None;
+                if (k >= 0)
+                {
+                    candButtons[i].text = C.CandidateLabel(k);
+                    candButtons[i].tooltip = C.CandidateComment(k);
+                }
             }
+            RefreshTable();
+            checkInfo.text = C.CheckSummary ?? "";
+            checkInfo.style.display = C.CheckSummary != null ? DisplayStyle.Flex : DisplayStyle.None;
+            var cmp = C.Comparison;
+            compareBox.style.display = cmp != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (cmp != null)
+            {
+                compareInfo.text = cmp.Voted
+                    ? cmp.Reveal()
+                    : Loc.T($"目隠しの聴き比べ：A 組 {cmp.counts[0]} 案・B 組 {cmp.counts[1]} 案。片方は共通の音楽知識あり、もう片方はなし。聴いてから選んでくださいまし（正体は投票で明かします）",
+                        $"Blind comparison: group A has {cmp.counts[0]} options, group B {cmp.counts[1]}. One had the shared music knowledge, the other did not. Listen, then vote (voting reveals which)");
+                voteRow.style.display = cmp.Voted ? DisplayStyle.None : DisplayStyle.Flex;
+                voteRow.SetEnabled(!C.Busy);
+                tallyInfo.text = C.TallyLine();
+            }
+            compareChip.Value = st.aiCompare;
             aiStatus.EnableInClassList("error", C.StatusIsError);
             aiBackendChip.Text = Loc.T("接続: ", "Connection: ") + ClaudeClient.BackendNames[(int)ClaudeClient.Backend];
             keyInfo.text = ClaudeClient.Describe();

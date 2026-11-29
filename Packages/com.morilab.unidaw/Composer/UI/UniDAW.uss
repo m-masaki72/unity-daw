@@ -654,6 +654,22 @@
 .cd-arrange-drop { position: absolute; top: 18px; bottom: 0; width: 2px; background-color: rgb(255, 210, 90); }
 
 .cd-assist-cand { min-width: 34px; }
+/* 案ごとの数値の表とブラインド比較 */
+.cd-assist-table { margin-top: 4px; border-width: 1px; border-color: rgb(58, 62, 74); border-radius: 3px; }
+.cd-assist-table-row {
+    flex-direction: row; margin: 0; padding: 2px 4px; border-width: 0; border-radius: 0;
+    background-color: rgba(0, 0, 0, 0); justify-content: flex-start;
+}
+.cd-assist-table-row:hover { background-color: rgb(46, 50, 62); }
+.cd-assist-table-row.on { background-color: rgb(44, 58, 100); }
+.cd-assist-table-name { min-width: 28px; -unity-font-style: bold; color: rgb(200, 210, 240); font-size: 10px; }
+.cd-assist-table-stats { flex-shrink: 1; white-space: normal; color: rgb(170, 172, 186); font-size: 10px; }
+.cd-assist-compare {
+    margin-top: 6px; padding: 4px 6px; border-width: 1px; border-radius: 3px;
+    border-color: rgb(120, 100, 60); background-color: rgb(44, 40, 32);
+}
+.cd-assist-compare > .cd-assist-info { color: rgb(220, 200, 150); }
+.cd-assist-vote { flex-grow: 1; }
 
 .cd-tooltip {
     position: absolute; max-width: 360px; padding: 4px 7px;

@@ -658,6 +658,8 @@ namespace UniDAW.Tests
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("bar 2 = rows 16-31", sent);
                 pending(Reply(Cands("", Note(0, 2, 72), Note(14, 8, 74), Note(20, 2, 76))), null);
+                StringAssert.Contains("locked bars", sent, "固定小節に置いた音は自動チェックで頼み直す");
+                pending(Reply(Cands("", Note(0, 2, 72), Note(14, 8, 74), Note(20, 2, 76))), null);
                 var notes = w.Roll.Notes();
                 Assert.AreEqual(72, p.tracks[0].cells[0].note);
                 Assert.AreEqual(2, notes.First(n => n.start == 14).length, "固定小節の手前で切る");

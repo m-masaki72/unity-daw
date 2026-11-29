@@ -220,6 +220,13 @@ Melodies of later sections get the first melody attached so the motifs match. Ch
 - **Lock**: turn on a channel chip (Pulse1 to Noise) and that channel won't be rewritten (drafts skip it too).
   Enter bars (1-based within the pattern, like `1, 3-4`) to keep the notes in those bars, cut notes that would run into them, and have the rest written to connect
 
+### Automatic check and comparing ideas
+- **Automatic check and re-ask**: melody, bass, drum and chord replies are checked before they are written (no notes, starts outside the row range, two notes on one row, pitch outside the channel range / drum keys, notes in locked bars, more than 30% out-of-key notes, unreadable chords, an idea identical to an earlier one).
+  If anything is found, Claude is asked once to fix it, with its previous answer and the problems attached; if the problems don't go down, the first answer is used. A line "Automatic check: found N, re-asked → M left" appears under the result
+- **Per-idea stats**: under the idea buttons, a table shows each idea's note count, in-key share, range, number of note lengths and rest share (drums: kick / snare / hat counts; chords: chord count). Click a row to switch to that idea
+- **Compare with / without knowledge**: turn the chip on to send the same request twice at once, with and without the shared knowledge, and list six ideas A1–A3 and B1–B3 (critiques stay single; requests cost twice as much).
+  Which side had the knowledge is hidden until you vote "A is better / B is better / About the same"; then it is revealed with the tokens used, and the running tally and the knowledge win rate are kept on this PC ("Reset tally" clears them)
+
 - The "Connection" chip chooses the route. **Auto** (default) uses the API if there is an API key, otherwise the local Claude Code
 - **Claude Code**: runs the installed `claude` command as `claude -p`. No API key needed; it uses the account logged into Claude Code (subscription etc.).
   It's a one-shot call that loads no tools, settings or MCP, in an empty temporary folder. On Windows, an npm-installed `claude.cmd` is launched directly with the node in the same folder

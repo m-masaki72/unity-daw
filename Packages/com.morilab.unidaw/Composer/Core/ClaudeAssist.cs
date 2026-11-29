@@ -72,7 +72,8 @@ namespace UniDAW.Composer
             send = sender ?? ((model, msg, done) =>
             {
                 var (system, schema) = PromptFor(sendingTarget);
-                return ClaudeClient.Send(model, new[] { ClaudeKnowledge.Text, system }, schema, msg, done, session.Platform);
+                var blocks = sendingKnowledge ? new[] { ClaudeKnowledge.Text, system } : new[] { system };
+                return ClaudeClient.Send(model, blocks, schema, msg, done, session.Platform);
             });
         }
 
@@ -152,17 +153,23 @@ namespace UniDAW.Composer
             if (target == AiTarget.Draft) return StartDraft(song);
             // 下書きの途中でほかの依頼をしたら、下書きはそこで終える（ここまでの内容は残る）
             if (Drafting) EndDraft(null, false);
-            switch (target)
+            // 比べる設定なら、この依頼だけ知識あり / なしの 2 通りで送る（講評は比べない）
+            compareNext = State.aiCompare && target != AiTarget.Critique;
+            try
             {
-                case AiTarget.Structure: return RequestStructure(song, State.aiPrompt);
-                case AiTarget.Mix: return RequestMix(song);
-                case AiTarget.Master: return RequestMaster(song);
-                case AiTarget.Instrument: return RequestInstrument(song);
-                case AiTarget.Critique: return RequestCritique(song);
-            }
+                switch (target)
+                {
+                    case AiTarget.Structure: return RequestStructure(song, State.aiPrompt);
+                    case AiTarget.Mix: return RequestMix(song);
+                    case AiTarget.Master: return RequestMaster(song);
+                    case AiTarget.Instrument: return RequestInstrument(song);
+                    case AiTarget.Critique: return RequestCritique(song);
+                }
 
-            NoteScope(out int from, out int to, out _);
-            return RequestNotes(song, target, ch, from, to, State.aiPrompt, null, null);
+                NoteScope(out int from, out int to, out _);
+                return RequestNotes(song, target, ch, from, to, State.aiPrompt, null, null);
+            }
+            finally { compareNext = false; }
         }
 
         /// <summary>音符を書く依頼で書き換える行の範囲（ピアノロールの選択があればその範囲、なければカーソル行から Rows 行）。</summary>
@@ -236,8 +243,16 @@ namespace UniDAW.Composer
                     originalNotes = target != AiTarget.Chords ? roll.Notes().Where(n => n.start >= req.from && n.start < req.to).ToList() : null;
                     originalChords = s.CurrentPattern.chords ?? "";
                 },
-                written: written);
+                written: written, check: NoteCheck(req));
         }
+
+        /// <summary>ノートの依頼の返答を調べる条件。</summary>
+        ClaudeCheck.Context NoteCheck(ClaudePrompt.Request req) => new ClaudeCheck.Context
+        {
+            target = req.target, from = req.from, to = req.to, minPitch = req.minPitch, maxPitch = req.maxPitch,
+            drums = s.Song.Kind(req.channel) == ChannelKind.Noise, key = s.Song.Key, rowsPerBar = RowsPerBar,
+            lockedBars = req.target == AiTarget.Chords ? new HashSet<int>() : LockedBars(),
+        };
 
         Func<string> NoteStale(Song song, int pi, ClaudePrompt.Request req) =>
             () => s.Song == song && State.patternIndex == pi && (req.target == AiTarget.Chords || State.cursorCh == req.channel)
@@ -324,6 +339,7 @@ namespace UniDAW.Composer
             var song = s.Song;
             string comment = candidates[Chosen].comment, message;
             Func<string> stale;
+            ClaudeCheck.Context check = null;
             if (lastReq.target == AiTarget.Instrument)
             {
                 message = ClaudeInstrument.BuildUserMessage(song, lastReq.channel, lastInstrument, lastReq.text);
@@ -335,9 +351,10 @@ namespace UniDAW.Composer
                 req.extra = NoteExtra(lastBaseExtra, req.target, req.from, req.to);
                 message = ClaudePrompt.BuildUserMessage(song, lastPattern, State.orderIndex, req);
                 stale = NoteStale(song, lastPattern, req);
+                check = NoteCheck(req);
             }
             // 元の内容（Choose(-1) で戻す先）は最初の依頼のまま残す
-            return Send(lastReq.target, message + ClaudePrompt.RefineSection(comment, feedback), Loc.T("直し", "refine"), stale, () => { });
+            return Send(lastReq.target, message + ClaudePrompt.RefineSection(comment, feedback), Loc.T("直し", "refine"), stale, () => { }, check: check);
         }
 
         // ---- 講評の「次の一手」
@@ -398,6 +415,7 @@ namespace UniDAW.Composer
             var dry = original.Clone();
             dry.enabled = false;
             string request = State.aiPrompt;
+            bool compare = compareNext;
             int id = ++requestId;
             Busy = true;
             SetStatus(Loc.T("曲を解析しています…（マスタリング）", "Analyzing the song… (mastering)"), false);
@@ -428,6 +446,7 @@ namespace UniDAW.Composer
                     SetStatus(Loc.T("解析の間に曲が変わったので、送りませんでしたわ", "The song changed during analysis, so nothing was sent"), true);
                     return;
                 }
+                compareNext = compare;
                 Send(AiTarget.Master, ClaudeMaster.BuildUserMessage(song, report, request), Loc.T("マスタリング", "mastering"),
                     SongStale(song),
                     () =>
@@ -445,29 +464,62 @@ namespace UniDAW.Composer
         /// prepare があれば、書き込む前に候補へ重い下ごしらえをする（その間も Busy）。
         /// </summary>
         bool Send(AiTarget target, string message, string what, Func<string> stale, Action remember,
-            Func<List<ClaudeReply.Suggestion>, Task> prepare = null, string preparing = null, Action written = null)
+            Func<List<ClaudeReply.Suggestion>, Task> prepare = null, string preparing = null, Action written = null, ClaudeCheck.Context check = null)
         {
             string model = ClaudePrompt.ModelIds[Math.Max(0, Math.Min(ClaudePrompt.ModelIds.Length - 1, State.aiModel))];
+            bool compare = compareNext && target != AiTarget.Critique;
+            compareNext = false;
             int id = ++requestId;
             Busy = true;
-            SetStatus(Loc.T($"Claude が考えています…（{what}）", $"Claude is thinking… ({what})"), false);
+            SetStatus(compare
+                ? Loc.T($"Claude が考えています…（{what}・知識あり / なしの 2 通りを同時に）", $"Claude is thinking… ({what}, with and without the knowledge at once)")
+                : Loc.T($"Claude が考えています…（{what}）", $"Claude is thinking… ({what})"), false);
             sendingTarget = target;
-            cancel = send(model, message, async (json, netError) =>
+            int n = compare ? 2 : 1, left = n;
+            bool aKnows = !compare || Rng.Next(2) == 0;
+            var sides = new Side[n];
+            var cancels = new Action[n];
+            cancel = () => { foreach (var c in cancels) c?.Invoke(); };
+            for (int k = 0; k < n; k++)
             {
-                if (id != requestId) return;
+                int side = k;
+                sides[k] = new Side { knowledge = k == 0 ? aKnows : !aKnows };
+                Ask(id, model, message, sides[k], check, c => cancels[side] = c, () =>
+                {
+                    if (--left == 0) Finish(id, target, sides, model, stale, remember, prepare, preparing, written, check);
+                });
+            }
+            return true;
+        }
+
+        /// <summary>全部の片側が返ってきたら、候補をまとめて（比較なら A 組・B 組の順に）書き込む。</summary>
+        async void Finish(int id, AiTarget target, Side[] sides, string model, Func<string> stale, Action remember,
+            Func<List<ClaudeReply.Suggestion>, Task> prepare, string preparing, Action written, ClaudeCheck.Context check)
+        {
+            {
                 Busy = false;
                 cancel = null;
-                if (netError != null)
+                var ok = sides.Where(x => x.list != null).ToList();
+                if (ok.Count == 0)
                 {
-                    SetStatus(netError, true);
+                    SetStatus(sides[0].error, true);
                     return;
                 }
-                var list = ClaudeReply.Parse(json, out string error);
-                if (list == null)
+                bool compared = ok.Count == 2;
+                var list = new List<ClaudeReply.Suggestion>();
+                var labels = new List<string>();
+                for (int k = 0; k < sides.Length; k++)
                 {
-                    SetStatus(error, true);
-                    return;
+                    if (sides[k].list == null) continue;
+                    for (int j = 0; j < sides[k].list.Count; j++)
+                    {
+                        list.Add(sides[k].list[j]);
+                        labels.Add(compared ? (k == 0 ? "A" : "B") + (j + 1) : Loc.T($"案{j + 1}", $"#{j + 1}"));
+                    }
                 }
+                string failed = sides.Length == 2 && !compared
+                    ? Loc.T("片方の依頼が失敗したので比べられませんでした（", "One of the two requests failed, so there is nothing to compare (") + sides.First(x => x.list == null).error + Loc.T("）", ")")
+                    : null;
                 string why = stale();
                 if (why == null && prepare != null)
                 {
@@ -503,11 +555,77 @@ namespace UniDAW.Composer
                     return;
                 }
                 candidates = list;
+                candidateLabels = labels;
+                candidateStats = check != null ? list.Select(sg => ClaudeCheck.Stats(sg, check)).ToList() : null;
+                CheckSummary = CheckLine(sides, compared);
+                Comparison = compared ? new CompareResult(sides, model) : null;
                 remember();
                 Chosen = -1;
-                if (Choose(0)) written?.Invoke();
-            });
-            return true;
+                bool chosen = Choose(0);
+                if (failed != null) SetStatus(failed, true);
+                if (chosen) written?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// 片側を頼む：送って読み、手元のチェックで問題が見つかれば前の答えと問題を添えて 1 回だけ頼み直す。
+        /// 直しの方が問題が多ければ最初の答えを使い、直しが失敗しても最初の答えを使う。
+        /// </summary>
+        void Ask(int id, string model, string message, Side side, ClaudeCheck.Context check, Action<Action> setCancel, Action done)
+        {
+            Go(message, false);
+
+            void Go(string msg, bool retry)
+            {
+                sendingKnowledge = side.knowledge;
+                setCancel(send(model, msg, (json, netError) =>
+                {
+                    if (id != requestId) return;
+                    if (ClaudeClient.UsageLine(json) is string u) side.usage.Add(u);
+                    string error = netError;
+                    List<ClaudeReply.Suggestion> list = null;
+                    if (error == null) list = ClaudeReply.Parse(json, out error);
+                    if (list == null)
+                    {
+                        if (!retry) side.error = error;
+                        done();
+                        return;
+                    }
+                    var report = check != null ? ClaudeCheck.Run(list, check) : null;
+                    if (!retry)
+                    {
+                        side.list = list;
+                        side.problemsBefore = side.problemsAfter = report?.count ?? 0;
+                        if (report?.feedback != null)
+                        {
+                            side.retried = true;
+                            SetStatus(Loc.T($"自動チェックで {report.count} 件の問題が見つかったので、直してもらっています…", $"The automatic check found {report.count} problem(s); asking Claude to fix them…"), false);
+                            Go(message + ClaudeCheck.RetrySection(list, report), true);
+                            return;
+                        }
+                    }
+                    else if (report != null && report.count <= side.problemsBefore)
+                    {
+                        side.list = list;
+                        side.problemsAfter = report.count;
+                    }
+                    done();
+                }));
+            }
+        }
+
+        /// <summary>自動チェックの結果を一行に（頼み直さなかったら null）。</summary>
+        static string CheckLine(Side[] sides, bool compared)
+        {
+            var parts = new List<string>();
+            for (int k = 0; k < sides.Length; k++)
+            {
+                var x = sides[k];
+                if (x.list == null || !x.retried) continue;
+                string who = compared ? (k == 0 ? "A: " : "B: ") : "";
+                parts.Add(who + Loc.T($"{x.problemsBefore} 件見つけて頼み直し → 残り {x.problemsAfter} 件", $"found {x.problemsBefore}, asked again → {x.problemsAfter} left"));
+            }
+            return parts.Count == 0 ? null : Loc.T("自動チェック: ", "Automatic check: ") + string.Join(Loc.T("／", " / "), parts);
         }
 
         /// <summary>依頼を中止する。下書きの途中なら下書きも止める（ここまで書いた内容は残る）。</summary>
@@ -640,7 +758,7 @@ namespace UniDAW.Composer
         }
 
         /// <summary>「案 i/n: 」の頭書き。</summary>
-        string OptionPrefix(int i) => Loc.T($"案{i + 1}/{candidates.Count}: ", $"Option {i + 1}/{candidates.Count}: ");
+        string OptionPrefix(int i) => CandidateLabel(i) + "/" + candidates.Count + ": ";
 
         /// <summary>候補 i を書き込んだ報告：頭書き・Claude のひとこと・[書いた内容]。</summary>
         void ShowOption(int i, string written)

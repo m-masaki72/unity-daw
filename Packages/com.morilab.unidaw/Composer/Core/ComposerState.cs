@@ -208,6 +208,8 @@ namespace UniDAW.Composer
         public bool aiDraftAuto = true;
         /// <summary>曲の下書きの後、続けてミックス・マスタリング・講評まで頼む。</summary>
         public bool aiDraftFinish;
+        /// <summary>依頼を共通の音楽知識あり / なしの 2 通りで送り、ブラインドで聴き比べる。</summary>
+        public bool aiCompare;
 
         public Pattern CurrentPattern => song != null ? song.GetPattern(patternIndex) : null;
 
