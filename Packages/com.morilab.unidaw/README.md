@@ -1,5 +1,7 @@
 # UniDAW — Unity エディタ内チップチューン DAW（プロトタイプ）
 
+**日本語** | [English](README.en.md)
+
 ![トラッカー表示（再生中）](Documentation~/images/tracker.png)
 
 | ピアノロール | ステップ | 楽器エディタ |

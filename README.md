@@ -1,5 +1,7 @@
 # unity-daw
 
+**日本語** | [English](README.en.md)
+
 Unity エディタ内で動くチップチューン DAW「UniDAW」の開発用 Unity プロジェクトです。
 
 ![UniDAW のトラッカー表示](Packages/com.morilab.unidaw/Documentation~/images/tracker.png)

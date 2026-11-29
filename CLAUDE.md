@@ -55,7 +55,7 @@ EditMode テストのみ（`Packages/com.morilab.unidaw/Tests/Editor`、asmdef `
 
 - `Packages/com.morilab.unidaw/CHANGELOG.md` の先頭に `## [x.y.0] - YYYY-MM-DD`
 - `package.json` の version を上げる
-- パッケージ README（機能説明・キー操作）を更新
+- パッケージ README（機能説明・キー操作）を更新。英語版 `README.en.md` も同じ内容に揃える
 
 README のスクリーンショットは `Packages/com.morilab.unidaw/Documentation~/images/`（`~` 付きなので Unity は取り込まない。ルート README からも参照）。撮り直すときは `Assets/_Smoke/Editor` に一時スクリプトを置き、デモ曲 IronFortress（`Samples~/Demo`）を `UniDAWWindow.OpenWith` で開いて再生しながら `GrabPixels` で撮り、`-executeMethod` で GUI 起動して終わったら消す。
 
