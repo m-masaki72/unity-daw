@@ -2,6 +2,8 @@
 
 [日本語](README.md) | **English**
 
+[![Tests](https://github.com/m-masaki72/unity-daw/actions/workflows/tests.yml/badge.svg)](https://github.com/m-masaki72/unity-daw/actions/workflows/tests.yml)
+
 A Unity project for developing "UniDAW", a chiptune DAW that runs inside the Unity Editor.
 
 ![Demo playing (tracker → piano roll)](Packages/com.morilab.unidaw/Documentation~/images/demo.gif)

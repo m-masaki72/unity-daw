@@ -22,6 +22,7 @@ EditMode テストのみ（`Packages/com.morilab.unidaw/Tests/Editor`、asmdef `
 - コンパイルエラーは `grep "error CS" test.log`、結果は results.xml の `<test-run ... passed= failed=>`
 - エディタを GUI で開いている間はプロジェクトがロックされ、batchmode は失敗する
 - テストではUndo グループが結合されるため、Undo 回数のアサーションは不安定
+- CI：`.github/workflows/tests.yml`（game-ci で EditMode テスト。シークレット `UNITY_LICENSE` / `UNITY_EMAIL` / `UNITY_PASSWORD` が無ければ飛ばす）
 - バッチ用エントリ：`UniDAW.Editor.UniDAWCli`（`-executeMethod`。RenderMidi / Stats など）
 
 ## コードの層構成

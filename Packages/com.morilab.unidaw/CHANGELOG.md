@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.52.3] - 2026-11-29
+
+### Added
+- GitHub Actions で push / PR ごとに EditMode テストを回す（リポジトリの `.github/workflows/tests.yml`、game-ci）。Unity のライセンスをシークレット `UNITY_LICENSE` / `UNITY_EMAIL` / `UNITY_PASSWORD` に入れると動き、無いうちは飛ばす
+
 ## [0.52.2] - 2026-11-29
 
 ### Added

@@ -1,0 +1,61 @@
+# EditMode テストを push / PR ごとに回す（game-ci）。
+# 必要なシークレット（Settings > Secrets and variables > Actions）：
+#   UNITY_LICENSE  … Personal ライセンスなら Unity Hub で有効化した Unity_lic.ulf の中身
+#   UNITY_EMAIL / UNITY_PASSWORD … その Unity アカウント
+# シークレットが無いうちはテストを飛ばして成功扱いにする（フォーク・設定前の push で赤くしない）。
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  editmode:
+    name: EditMode tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: write
+    env:
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+    steps:
+      - name: Skip (no Unity license secret)
+        if: env.HAS_LICENSE != 'true'
+        run: echo "::notice::UNITY_LICENSE が未設定なのでテストを飛ばしました"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          lfs: true
+
+      - uses: actions/cache@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          path: Library
+          key: Library-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-
+
+      - uses: game-ci/unity-test-runner@v4
+        if: env.HAS_LICENSE == 'true'
+        id: tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: EditMode results
+
+      - uses: actions/upload-artifact@v4
+        if: always() && env.HAS_LICENSE == 'true'
+        with:
+          name: test-results
+          path: ${{ steps.tests.outputs.artifactsPath }}

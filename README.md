@@ -2,6 +2,8 @@
 
 **日本語** | [English](README.en.md)
 
+[![Tests](https://github.com/m-masaki72/unity-daw/actions/workflows/tests.yml/badge.svg)](https://github.com/m-masaki72/unity-daw/actions/workflows/tests.yml)
+
 Unity エディタ内で動くチップチューン DAW「UniDAW」の開発用 Unity プロジェクトです。
 
 ![再生中のデモ（トラッカー → ピアノロール）](Packages/com.morilab.unidaw/Documentation~/images/demo.gif)
