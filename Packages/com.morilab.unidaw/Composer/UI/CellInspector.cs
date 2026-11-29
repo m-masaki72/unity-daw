@@ -90,11 +90,11 @@ namespace UniDAW.Composer
             int ch = st.cursorCh;
             var c = st.CursorCell;
             title.text = $"Cell  {Song.ChannelNames[ch]}  Row {st.cursorRow:X2}";
-            noteField.SetValueWithoutNotify(NoteText.Format(c.note, Song.Kinds[ch]));
+            noteField.SyncValue(NoteText.Format(c.note, Song.Kinds[ch]));
             instField.SetValueWithoutNotify(c.instrument);
             volField.SetValueWithoutNotify(c.volume);
-            fx1Field.SetValueWithoutNotify(FxText.Format(c.fx1));
-            fx2Field.SetValueWithoutNotify(FxText.Format(c.fx2));
+            fx1Field.SyncValue(FxText.Format(c.fx1));
+            fx2Field.SyncValue(FxText.Format(c.fx2));
             probField.SetValueWithoutNotify(c.probability);
             condAField.SetValueWithoutNotify(c.condA);
             condBField.SetValueWithoutNotify(c.condB);

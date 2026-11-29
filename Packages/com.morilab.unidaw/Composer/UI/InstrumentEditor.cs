@@ -119,11 +119,11 @@ namespace UniDAW.Composer
             var inst = song.GetInstrument(sel);
             var kind = ctx.State.macro;
             macroSeg.SetIndex((int)kind);
-            nameField.SetValueWithoutNotify(inst?.name ?? "");
+            nameField.SyncValue(inst?.name ?? "");
             var seq = inst?.GetMacro(kind) ?? new Sequence();
             Instrument.MacroRange(kind, out int min, out int max);
             graph.SetData(seq, min, max, MacroColors[(int)kind]);
-            seqField.SetValueWithoutNotify(seq.ToString());
+            seqField.SyncValue(seq.ToString());
             info.text = Loc.T($"{Song.ChannelNames[ctx.State.cursorCh]} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{Song.ChannelNames[ctx.State.cursorCh]} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}");
         }
 

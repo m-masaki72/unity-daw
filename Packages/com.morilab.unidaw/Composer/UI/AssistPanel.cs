@@ -244,12 +244,12 @@ namespace UniDAW.Composer
             rerollButton.SetEnabled(A.CanReroll);
             aiTargetChip.Text = ClaudePrompt.TargetLabel(st.aiTarget, st.cursorCh);
             aiModelChip.Text = ClaudePrompt.ModelNames[System.Math.Max(0, System.Math.Min(ClaudePrompt.ModelNames.Length - 1, st.aiModel))];
-            if (aiPrompt.focusController?.focusedElement != aiPrompt) aiPrompt.SetValueWithoutNotify(st.aiPrompt ?? "");
+            aiPrompt.SyncValue(st.aiPrompt);
             aiSend.SetEnabled(!C.Busy);
             aiCancel.SetEnabled(C.Busy || C.Drafting);
             refineButton.SetEnabled(C.CanRefine);
             for (int ch = 0; ch < lockChips.Length; ch++) lockChips[ch].Value = C.IsChannelLocked(ch);
-            if (lockBars.focusController?.focusedElement != lockBars) lockBars.SetValueWithoutNotify(st.aiLockBars ?? "");
+            lockBars.SyncValue(st.aiLockBars);
             bool draftUi = C.Drafting || st.aiTarget == AiTarget.Draft;
             draftRow.style.display = draftUi ? DisplayStyle.Flex : DisplayStyle.None;
             draftNextButton.SetEnabled(C.Drafting && !C.Busy);
@@ -272,7 +272,7 @@ namespace UniDAW.Composer
             keyInfo.text = ClaudeClient.Describe();
             if (!has) return;
 
-            if (chordField.focusController?.focusedElement != chordField) chordField.SetValueWithoutNotify(A.ChordText);
+            chordField.SyncValue(A.ChordText);
             var chords = A.Chords(out string error);
             chordInfo.text = error ?? (chords.Count == 0
                 ? Loc.T("例: C G Am F / I V vi IV（ローマ数字はキー基準）", "e.g. C G Am F / I V vi IV (Roman numerals follow the key)")

@@ -95,7 +95,7 @@ namespace UniDAW.Composer
                 return;
             }
             label.text = $"{st.patternIndex:X2}/{song.patterns.Count - 1:X2}";
-            nameField.SetValueWithoutNotify(p.name);
+            nameField.SyncValue(p.name);
             lenField.SetValueWithoutNotify(p.length);
         }
     }
