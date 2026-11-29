@@ -8,6 +8,7 @@ namespace UniDAW.Composer
     public sealed class SongPanel : VisualElement
     {
         readonly ComposerContext ctx;
+        readonly TextField titleField, artistField;
         readonly FloatField bpmField;
         readonly IntegerField rpbField, speedField;
         readonly MenuChip rootChip, modeChip, chipChip, expChip, n163Chip;
@@ -26,6 +27,12 @@ namespace UniDAW.Composer
             AddToClassList("cd-songpanel");
             Add(ComposerContext.Title("Song"));
 
+            titleField = new TextField("Title") { isDelayed = true, tooltip = Loc.T("曲名（書き出しのファイル名・NSF・動画のタイトルに使う）", "Song title (used for export file names, NSF and video titles)") };
+            titleField.RegisterValueChangedCallback(e => s.SetTitle(e.newValue));
+            Add(titleField);
+            artistField = new TextField("Artist") { isDelayed = true, tooltip = Loc.T("作者名（NSF・FamiTracker・動画のクレジットに使う）", "Artist (used for NSF, FamiTracker and video credits)") };
+            artistField.RegisterValueChangedCallback(e => s.SetArtist(e.newValue));
+            Add(artistField);
             bpmField = new FloatField("BPM") { isDelayed = true, tooltip = Loc.T("テンポ（20〜400）", "Tempo (20-400)") };
             bpmField.RegisterValueChangedCallback(e => s.SetBpm(e.newValue));
             Add(bpmField);
@@ -84,6 +91,8 @@ namespace UniDAW.Composer
         {
             var song = ctx.State.song;
             if (song == null) return;
+            titleField.SetValueWithoutNotify(song.title);
+            artistField.SetValueWithoutNotify(song.artist ?? "");
             bpmField.SetValueWithoutNotify(song.bpm);
             rpbField.SetValueWithoutNotify(song.rowsPerBeat);
             speedField.SetValueWithoutNotify(song.speed);

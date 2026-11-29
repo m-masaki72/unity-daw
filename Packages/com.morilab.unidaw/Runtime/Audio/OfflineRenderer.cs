@@ -20,6 +20,10 @@ namespace UniDAW
         public static float[] RenderSongStereo(Song song, int sampleRate, Action<ChipEngine> setup, double maxSeconds = 600) =>
             Render(song, sampleRate, 2, maxSeconds, setup);
 
+        /// <summary>順序表のエントリ <paramref name="fromOrder"/>〜<paramref name="toOrder"/>（両端を含む）だけをレンダリング（ステレオ）。toOrder が -1 なら曲の終わりまで。</summary>
+        public static float[] RenderOrdersStereo(Song song, int sampleRate, int fromOrder, int toOrder, double maxSeconds = 600) =>
+            Render(song, sampleRate, 2, maxSeconds, null, fromOrder, toOrder);
+
         /// <summary>
         /// 1 チャンネルだけを曲 1 周ぶんレンダリング（ステム。ステレオ interleaved）。
         /// フェーダー・パン・センド（ディレイ / リバーブの返り）は通常どおり乗る。曲のミキサーのソロより優先する。
@@ -36,11 +40,12 @@ namespace UniDAW
             });
         }
 
-        static float[] Render(Song song, int sampleRate, int channels, double maxSeconds, Action<ChipEngine> setup = null)
+        static float[] Render(Song song, int sampleRate, int channels, double maxSeconds, Action<ChipEngine> setup = null, int fromOrder = 0, int toOrder = -1)
         {
             var e = new ChipEngine(sampleRate) { Song = song, EmitNoteEvents = false };
             setup?.Invoke(e);
-            e.Play();
+            e.Play(fromOrder);
+            bool entered = false;
             var buf = new float[BlockFrames * channels];
             var outList = new List<float>(sampleRate * 10 * channels);
             long maxSamples = (long)(maxSeconds * sampleRate) * channels;
@@ -50,6 +55,13 @@ namespace UniDAW
                 outList.AddRange(buf);
                 // 最後の行が終わったところで止める（ブロック単位なので軽く余韻が乗る）
                 if (e.SongLoopCount >= 1) break;
+                // 範囲の終わり：範囲に入ったあとでそこから出たら止める（ジャンプで戻った場合も）
+                if (toOrder >= 0)
+                {
+                    bool inside = e.PlayingOrder >= fromOrder && e.PlayingOrder <= toOrder;
+                    if (inside) entered = true;
+                    else if (entered) break;
+                }
             }
             // 短いフェードアウト
             int frames = outList.Count / channels;

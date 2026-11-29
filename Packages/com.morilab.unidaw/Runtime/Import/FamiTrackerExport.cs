@@ -52,7 +52,7 @@ namespace UniDAW
             var sb = new StringBuilder();
             sb.Append("# FamiTracker text export 0.4.2\n# UniDAW\n\n# Song information\n");
             sb.Append("TITLE           ").Append(Quote(song.title)).Append('\n');
-            sb.Append("AUTHOR          \"\"\nCOPYRIGHT       \"\"\n\n# Song comment\nCOMMENT \"\"\n\n");
+            sb.Append("AUTHOR          ").Append(Quote(song.artist ?? "")).Append("\nCOPYRIGHT       \"\"\n\n# Song comment\nCOMMENT \"\"\n\n");
             sb.Append("# Global settings\nMACHINE         0\nFRAMERATE       0\nEXPANSION       0\nVIBRATO         1\nSPLIT           32\n\n");
 
             // マクロと楽器（楽器 i のマクロ番号は i）

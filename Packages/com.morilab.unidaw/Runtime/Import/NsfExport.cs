@@ -93,7 +93,7 @@ namespace UniDAW
         const int InitBankOperand = 0x09, RestartBankOperand = 0x57;
         const int SampleBase = 0xC000, SampleSpace = 0x4000;
 
-        public static byte[] Export(Song song, out NsfExportReport report, string artist = "", string copyright = "", double maxSeconds = 600)
+        public static byte[] Export(Song song, out NsfExportReport report, string artist = null, string copyright = "", double maxSeconds = 600)
         {
             if (song == null) throw new ArgumentNullException(nameof(song));
             var samples = PlaceSamples(song, out var addr, out int sampleBytes, out int skippedSamples);
@@ -104,7 +104,7 @@ namespace UniDAW
 
             int banks = (data.Count + BankSize - 1) / BankSize;
             var nsf = new byte[0x80 + BankSize * (1 + sampleBanks + banks)];
-            WriteHeader(nsf, song.title, artist, copyright);
+            WriteHeader(nsf, song.title, artist ?? song.artist ?? "", copyright);
             if (song.chip == ChipBase.Famicom && song.expansion == ChipExpansion.Vrc6) nsf[0x7B] = 0x01; // 拡張音源：VRC6
             // サンプルはバンク 1 から置いて $C000- に見せ、レジスタの記録はその後ろのバンクから読む
             for (int i = 0; i < sampleBanks; i++) nsf[0x74 + i] = (byte)(1 + i);

@@ -22,7 +22,7 @@ namespace UniDAW.Editor
 
         public override bool CanExportVideo => window != null;
 
-        public override void ExportVideo()
+        public override void ExportVideo(VideoOptions options)
         {
             var song = s.Song;
             if (song == null || window == null) return;
@@ -32,7 +32,7 @@ namespace UniDAW.Editor
                 EditorApplication.delayCall += () =>
                 {
                     string error;
-                    try { error = VideoRecorder.Begin(window, s, path); }
+                    try { error = VideoRecorder.Begin(window, s, path, options); }
                     catch (Exception ex) { error = ex.Message; }
                     if (error != null) ReportError(Loc.T("動画を書き出せませんでしたわ… ", "Could not export the video… ") + error);
                 };

@@ -167,6 +167,10 @@ namespace UniDAW.Composer
         public bool metronome;
         /// <summary>録音オンで再生を始めるとき 1 小節のプリカウントを入れる。</summary>
         public bool countIn = true;
+        /// <summary>動画書き出しで曲名とクレジットを重ねる。</summary>
+        public bool videoOverlay = true;
+        /// <summary>動画書き出しを再生開始位置のエントリ〜選択中のエントリだけにする。</summary>
+        public bool videoRange;
         /// <summary>アレンジ表示の横幅（1 行あたりのピクセル）。</summary>
         public float arrangeZoom = 3f;
         public const float MinArrangeZoom = 0.5f, MaxArrangeZoom = 16f;

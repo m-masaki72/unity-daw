@@ -27,7 +27,7 @@ namespace UniDAW.Composer
         public abstract void OpenSong();
         public abstract void OpenSamples();
         public virtual bool CanExportVideo => false;
-        public virtual void ExportVideo() { }
+        public virtual void ExportVideo(VideoOptions options) { }
 
         /// <summary>取り込むファイルを選ばせ、選ばれたら <paramref name="picked"/> を呼ぶ（その場でも後でもよい）。</summary>
         /// <param name="title">ダイアログの見出し。</param>

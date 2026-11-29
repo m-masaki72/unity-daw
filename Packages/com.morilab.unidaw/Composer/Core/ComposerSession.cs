@@ -454,6 +454,8 @@ namespace UniDAW.Composer
 
         // ---- 曲の設定 --------------------------------------------------------------
 
+        public void SetTitle(string title) => ModifySong("Song Title", s => s.title = string.IsNullOrWhiteSpace(title) ? s.title : title.Trim());
+        public void SetArtist(string artist) => ModifySong("Song Artist", s => s.artist = (artist ?? "").Trim());
         public void SetBpm(float bpm) => ModifySong("BPM", s => s.bpm = Mathf.Clamp(bpm, 20, 400));
         public void SetRowsPerBeat(int rpb) => ModifySong("Rows/Beat", s => s.rowsPerBeat = Mathf.Clamp(rpb, 1, 16));
         public void SetSpeed(int speed) => ModifySong("Speed", s => s.speed = Mathf.Clamp(speed, 1, 31));

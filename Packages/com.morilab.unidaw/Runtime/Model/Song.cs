@@ -30,6 +30,8 @@ namespace UniDAW
         public bool IsNewerFormat => formatVersion > CurrentFormat;
 
         public string title = "Untitled";
+        /// <summary>作者名（NSF・FamiTracker の AUTHOR、動画のクレジットに使う）。</summary>
+        public string artist = "";
         [Range(20, 400)] public float bpm = 150f;
         [Range(1, 16)] public int rowsPerBeat = 4;
         [Range(1, 31)] public int speed = 6;

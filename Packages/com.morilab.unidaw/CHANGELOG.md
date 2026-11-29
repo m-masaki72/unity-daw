@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.62.0] - 2026-11-29
+
+### Added
+- 動画書き出しをサブメニューに：Window Size / Vertical 9:16 (Shorts)（1080×1920、上下に帯）。「Title and Credit」で曲名と「♪ 作者名 · Made with UniDAW」を帯に入れる（OS のフォントを CPU で貼る。フレームはメモリ上だけ）。「Only Start Marker to Selected Entry」で再生開始位置のエントリ〜選択中のエントリだけを録る（`VideoOptions`、`OfflineRenderer.RenderOrdersStereo`）
+- Song 欄に曲名（Title）・作者名（Artist）。`Song.artist` は NSF のヘッダ・FamiTracker テキストの AUTHOR に書き、取り込みでも読む（`ComposerSession.SetTitle` / `SetArtist`）
+
+### Changed
+- `ISongFiles.ExportVideo` が `VideoOptions` を受け取る
+
 ## [0.61.0] - 2026-11-29
 
 ### Added

@@ -167,7 +167,16 @@ namespace UniDAW.Composer
             Item(m, "Export MIDI...", has, f.ExportMidi);
             Item(m, "Export FamiTracker Text (.txt)...", has, f.ExportFamiTracker);
             Item(m, "Export NSF (.nsf)...", has, f.ExportNsf);
-            if (f.CanExportVideo) Item(m, "Export Video (MP4)...", has, f.ExportVideo);
+            if (f.CanExportVideo)
+            {
+                var st = ctx.State;
+                const string V = "Export Video (MP4)/";
+                Item(m, V + "Window Size...", has, () => f.ExportVideo(VideoOptions.From(st, false, st.videoOverlay, st.videoRange)));
+                Item(m, V + "Vertical 9:16 (Shorts)...", has, () => f.ExportVideo(VideoOptions.From(st, true, st.videoOverlay, st.videoRange)));
+                m.AddSeparator(V);
+                Item(m, V + "Title and Credit", true, () => st.videoOverlay = !st.videoOverlay, st.videoOverlay);
+                Item(m, V + "Only Start Marker to Selected Entry", true, () => st.videoRange = !st.videoRange, st.videoRange);
+            }
             m.AddSeparator("");
             foreach (DawKeyPreset p in System.Enum.GetValues(typeof(DawKeyPreset)))
             {

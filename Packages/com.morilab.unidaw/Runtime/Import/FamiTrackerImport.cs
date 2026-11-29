@@ -83,6 +83,7 @@ namespace UniDAW
             var insts = new SortedDictionary<int, (string name, int[] seq)>();
             var tracks = new List<Track>();
             string title = null;
+            string artist = "";
             Track cur = null;
             int curPat = -1;
             int expansion = 0;
@@ -98,6 +99,9 @@ namespace UniDAW
                 {
                     case "TITLE":
                         title = Quoted(rest);
+                        break;
+                    case "AUTHOR":
+                        artist = Quoted(rest) ?? "";
                         break;
                     case "EXPANSION":
                         expansion = Int(rest);
@@ -167,6 +171,7 @@ namespace UniDAW
             report.tracks = tracks.Count;
             var song = Song.CreateDefault(t.rows);
             song.title = !string.IsNullOrEmpty(title) ? title : !string.IsNullOrEmpty(t.name) ? t.name : fallbackTitle;
+            song.artist = artist;
             song.speed = t.speed;
             // FamiTracker の行/分 = tempo * 24 / speed。UniDAW は bpm * rowsPerBeat。BPM が 20〜400 に収まる rowsPerBeat を選ぶ
             float rowsPerMin = t.tempo * 24f / t.speed;
