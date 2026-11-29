@@ -1,21 +1,30 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// ミキサー（Cubase の MixConsole 風）：チャンネル毎のパン・ミュート/ソロ・フェーダー・メーターとマスター。
+    /// ミキサー（ラック式のチャンネルストリップ）：チャンネル毎にパン・ミュート/ソロ、EQ / SEND / DUCK の小さなラック（ノブ）、
+    /// フェーダーとメーター。上の「表示」で要らないラックを畳むとフェーダーが長くなる。
     /// 値は曲に保存され、操作は <see cref="MixerCommands"/> に任せる。
     /// </summary>
     public sealed class MixerView : VisualElement
     {
+        /// <summary>畳めるラック（ビットで保存）。</summary>
+        enum Rack { Eq, Send, Duck }
+
+        const string RackPrefKey = "MixerRacks";
+        static readonly string[] RackNames = { "EQ", "SEND", "DUCK" };
+
         sealed class Strip
         {
             public VisualElement root;
-            public Fader volume, pan, delay, reverb;
-            public readonly Fader[] param = new Fader[4];
-            public readonly Label[] paramLabel = new Label[4];
-            public Label db, panLabel;
+            public Fader volume;
+            public Knob pan, delay, reverb;
+            public readonly Knob[] param = new Knob[4];
+            public Label db;
             public Button mute, solo;
             public LevelMeter meter;
         }
@@ -24,12 +33,15 @@ namespace UniDAW.Composer
         readonly Strip[] strips;
         readonly Fader master;
         readonly Label masterDb;
+        readonly VisualElement fxEmpty;
         readonly LevelMeter masterMeter;
         readonly float[] one = new float[1];
-        readonly Fader[] fxFaders = new Fader[6];
-        readonly Label[] fxLabels = new Label[6];
+        readonly Knob[] fxKnobs = new Knob[6];
         readonly MenuChip delayTime, scSource;
         readonly ToggleChip pingPong;
+        readonly List<VisualElement>[] racks = { new List<VisualElement>(), new List<VisualElement>(), new List<VisualElement>() };
+        readonly ToggleChip[] rackToggles = new ToggleChip[3];
+        int shownRacks;
 
         public MixerView(ComposerContext ctx)
         {
@@ -38,6 +50,24 @@ namespace UniDAW.Composer
             AddToClassList("cd-mixer");
             var m = ctx.Mixer;
 
+            // ---- 表示するラック
+            var bar = new VisualElement();
+            bar.AddToClassList("cd-mixer-bar");
+            bar.Add(ComposerContext.StyledLabel(Loc.T("表示", "Show"), "cd-mixer-bar-cap"));
+            for (int i = 0; i < RackNames.Length; i++)
+            {
+                int k = i;
+                rackToggles[i] = new ToggleChip(RackNames[i], v => SetRackShown((Rack)k, v), RackTip((Rack)i));
+                bar.Add(rackToggles[i]);
+            }
+            Add(bar);
+
+            var scroll = new ScrollView(ScrollViewMode.Horizontal);
+            scroll.AddToClassList("cd-mixer-scroll");
+            Add(scroll);
+            var row = scroll.contentContainer;
+            row.AddToClassList("cd-mixer-strips");
+
             for (int c = 0; c < strips.Length; c++)
             {
                 int ch = c;
@@ -45,32 +75,51 @@ namespace UniDAW.Composer
                 s.root.AddToClassList("cd-strip");
                 s.root.AddToClassList("ch" + c);
 
-                var name = new Label(ctx.State.ChannelName(c));
-                name.AddToClassList("cd-chname");
-                name.AddToClassList("cd-strip-name");
-                s.root.Add(name);
-
-                s.pan = new Fader(false, -1f, 1f, 0f, 1f / 16f, bipolar: true);
-                s.pan.tooltip = Loc.T("パン（左右の定位）\n", "Pan (left/right)\n") + s.pan.tooltip;
-                s.pan.Dragged += v => m.PreviewPan(ch, v);
-                s.pan.Committed += (a, b) => m.CommitPan(ch, a, b);
-                s.root.Add(s.pan);
-                s.panLabel = SmallLabel(s.root, "cd-strip-pan");
-
-                var ms = new VisualElement();
-                ms.AddToClassList("cd-btnrow");
+                // 見出し：チャンネル色の帯に名前と M / S
+                var head = new VisualElement();
+                head.AddToClassList("cd-strip-head");
+                var col = PianoRollView.ChColors[c % PianoRollView.ChColors.Length];
+                head.style.backgroundColor = new Color(col.r, col.g, col.b, 0.26f);
+                head.style.borderBottomColor = col;
+                head.Add(ComposerContext.StyledLabel(ctx.State.ChannelName(c), "cd-strip-name"));
                 s.mute = MsButton("M", Loc.T("ミュート", "Mute"), () => m.ToggleMute(ch), null);
                 s.solo = MsButton("S", Loc.T("ソロ（Ctrl+クリックで単独ソロ）", "Solo (Ctrl+click for exclusive solo)"), () => m.ToggleSolo(ch), () => m.ExclusiveSolo(ch));
-                ms.Add(s.mute);
-                ms.Add(s.solo);
-                s.root.Add(ms);
+                head.Add(s.mute);
+                head.Add(s.solo);
+                s.root.Add(head);
 
-                s.delay = SendFader(s.root, "DLY", ch, SendKind.Delay);
-                s.reverb = SendFader(s.root, "REV", ch, SendKind.Reverb);
-                ParamFader(s, "LO", ch, MixParam.EqLow, Loc.T("EQ ロー（120 Hz シェルフ、±12 dB）\nダブルクリックで 0 dB", "EQ low (120 Hz shelf, ±12 dB)\nDouble-click for 0 dB"));
-                ParamFader(s, "MID", ch, MixParam.EqMid, Loc.T("EQ ミッド（1 kHz、±12 dB）\nダブルクリックで 0 dB", "EQ mid (1 kHz, ±12 dB)\nDouble-click for 0 dB"));
-                ParamFader(s, "HI", ch, MixParam.EqHigh, Loc.T("EQ ハイ（6 kHz シェルフ、±12 dB）\nダブルクリックで 0 dB", "EQ high (6 kHz shelf, ±12 dB)\nDouble-click for 0 dB"));
-                ParamFader(s, "DUCK", ch, MixParam.Duck, Loc.T("サイドチェイン：トリガー元（Send FX の Sidechain）が鳴ったときに下げる深さ", "Sidechain: how far to duck when the trigger (Sidechain in Send FX) plays"));
+                // 本体：左にラック、右にパン・フェーダー
+                var body = new VisualElement();
+                body.AddToClassList("cd-strip-body");
+                s.root.Add(body);
+                var rackCol = new VisualElement();
+                rackCol.AddToClassList("cd-strip-racks");
+                body.Add(rackCol);
+                var main = new VisualElement();
+                main.AddToClassList("cd-strip-main");
+                body.Add(main);
+
+                s.pan = new Knob("PAN", -1f, 1f, 0f, 1f / 16f, ChannelMix.FormatPan, NumberEntry.ParsePan, bipolar: true)
+                {
+                    Tip = Loc.T("パン（左右の定位）。L64〜C〜R64 で入力", "Pan (left/right). Type L64 to C to R64")
+                };
+                s.pan.Dragged += v => m.PreviewPan(ch, v);
+                s.pan.Committed += (a, b) => m.CommitPan(ch, a, b);
+                main.Add(s.pan);
+
+                var eq = RackBox(rackCol, Rack.Eq, "EQ");
+                ParamKnob(s, eq, "LO", ch, MixParam.EqLow, Loc.T("EQ ロー（120 Hz シェルフ、±12 dB）", "EQ low (120 Hz shelf, ±12 dB)"));
+                ParamKnob(s, eq, "MID", ch, MixParam.EqMid, Loc.T("EQ ミッド（1 kHz、±12 dB）", "EQ mid (1 kHz, ±12 dB)"));
+                ParamKnob(s, eq, "HI", ch, MixParam.EqHigh, Loc.T("EQ ハイ（6 kHz シェルフ、±12 dB）", "EQ high (6 kHz shelf, ±12 dB)"));
+
+                var pair = new VisualElement();
+                pair.AddToClassList("cd-rackrow");
+                rackCol.Add(pair);
+                var send = RackBox(pair, Rack.Send, "SEND");
+                s.delay = SendKnob(send, "DLY", ch, SendKind.Delay);
+                s.reverb = SendKnob(send, "REV", ch, SendKind.Reverb);
+                var duck = RackBox(pair, Rack.Duck, "DUCK");
+                ParamKnob(s, duck, "", ch, MixParam.Duck, Loc.T("サイドチェイン：トリガー元（Send FX の Sidechain）が鳴ったときに下げる深さ", "Sidechain: how far to duck when the trigger (Sidechain in Send FX) plays"));
 
                 var faderRow = new VisualElement();
                 faderRow.AddToClassList("cd-strip-faderrow");
@@ -82,156 +131,222 @@ namespace UniDAW.Composer
                 s.meter = new LevelMeter(1, "c" + c);
                 s.meter.AddToClassList("cd-strip-meter");
                 faderRow.Add(s.meter);
-                s.root.Add(faderRow);
-                s.db = SmallLabel(s.root, "cd-strip-db");
-                Add(s.root);
+                main.Add(faderRow);
+                s.db = DbLabel(main);
+                new NumberEntry(s.db, () => ChannelMix.FormatDb(s.volume.Value), NumberEntry.ParseNumber, v =>
+                {
+                    float before = s.volume.Value;
+                    m.CommitVolume(ch, before, ChannelMix.ClampDb(v));
+                });
+                row.Add(s.root);
             }
 
-            // ---- センドエフェクト
+            // ---- センドエフェクト（小さなカード）
             var fx = new VisualElement();
             fx.AddToClassList("cd-strip");
             fx.AddToClassList("cd-fxstrip");
-            var fxTitle = new Label("Send FX");
-            fxTitle.AddToClassList("cd-strip-name");
-            fx.Add(fxTitle);
-            fx.Add(ComposerContext.Caption("Delay"));
+            var fxHead = new VisualElement();
+            fxHead.AddToClassList("cd-strip-head");
+            fxHead.Add(ComposerContext.StyledLabel("Send FX", "cd-strip-name"));
+            fx.Add(fxHead);
+            var fxBody = new VisualElement();
+            fxBody.AddToClassList("cd-fx-cards");
+            fx.Add(fxBody);
+
+            var dCard = FxCard(fxBody, Rack.Send, "Delay");
             var dRow = new VisualElement();
             dRow.AddToClassList("cd-btnrow");
             delayTime = new MenuChip(a => ctx.ShowChoiceMenu(a, SongEffects.DelayBeatNames, ctx.Mixer.DelayChoice, ctx.Mixer.SetDelayChoice), Loc.T("ディレイタイム（拍、テンポに同期）", "Delay time (beats, tempo-synced)"));
             dRow.Add(delayTime);
             pingPong = new ToggleChip("PING", v => m.SetPingPong(v), Loc.T("左右に交互に跳ねる", "Bounce left and right"));
             dRow.Add(pingPong);
-            fx.Add(dRow);
-            FxFader(fx, "FB", FxParam.DelayFeedback);
-            FxFader(fx, "RET", FxParam.DelayReturn);
-            fx.Add(ComposerContext.Caption("Reverb"));
-            FxFader(fx, "SIZE", FxParam.ReverbSize);
-            FxFader(fx, "DAMP", FxParam.ReverbDamp);
-            FxFader(fx, "RET", FxParam.ReverbReturn);
-            fx.Add(ComposerContext.Caption("Sidechain"));
+            dCard.Add(dRow);
+            var dKnobs = KnobRow(dCard);
+            FxKnob(dKnobs, "FB", FxParam.DelayFeedback);
+            FxKnob(dKnobs, "RET", FxParam.DelayReturn);
+
+            var rKnobs = KnobRow(FxCard(fxBody, Rack.Send, "Reverb"));
+            FxKnob(rKnobs, "SIZE", FxParam.ReverbSize);
+            FxKnob(rKnobs, "DAMP", FxParam.ReverbDamp);
+            FxKnob(rKnobs, "RET", FxParam.ReverbReturn);
+
+            var scCard = FxCard(fxBody, Rack.Duck, "Sidechain");
             var scRow = new VisualElement();
             scRow.AddToClassList("cd-btnrow");
             scSource = new MenuChip(a => ctx.ShowChoiceMenu(a, ctx.State.ChannelNameList(), ctx.Mixer.SidechainSource, ctx.Mixer.SetSidechainSource), Loc.T("サイドチェインのトリガー元（フェーダー前の音で検出、ミュートしても効く）\n各チャンネルの DUCK で下げる深さを決める", "Sidechain trigger (detected pre-fader, works even when muted)\nEach channel's DUCK sets how far it ducks"));
             scRow.Add(scSource);
-            fx.Add(scRow);
-            FxFader(fx, "REL", FxParam.DuckRelease);
-            Add(fx);
+            scCard.Add(scRow);
+            FxKnob(KnobRow(scCard), "REL", FxParam.DuckRelease);
+            var noFx = ComposerContext.StyledLabel(Loc.T("SEND / DUCK を表示すると\nここに設定が出ます", "Show SEND / DUCK\nto see the settings here"), "cd-fx-empty");
+            fxBody.Add(noFx);
+            fxEmpty = noFx;
+            row.Add(fx);
 
+            // ---- マスター
             var mr = new VisualElement();
             mr.AddToClassList("cd-strip");
             mr.AddToClassList("master");
-            var title = new Label("Master");
-            title.AddToClassList("cd-strip-name");
-            mr.Add(title);
-            var clear = new Button(m.ClearMuteSolo) { text = Loc.T("M/S 解除", "Clear M/S"), tooltip = Loc.T("すべてのミュートとソロを解除", "Clear all mutes and solos") };
+            var mHead = new VisualElement();
+            mHead.AddToClassList("cd-strip-head");
+            mHead.Add(ComposerContext.StyledLabel("Master", "cd-strip-name"));
+            mr.Add(mHead);
+            var btns = new VisualElement();
+            btns.AddToClassList("cd-strip-ms");
+            var clear = new Button(m.ClearMuteSolo) { text = "M/S", tooltip = Loc.T("すべてのミュートとソロを解除", "Clear all mutes and solos") };
             clear.AddToClassList("cd-strip-clear");
-            mr.Add(clear);
+            btns.Add(clear);
             var reset = new Button(m.ResetMixer) { text = "Reset", tooltip = Loc.T("ミキサーを初期値（0 dB・センター）に戻す", "Reset the mixer (0 dB, centred)") };
             reset.AddToClassList("cd-strip-clear");
-            mr.Add(reset);
-            var row = new VisualElement();
-            row.AddToClassList("cd-strip-faderrow");
+            btns.Add(reset);
+            mr.Add(btns);
+            var mrow = new VisualElement();
+            mrow.AddToClassList("cd-strip-faderrow");
             master = new Fader(true, ChannelMix.MinDb, ChannelMix.MaxDb, 0f, 1f);
             master.tooltip = Loc.T("マスター音量（dB）\n", "Master volume (dB)\n") + master.tooltip;
             master.Dragged += m.PreviewMaster;
             master.Committed += m.CommitMaster;
-            row.Add(master);
+            mrow.Add(master);
             masterMeter = new LevelMeter(2, "cm");
             masterMeter.AddToClassList("cd-strip-meter");
-            row.Add(masterMeter);
-            mr.Add(row);
-            masterDb = SmallLabel(mr, "cd-strip-db");
-            Add(mr);
+            mrow.Add(masterMeter);
+            mr.Add(mrow);
+            masterDb = DbLabel(mr);
+            new NumberEntry(masterDb, () => ChannelMix.FormatDb(master.Value), NumberEntry.ParseNumber,
+                v => m.CommitMaster(master.Value, ChannelMix.ClampDb(v)));
+            row.Add(mr);
+
+            shownRacks = ctx.Session.Platform.GetInt(RackPrefKey, 7);
+            ApplyRacks();
         }
 
-        Fader SendFader(VisualElement parent, string caption, int ch, SendKind kind)
+
+        static string RackTip(Rack r) =>
+            r == Rack.Eq ? Loc.T("EQ（LO / MID / HI）のラックを表示", "Show the EQ rack (LO / MID / HI)")
+            : r == Rack.Send ? Loc.T("SEND（ディレイ・リバーブへの送り）のラックと Delay / Reverb の設定を表示", "Show the SEND rack (delay / reverb sends) and the Delay / Reverb settings")
+            : Loc.T("DUCK（サイドチェイン）のラックと Sidechain の設定を表示", "Show the DUCK rack (sidechain) and the Sidechain settings");
+
+        void SetRackShown(Rack r, bool on)
+        {
+            int bit = 1 << (int)r;
+            shownRacks = on ? shownRacks | bit : shownRacks & ~bit;
+            ctx.Session.Platform.SetInt(RackPrefKey, shownRacks);
+            ApplyRacks();
+        }
+
+        void ApplyRacks()
+        {
+            for (int i = 0; i < racks.Length; i++)
+            {
+                bool on = (shownRacks & (1 << i)) != 0;
+                rackToggles[i].Value = on;
+                foreach (var e in racks[i])
+                    if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            bool anyFx = (shownRacks & ((1 << (int)Rack.Send) | (1 << (int)Rack.Duck))) != 0;
+            fxEmpty.style.display = anyFx ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        /// <summary>小さなラック（題＋ノブの列）。</summary>
+        VisualElement RackBox(VisualElement parent, Rack kind, string title)
+        {
+            var box = new VisualElement();
+            box.AddToClassList("cd-rack");
+            box.Add(ComposerContext.StyledLabel(title, "cd-rack-title"));
+            parent.Add(box);
+            racks[(int)kind].Add(box);
+            return KnobRow(box);
+        }
+
+        VisualElement FxCard(VisualElement parent, Rack kind, string title)
+        {
+            var card = new VisualElement();
+            card.AddToClassList("cd-fxcard");
+            card.Add(ComposerContext.Caption(title));
+            parent.Add(card);
+            racks[(int)kind].Add(card);
+            return card;
+        }
+
+        static VisualElement KnobRow(VisualElement parent)
+        {
+            var r = new VisualElement();
+            r.AddToClassList("cd-knobrow");
+            parent.Add(r);
+            return r;
+        }
+
+        static string Percent(float v) => Mathf.RoundToInt(v * 100) + "%";
+        static float? ParsePercent(string s) => NumberEntry.ParseNumber(s) is float v ? v / 100f : (float?)null;
+
+        Knob SendKnob(VisualElement parent, string caption, int ch, SendKind kind)
         {
             var m = ctx.Mixer;
-            var row = new VisualElement();
-            row.AddToClassList("cd-send");
-            var cap = new Label(caption);
-            cap.AddToClassList("cd-send-cap");
-            row.Add(cap);
-            var f = new Fader(false, 0f, 1f, 0f, 1f / 32f);
-            f.tooltip = (kind == SendKind.Delay ? Loc.T("ディレイへの送り量", "Send to delay") : Loc.T("リバーブへの送り量", "Send to reverb")) + "\n" + f.tooltip;
-            f.Dragged += v => m.PreviewSend(ch, kind, v);
-            f.Committed += (a, b) => m.CommitSend(ch, kind, a, b);
-            row.Add(f);
-            parent.Add(row);
-            return f;
+            var k = new Knob(caption, 0f, 1f, 0f, 1f / 32f, Percent, ParsePercent)
+            {
+                Tip = kind == SendKind.Delay ? Loc.T("ディレイへの送り量", "Send to delay") : Loc.T("リバーブへの送り量", "Send to reverb")
+            };
+            k.Dragged += v => m.PreviewSend(ch, kind, v);
+            k.Committed += (a, b) => m.CommitSend(ch, kind, a, b);
+            parent.Add(k);
+            return k;
         }
 
-        void ParamFader(Strip s, string caption, int ch, MixParam p, string tip)
+        void ParamKnob(Strip s, VisualElement parent, string caption, int ch, MixParam p, string tip)
         {
             var m = ctx.Mixer;
             var (min, max, def) = ChannelMix.Range(p);
-            var row = new VisualElement();
-            row.AddToClassList("cd-send");
-            row.AddToClassList("narrow");
-            var cap = new Label(caption);
-            cap.AddToClassList("cd-send-cap");
-            row.Add(cap);
-            var f = new Fader(false, min, max, def, p == MixParam.Duck ? 1f / 32f : 0.5f, bipolar: p != MixParam.Duck);
-            f.tooltip = tip + "\n" + f.tooltip;
-            f.Dragged += v => m.PreviewParam(ch, p, v);
-            f.Committed += (a, b) => m.CommitParam(ch, p, a, b);
-            row.Add(f);
-            var val = new Label();
-            val.AddToClassList("cd-send-val");
-            row.Add(val);
-            s.root.Add(row);
-            s.param[(int)p] = f;
-            s.paramLabel[(int)p] = val;
+            bool duck = p == MixParam.Duck;
+            var k = new Knob(caption, min, max, def, duck ? 1f / 32f : 0.5f, v => ParamText(p, v), duck ? ParsePercent : (Func<string, float?>)null, bipolar: !duck)
+            {
+                Tip = tip
+            };
+            k.Dragged += v => m.PreviewParam(ch, p, v);
+            k.Committed += (a, b) => m.CommitParam(ch, p, a, b);
+            parent.Add(k);
+            s.param[(int)p] = k;
         }
 
         static string ParamText(MixParam p, float v) =>
-            p == MixParam.Duck ? Mathf.RoundToInt(v * 100) + "%" : v.ToString("+0.#;-0.#;0", System.Globalization.CultureInfo.InvariantCulture);
+            p == MixParam.Duck ? Percent(v) : v.ToString("+0.#;-0.#;0", System.Globalization.CultureInfo.InvariantCulture);
 
-        void FxFader(VisualElement parent, string caption, FxParam p)
+        void FxKnob(VisualElement parent, string caption, FxParam p)
         {
             var m = ctx.Mixer;
             var (min, max, def) = SongEffects.Range(p);
-            var row = new VisualElement();
-            row.AddToClassList("cd-send");
-            var cap = new Label(caption);
-            cap.AddToClassList("cd-send-cap");
-            row.Add(cap);
-            var f = new Fader(false, min, max, def, (max - min) / 48f);
-            f.tooltip = FxTip(p) + "\n" + f.tooltip;
-            f.Dragged += v => m.PreviewFx(p, v);
-            f.Committed += (a, b) => m.CommitFx(p, a, b);
-            row.Add(f);
-            var val = new Label();
-            val.AddToClassList("cd-send-val");
-            row.Add(val);
-            parent.Add(row);
-            fxFaders[(int)p] = f;
-            fxLabels[(int)p] = val;
+            Func<string, float?> parse =
+                p == FxParam.DelayReturn || p == FxParam.ReverbReturn ? NumberEntry.ParseNumber
+                : p == FxParam.DuckRelease ? s => NumberEntry.ParseNumber(s) is float ms ? (ms - 30f) / 570f : (float?)null
+                : ParsePercent;
+            var k = new Knob(caption, min, max, def, (max - min) / 48f, v => FxText(p, v), parse) { Tip = FxTip(p) };
+            k.Dragged += v => m.PreviewFx(p, v);
+            k.Committed += (a, b) => m.CommitFx(p, a, b);
+            parent.Add(k);
+            fxKnobs[(int)p] = k;
         }
 
         static string FxText(FxParam p, float v) =>
             p == FxParam.DelayReturn || p == FxParam.ReverbReturn ? ChannelMix.FormatDb(v)
             : p == FxParam.DuckRelease ? Mathf.RoundToInt(SongEffects.ReleaseMs(v)) + "ms"
-            : Mathf.RoundToInt(v * 100) + "%";
+            : Percent(v);
 
         static string FxTip(FxParam p) =>
             p == FxParam.DelayFeedback ? Loc.T("ディレイのフィードバック（繰り返しの量）", "Delay feedback (amount of repeats)")
-            : p == FxParam.DelayReturn ? Loc.T("ディレイの戻り音量", "Delay return level")
+            : p == FxParam.DelayReturn ? Loc.T("ディレイの戻り音量（dB）", "Delay return level (dB)")
             : p == FxParam.ReverbSize ? Loc.T("リバーブの広さ（残響の長さ）", "Reverb size (tail length)")
             : p == FxParam.ReverbDamp ? Loc.T("リバーブの高域の減衰（大きいほどこもる）", "Reverb high damping (higher is darker)")
-            : p == FxParam.ReverbReturn ? Loc.T("リバーブの戻り音量", "Reverb return level")
-            : p == FxParam.DuckRelease ? Loc.T("サイドチェインで下げた音量が戻るまでの時間", "Time for a ducked level to recover")
+            : p == FxParam.ReverbReturn ? Loc.T("リバーブの戻り音量（dB）", "Reverb return level (dB)")
+            : p == FxParam.DuckRelease ? Loc.T("サイドチェインで下げた音量が戻るまでの時間（ms）", "Time for a ducked level to recover (ms)")
             : p.ToString();
 
-        static Label SmallLabel(VisualElement parent, string cls)
+        static Label DbLabel(VisualElement parent)
         {
-            var l = new Label();
-            l.AddToClassList(cls);
+            var l = ComposerContext.StyledLabel("", "cd-strip-db");
+            l.tooltip = Loc.T("クリックで dB を入力", "Click to type the level in dB");
             parent.Add(l);
             return l;
         }
 
-        static Button MsButton(string text, string tip, System.Action click, System.Action ctrlClick)
+        static Button MsButton(string text, string tip, Action click, Action ctrlClick)
         {
             var b = new Button { text = text, tooltip = tip };
             b.AddToClassList("cd-ms");
@@ -253,11 +368,10 @@ namespace UniDAW.Composer
             {
                 var s = strips[c];
                 if (!s.volume.IsDragging) s.volume.SetValueWithoutNotify(m.VolumeDb(c));
-                if (!s.pan.IsDragging) s.pan.SetValueWithoutNotify(m.Pan(c));
+                s.pan.SetValueWithoutNotify(m.Pan(c));
                 s.delay.SetValueWithoutNotify(m.SendLevel(c, SendKind.Delay));
                 s.reverb.SetValueWithoutNotify(m.SendLevel(c, SendKind.Reverb));
-                for (int i = 0; i < s.param.Length; i++)
-                    if (!s.param[i].IsDragging) s.param[i].SetValueWithoutNotify(m.Param(c, (MixParam)i));
+                for (int i = 0; i < s.param.Length; i++) s.param[i].SetValueWithoutNotify(m.Param(c, (MixParam)i));
                 // トリガー元自身は下げない
                 s.param[(int)MixParam.Duck].SetEnabled(c != m.SidechainSource);
                 s.mute.EnableInClassList("on", m.IsMuted(c));
@@ -265,14 +379,14 @@ namespace UniDAW.Composer
                 s.root.EnableInClassList("silenced", m.IsSilenced(c));
             }
             master.SetValueWithoutNotify(m.MasterDb);
-            for (int i = 0; i < fxFaders.Length; i++) fxFaders[i].SetValueWithoutNotify(m.Fx((FxParam)i));
+            for (int i = 0; i < fxKnobs.Length; i++) fxKnobs[i].SetValueWithoutNotify(m.Fx((FxParam)i));
             delayTime.Text = SongEffects.DelayBeatNames[m.DelayChoice];
             pingPong.Value = m.PingPong;
             scSource.Text = "← " + ctx.State.ChannelName(m.SidechainSource);
             UpdateLabels();
         }
 
-        /// <summary>毎フレーム：メーターと数値表示（ドラッグ中の値も追う）。</summary>
+        /// <summary>毎フレーム：メーターと dB 表示（ドラッグ中の値も追う）。ノブは自分で値を描く。</summary>
         public void UpdateMeters()
         {
             var e = ctx.Transport.Engine;
@@ -287,15 +401,13 @@ namespace UniDAW.Composer
 
         void UpdateLabels()
         {
-            for (int c = 0; c < strips.Length; c++)
+            foreach (var s in strips)
             {
-                var s = strips[c];
                 SetText(s.db, ChannelMix.FormatDb(s.volume.Value));
-                SetText(s.panLabel, ChannelMix.FormatPan(s.pan.Value));
-                for (int i = 0; i < s.param.Length; i++) SetText(s.paramLabel[i], ParamText((MixParam)i, s.param[i].Value));
+                s.db.EnableInClassList("moved", s.volume.Value != 0f);
             }
             SetText(masterDb, ChannelMix.FormatDb(master.Value));
-            for (int i = 0; i < fxFaders.Length; i++) SetText(fxLabels[i], FxText((FxParam)i, fxFaders[i].Value));
+            masterDb.EnableInClassList("moved", master.Value != 0f);
         }
 
         static void SetText(Label l, string t)

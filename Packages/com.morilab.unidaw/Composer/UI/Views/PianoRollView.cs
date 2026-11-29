@@ -52,7 +52,7 @@ namespace UniDAW.Composer
         List<RollNote> preview;
         HashSet<int> previewSelection;
 
-        static readonly Color[] ChColors =
+        internal static readonly Color[] ChColors =
         {
             new Color(0.35f, 0.75f, 1f), new Color(0.45f, 0.95f, 0.55f),
             new Color(1f, 0.7f, 0.3f), new Color(0.9f, 0.5f, 0.9f),
