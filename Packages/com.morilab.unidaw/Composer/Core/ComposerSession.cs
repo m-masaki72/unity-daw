@@ -109,7 +109,7 @@ namespace UniDAW.Composer
             State.Clamp();
             State.ReanchorStart();
             // Undo で楽器が消えたら、チャンネルの選択楽器を範囲内に戻す
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < Song.Channels; c++)
                 channelInstrument[c] = Mathf.Clamp(channelInstrument[c], 0, Mathf.Max(0, Song.instruments.Count - 1));
             SongModified?.Invoke(Song);
             Changed?.Invoke();
@@ -284,6 +284,9 @@ namespace UniDAW.Composer
         public event Action LanguageChanged;
 
         /// <summary>画面の言語を変えて保存する。文言は作るときに決まるので、ホストが <see cref="LanguageChanged"/> で作り直す。</summary>
+        /// <summary>画面を作り直してもらう（音源構成を変えてチャンネルの数・名前が変わったとき）。</summary>
+        public void RequestRebuild() => LanguageChanged?.Invoke();
+
         public void SetLanguage(UiLanguage language)
         {
             if (Loc.Language == language) return;
@@ -456,6 +459,60 @@ namespace UniDAW.Composer
         public void SetSpeed(int speed) => ModifySong("Speed", s => s.speed = Mathf.Clamp(speed, 1, 31));
         public void SetHardwareAccurate(bool on) => ModifySong("FC Hardware Mode", s => s.hardwareAccurate = on);
 
+        /// <summary>音源構成（本体・DPCM・拡張音源）を変える。チャンネルの並びが変わると画面は ComposerRoot が作り直す（Undo でも）。</summary>
+        public void SetChips(ChipBase chip, bool dpcm, ChipExpansion expansion, int n163Channels)
+        {
+            if (Song == null) return;
+            ModifySong("Sound Chips", x => x.SetChips(chip, dpcm, expansion, n163Channels));
+            State.cursorCh = Math.Min(State.cursorCh, Song.Channels - 1);
+        }
+
+        public void SetDpcm(bool on) { if (Song != null) SetChips(Song.chip, on, Song.expansion, Song.n163Channels); }
+
+        /// <summary>DPCM サンプルを末尾に足す（上限 <see cref="DpcmSample.MaxSamples"/>）。</summary>
+        public void AddSample(DpcmSample smp)
+        {
+            if (Song == null || smp == null) return;
+            if (Song.samples.Count >= DpcmSample.MaxSamples)
+            {
+                Notify(Loc.T($"サンプルは {DpcmSample.MaxSamples} 個までですわ", $"Up to {DpcmSample.MaxSamples} samples"));
+                return;
+            }
+            ModifySong("Add Sample", x => x.samples.Add(smp));
+            Notify(Loc.T($"S{Song.samples.Count - 1:X2} {smp.name} を足しましたわ（{smp.Seconds:0.00} 秒・{smp.data.Length} バイト）",
+                $"Added S{Song.samples.Count - 1:X2} {smp.name} ({smp.Seconds:0.00} s, {smp.data.Length} bytes)"));
+        }
+
+        /// <summary>サンプルを消す（後ろのサンプルを使うノートは番号を 1 つ詰める）。</summary>
+        public void RemoveSample(int index)
+        {
+            if (Song?.GetSample(index) == null) return;
+            ModifySong("Remove Sample", x =>
+            {
+                x.samples.RemoveAt(index);
+                for (int ch = 0; ch < x.Channels; ch++)
+                {
+                    if (x.Kind(ch) != ChannelKind.Dpcm) continue;
+                    foreach (var p in x.patterns)
+                    {
+                        var cells = p.tracks[ch].cells;
+                        for (int r = 0; r < cells.Length; r++)
+                            if (cells[r].HasNote && cells[r].note > index) cells[r].note--;
+                    }
+                }
+            });
+        }
+
+        public void SetSampleRate(int index, int rate) => EditSample(index, "Sample Rate", x => x.rate = Math.Max(0, Math.Min(15, rate)));
+        public void SetSampleLoop(int index, bool loop) => EditSample(index, "Sample Loop", x => x.loop = loop);
+        public void RenameSample(int index, string name) => EditSample(index, "Rename Sample", x => x.name = string.IsNullOrWhiteSpace(name) ? x.name : name.Trim());
+
+        void EditSample(int index, string undoName, Action<DpcmSample> change)
+        {
+            if (Song?.GetSample(index) == null) return;
+            ModifySong(undoName, x => change(x.samples[index]));
+        }
+
         // ---- パターン --------------------------------------------------------------
 
         public void RenamePattern(string name) => ModifyPattern("Rename Pattern", p => p.name = name);
@@ -476,7 +533,7 @@ namespace UniDAW.Composer
             int len = CurrentPattern?.length ?? 64;
             ModifySong("New Pattern", s =>
             {
-                s.patterns.Add(new Pattern(len, $"P{s.patterns.Count:X2}"));
+                s.patterns.Add(new Pattern(len, $"P{s.patterns.Count:X2}", s.Channels));
                 State.patternIndex = s.patterns.Count - 1;
             });
         }
@@ -542,7 +599,7 @@ namespace UniDAW.Composer
             Transport.PreviewInstrument(ch, AuditionNote(ch), preset.instrument, 0.6);
         }
 
-        int AuditionNote(int ch) => Song.Kinds[ch] == ChannelKind.Noise ? 9 : (State.octave + 1) * 12;
+        int AuditionNote(int ch) => Song.Kind(ch) == ChannelKind.Noise ? 9 : (State.octave + 1) * 12;
 
         /// <summary>入力に使う楽器の中身をプリセットで置き換える（Undo 可）。</summary>
         public void LoadPreset(Instrument preset)

@@ -26,7 +26,7 @@ namespace UniDAW.Composer
         {
             get
             {
-                for (int c = 0; c < Song.ChannelCount; c++) if (IsSoloed(c)) return true;
+                for (int c = 0; c < Song.Channels; c++) if (IsSoloed(c)) return true;
                 return false;
             }
         }
@@ -43,7 +43,7 @@ namespace UniDAW.Composer
         public void ExclusiveSolo(int ch)
         {
             bool only = IsSoloed(ch);
-            for (int c = 0; c < Song.ChannelCount; c++) if (c != ch && IsSoloed(c)) only = false;
+            for (int c = 0; c < Song.Channels; c++) if (c != ch && IsSoloed(c)) only = false;
             SetAll(c => Mix(c).solo = !only && c == ch);
         }
 
@@ -65,7 +65,7 @@ namespace UniDAW.Composer
         void SetAll(Action<int> change)
         {
             if (Song == null) return;
-            for (int c = 0; c < Song.ChannelCount; c++) change(c);
+            for (int c = 0; c < Song.Channels; c++) change(c);
             Touched();
         }
 
@@ -123,7 +123,7 @@ namespace UniDAW.Composer
             Commit(p == MixParam.Duck ? "Sidechain Duck" : "Channel EQ", () => Mix(ch).Set(p, start), s => s.Mix(ch).Set(p, end));
 
         public void SetSidechainSource(int ch) => session.ModifySong("Sidechain Source", s =>
-            s.effects.sidechainSource = Math.Max(0, Math.Min(Song.ChannelCount - 1, ch)));
+            s.effects.sidechainSource = Math.Max(0, Math.Min(Song.Channels - 1, ch)));
 
         /// <summary>ミキサー設定を初期値（0 dB・センター・ミュート/ソロなし・送りなし）へ。エフェクトの設定も既定に戻す。</summary>
         public void ResetMixer() => session.ModifySong("Reset Mixer", s =>

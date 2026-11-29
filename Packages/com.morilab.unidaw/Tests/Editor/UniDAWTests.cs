@@ -178,7 +178,7 @@ namespace UniDAW.Tests
             {
                 Assert.Greater(report.sourceNotes, 100);
                 Assert.Greater(report.placedNotes.Sum(), report.sourceNotes / 3);
-                for (int c = 0; c < Song.ChannelCount; c++) Assert.Greater(report.placedNotes[c], 0, $"ch{c} が空");
+                for (int c = 0; c < Song.BaseChannels; c++) Assert.Greater(report.placedNotes[c], 0, $"ch{c} が空");
             }
             finally { UnityEngine.Object.DestroyImmediate(song); }
         }

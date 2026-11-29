@@ -204,7 +204,7 @@ namespace UniDAW
             var playhead = new Playhead { tempo = t.tempo, speed = t.speed, rowsPerBeat = rpb };
             foreach (var frame in t.order)
             {
-                var keyText = string.Join(",", frame.Take(Song.ChannelCount));
+                var keyText = string.Join(",", frame.Take(Song.BaseChannels));
                 if (!made.TryGetValue(keyText, out int pi))
                 {
                     pi = song.patterns.Count;
@@ -229,8 +229,8 @@ namespace UniDAW
         static Pattern BuildPattern(Track t, int[] frame, int index, Dictionary<int, int> instMap, Song song, Playhead head,
             ref FamiTrackerReport report)
         {
-            var rows = new Dictionary<int, string>[Song.ChannelCount];
-            for (int c = 0; c < Song.ChannelCount && c < frame.Length; c++) t.pats.TryGetValue((c, frame[c]), out rows[c]);
+            var rows = new Dictionary<int, string>[Song.BaseChannels];
+            for (int c = 0; c < Song.BaseChannels && c < frame.Length; c++) t.pats.TryGetValue((c, frame[c]), out rows[c]);
 
             // Bxx / Cxx / Dxx でフレームが終わる行
             int length = t.rows;
@@ -238,7 +238,7 @@ namespace UniDAW
                 for (int c = 0; c < FtChannels && c < frame.Length; c++)
                 {
                     string text = null;
-                    if (c < Song.ChannelCount ? rows[c] != null && rows[c].TryGetValue(r, out text) : TryRaw(t, c, frame[c], r, out text))
+                    if (c < Song.BaseChannels ? rows[c] != null && rows[c].TryGetValue(r, out text) : TryRaw(t, c, frame[c], r, out text))
                         if (EndsFrame(text)) length = r + 1;
                 }
 
@@ -250,14 +250,14 @@ namespace UniDAW
                 for (int c = 0; c < FtChannels && c < frame.Length; c++)
                 {
                     string text = null;
-                    if (c < Song.ChannelCount ? rows[c] != null && rows[c].TryGetValue(r, out text) : TryRaw(t, c, frame[c], r, out text))
+                    if (c < Song.BaseChannels ? rows[c] != null && rows[c].TryGetValue(r, out text) : TryRaw(t, c, frame[c], r, out text))
                         bpmParam = Math.Max(bpmParam, TempoChange(text, head, ref report));
                 }
-                for (int c = 0; c < Song.ChannelCount; c++)
+                for (int c = 0; c < Song.BaseChannels; c++)
                 {
                     string text = null;
                     var cell = rows[c] != null && rows[c].TryGetValue(r, out text)
-                        ? ParseCell(text, Song.Kinds[c], instMap, ref report)
+                        ? ParseCell(text, Song.BaseKind(c), instMap, ref report)
                         : Cell.Blank;
                     Carry(ref cell, c, text, song, head);
                     if (c == 0 && bpmParam >= 0) AddFx(ref cell, new Fx(FxType.Speed, bpmParam), ref report);
@@ -302,7 +302,7 @@ namespace UniDAW
         /// <summary>FamiTracker がチャンネルに持ち越す音量・エフェクト・楽器を、UniDAW のセルに書き足す。</summary>
         static void Carry(ref Cell cell, int c, string text, Song song, Playhead head)
         {
-            var kind = Song.Kinds[c];
+            var kind = Song.BaseKind(c);
             if (cell.instrument >= 0) head.instrument[c] = cell.instrument;
 
             // '===' はリリース点のある楽器だけノートオフ（無ければ FamiTracker では鳴り続ける）

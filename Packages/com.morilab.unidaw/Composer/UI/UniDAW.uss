@@ -668,3 +668,11 @@
 /* タッチの右クリックモード（ゲーム内） */
 .cd-touch-right { position: absolute; right: 8px; bottom: 32px; width: 44px; height: 44px; border-radius: 22px; font-size: 18px; opacity: 0.8; }
 .cd-touch-right--on { background-color: rgb(190, 110, 40); border-color: rgb(230, 150, 70); opacity: 1; }
+.cd-samples { margin-top: 2px; }
+.cd-sample-row { flex-direction: row; align-items: center; margin-top: 1px; }
+.cd-sample-num { width: 30px; min-width: 30px; padding-left: 3px; color: rgb(140, 220, 180); cursor: link; }
+.cd-sample-name { flex-grow: 1; flex-shrink: 1; min-width: 40px; margin: 0 2px; }
+.cd-ibtn.cd-roll-ch.ch4 { color: rgb(140, 220, 180); }
+.cd-ibtn.cd-roll-ch.ch4.on { background-color: rgb(28, 74, 54); border-color: rgb(120, 240, 180); color: rgb(175, 250, 210); }
+.ch4 .cd-chname { color: rgb(140, 230, 180); }
+.ch4 .cd-step.on .cd-step-vol { background-color: rgba(130, 225, 170, 0.75); }

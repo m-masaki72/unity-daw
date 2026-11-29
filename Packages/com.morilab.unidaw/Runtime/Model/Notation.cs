@@ -19,6 +19,7 @@ namespace UniDAW
             if (note == Cell.Off) return "===";
             if (note < 0) return "???";
             if (kind == ChannelKind.Noise) return (note & 15).ToString("X") + "-#";
+            if (kind == ChannelKind.Dpcm) return "S" + (note & 63).ToString("X2");
             int n = Math.Max(MinNote, Math.Min(MaxNote, note));
             return Names[n % 12] + (n / 12 - 1).ToString(CultureInfo.InvariantCulture);
         }
@@ -31,6 +32,17 @@ namespace UniDAW
             s = s.Trim().ToUpperInvariant();
             if (s == "---" || s == "." || s == "-") return true;
             if (s == "===" || s == "OFF") { note = Cell.Off; return true; }
+
+            if (kind == ChannelKind.Dpcm)
+            {
+                string h = s.StartsWith("S") ? s.Substring(1) : s;
+                if (int.TryParse(h, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int d) && d >= 0 && d < DpcmSample.MaxSamples)
+                {
+                    note = d;
+                    return true;
+                }
+                return false;
+            }
 
             if (kind == ChannelKind.Noise)
             {

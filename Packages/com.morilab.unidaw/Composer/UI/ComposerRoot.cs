@@ -128,8 +128,19 @@ namespace UniDAW.Composer
         // レイアウト
         // =====================================================================
 
+        /// <summary>画面の作りを決める曲の構成（チャンネルの数と名前）。変わったら作り直す。</summary>
+        string LayoutKey()
+        {
+            var s = state.song;
+            return s == null ? "" : $"{s.Channels}/{s.chip}/{s.expansion}/{s.dpcm}";
+        }
+
+        string builtLayout = "";
+        bool rebuildAsked;
+
         void Build()
         {
+            builtLayout = LayoutKey();
             AddToClassList("cd-root");
             style.flexGrow = 1;
 
@@ -270,6 +281,11 @@ namespace UniDAW.Composer
         public void RefreshAll()
         {
             if (toolbar == null) return;
+            if (!rebuildAsked && LayoutKey() != builtLayout && (builtLayout != "" || state.song.Channels != Song.BaseChannels || state.song.chip != ChipBase.Famicom))
+            {
+                rebuildAsked = true;
+                Session.RequestRebuild();
+            }
             bool has = state.song != null;
             toolbar.Refresh();
             mainArea.SetEnabled(has);

@@ -73,6 +73,21 @@ namespace UniDAW.Composer
                     return (song, report.ToString());
                 }));
 
+        public void ImportDpcmSample() =>
+            PickImportFile("Import DPCM Sample", Loc.T("WAV ファイル（.wav）", "WAV file (.wav)"), new[] { ".wav" }, path =>
+            {
+                try
+                {
+                    var smp = Dpcm.FromWav(System.IO.File.ReadAllBytes(path), System.IO.Path.GetFileNameWithoutExtension(path));
+                    s.AddSample(smp);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                    ReportError(Loc.T("WAV の読み込みに失敗しましたわ… ", "Failed to read the WAV file… ") + ex.Message);
+                }
+            });
+
         void Import(string path, string failure, Func<(Song song, string report)> read)
         {
             try

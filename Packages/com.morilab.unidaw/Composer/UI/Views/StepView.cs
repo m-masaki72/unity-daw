@@ -28,18 +28,19 @@ namespace UniDAW.Composer
         }
 
         readonly ComposerContext ctx;
-        readonly ChannelUI[] chs = new ChannelUI[Song.ChannelCount];
+        readonly ChannelUI[] chs;
 
         public StepView(ComposerContext context)
         {
             ctx = context;
+            chs = new ChannelUI[ctx.State.Channels];
             AddToClassList("cd-stepview");
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexGrow = 1;
             Add(scroll);
             style.flexGrow = 1;
 
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < chs.Length; c++)
             {
                 int ch = c;
                 var ui = new ChannelUI();
@@ -49,7 +50,7 @@ namespace UniDAW.Composer
 
                 var head = new VisualElement();
                 head.AddToClassList("cd-chhead");
-                var name = new Label(Song.ChannelNames[c]);
+                var name = new Label(ctx.State.ChannelName(c));
                 name.AddToClassList("cd-chname");
                 head.Add(name);
                 ui.mute = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = Loc.T("ミュート", "Mute") };
@@ -115,7 +116,7 @@ namespace UniDAW.Composer
             var p = ctx.State.CurrentPattern;
             if (p == null) return;
             int rpb = song != null ? System.Math.Max(1, song.rowsPerBeat) : 4;
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < chs.Length; c++)
             {
                 var ui = chs[c];
                 EnsureSteps(c, p.length);
@@ -137,13 +138,13 @@ namespace UniDAW.Composer
                     s.root.EnableInClassList("fxonly", !cell.HasNote && !cell.IsOff && !cell.IsBlank);
                     s.root.EnableInClassList("cursor", c == ctx.State.cursorCh && i == ctx.State.cursorRow);
                     s.root.EnableInClassList("prob", cell.probability < 100 || cell.HasCondition);
-                    s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, Song.Kinds[c]) : "";
+                    s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";
                     float v = cell.HasNote ? (cell.volume >= 0 ? cell.volume : 15) / 15f : 0f;
                     s.vol.style.height = Length.Percent(v * 100f);
                     bool locks = cell.instrument >= 0 && cell.HasNote && cell.instrument != ctx.Session.ChannelInstrument(c);
                     locks |= cell.volume >= 0 || !cell.fx1.IsEmpty || !cell.fx2.IsEmpty || cell.probability < 100 || cell.HasCondition;
                     s.lockDot.style.display = locks ? DisplayStyle.Flex : DisplayStyle.None;
-                    s.root.tooltip = $"{i:X2}  " + NoteText.Format(cell.note, Song.Kinds[c]) +
+                    s.root.tooltip = $"{i:X2}  " + NoteText.Format(cell.note, ctx.State.Kind(c)) +
                                      (cell.volume >= 0 ? $"  vol {cell.volume:X}" : "") +
                                      (cell.fx1.IsEmpty ? "" : "  " + FxText.Format(cell.fx1)) +
                                      (cell.fx2.IsEmpty ? "" : "  " + FxText.Format(cell.fx2)) +
@@ -163,7 +164,7 @@ namespace UniDAW.Composer
         {
             var p = ctx.State.CurrentPattern;
             int row = ctx.Transport.PlayheadRow;
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < chs.Length; c++)
             {
                 var ui = chs[c];
                 int idx = -1;

@@ -11,6 +11,8 @@ namespace UniDAW
         public LoudnessStats mix;
         /// <summary>チャンネルごとの統合ラウドネス（マスターチェーンなし）。測っていなければ null。</summary>
         public float[] channelLufs;
+        /// <summary>channelLufs と同じ並びのチャンネル名。</summary>
+        public string[] channelNames;
         public float targetLufs;
         public bool chainEnabled;
         public readonly List<string> hints = new List<string>();
@@ -37,7 +39,7 @@ namespace UniDAW
             {
                 sb.Append(Loc.T("\nチャンネル", "\nChannels"));
                 for (int c = 0; c < channelLufs.Length; c++)
-                    sb.Append(' ').Append(Song.ChannelNames[c]).Append(' ').Append(LoudnessMeter.Format(channelLufs[c]));
+                    sb.Append(' ').Append(channelNames[c]).Append(' ').Append(LoudnessMeter.Format(channelLufs[c]));
             }
             return sb.ToString();
         }
@@ -65,7 +67,8 @@ namespace UniDAW
             report.mix = Measure(song, master);
             if (channels)
             {
-                report.channelLufs = new float[ChipEngine.Channels];
+                report.channelLufs = new float[song.Channels];
+                report.channelNames = song.ChannelNameList();
                 for (int c = 0; c < report.channelLufs.Length; c++)
                 {
                     bool silent = song.Mix(c) != null && song.Mix(c).mute;
@@ -138,7 +141,7 @@ namespace UniDAW
                 {
                     float v = r.channelLufs[c];
                     if (c != top && !float.IsNegativeInfinity(v) && loudest - v > 12f)
-                        h.Add(Loc.T($"{Song.ChannelNames[c]} が {Song.ChannelNames[top]} より {(loudest - v).ToString("0", inv)} dB 小さめです（伴奏・エコーとして控えめにしているなら問題ありません）", $"{Song.ChannelNames[c]} is {(loudest - v).ToString("0", inv)} dB quieter than {Song.ChannelNames[top]} (fine if it is meant as a quiet backing or echo)"));
+                        h.Add(Loc.T($"{r.channelNames[c]} が {r.channelNames[top]} より {(loudest - v).ToString("0", inv)} dB 小さめです（伴奏・エコーとして控えめにしているなら問題ありません）", $"{r.channelNames[c]} is {(loudest - v).ToString("0", inv)} dB quieter than {r.channelNames[top]} (fine if it is meant as a quiet backing or echo)"));
                 }
             }
             if (m.enabled && m.compRatio > 4f && m.compThresholdDb < -20f)

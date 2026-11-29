@@ -46,8 +46,9 @@ namespace UniDAW.Composer
         /// <summary>鍵盤上の位置（オクターブ基準の半音）からノート番号を決めて入力する。</summary>
         public void EnterPianoKey(int offset)
         {
-            int note = Song.Kinds[State.cursorCh] == ChannelKind.Noise
-                ? offset % 16
+            var kind = s.Song.Kind(State.cursorCh);
+            int note = kind == ChannelKind.Dpcm ? offset % DpcmSample.MaxSamples
+                : kind == ChannelKind.Noise ? offset % 16
                 : Mathf.Clamp((State.octave + 1) * 12 + offset, NoteText.MinNote, NoteText.MaxNote);
             EnterNote(note);
         }
@@ -169,12 +170,13 @@ namespace UniDAW.Composer
         public void Transpose(int semis)
         {
             int ch = State.cursorCh;
-            bool noise = Song.Kinds[ch] == ChannelKind.Noise;
+            bool noise = !s.Song.IsPitched(ch);
+            int top = s.Song.Kind(ch) == ChannelKind.Dpcm ? DpcmSample.MaxSamples - 1 : 15;
             s.ModifyCell("Transpose", (ref Cell c) =>
             {
                 if (!c.HasNote) return;
                 c.note = noise
-                    ? Mathf.Clamp(c.note + Math.Sign(semis), 0, 15)
+                    ? Mathf.Clamp(c.note + Math.Sign(semis), 0, top)
                     : Mathf.Clamp(c.note + semis, NoteText.MinNote, NoteText.MaxNote);
             });
             var cell = State.CursorCell;
@@ -188,7 +190,7 @@ namespace UniDAW.Composer
             int ch = State.cursorCh;
             clipboard = (Cell[])p.tracks[ch].cells.Clone();
             clipboardLength = p.tracks[ch].length;
-            s.Notify(Loc.T($"{Song.ChannelNames[ch]} をコピーしましたわ", $"Copied {Song.ChannelNames[ch]}"));
+            s.Notify(Loc.T($"{s.Song.ChannelName(ch)} をコピーしましたわ", $"Copied {s.Song.ChannelName(ch)}"));
         }
 
         public void PasteTrack()

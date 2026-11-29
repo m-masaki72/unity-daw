@@ -21,7 +21,7 @@ namespace UniDAW.Editor.SongMaker
             var c = p.tracks[ch].cells[row];
             if (note != null)
             {
-                NoteText.TryParse(note, Song.Kinds[ch], out int n);
+                NoteText.TryParse(note, Song.BaseKind(ch), out int n);
                 c.note = n;
                 c.instrument = inst;
             }

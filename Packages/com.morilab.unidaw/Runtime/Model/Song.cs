@@ -4,18 +4,16 @@ using UnityEngine;
 
 namespace UniDAW
 {
-    public enum ChannelKind { Pulse, Triangle, Noise }
+    /// <summary>チャンネルの種類（値は追記のみ）。VrcPulse・Saw は VRC6、Wave は GB の波形メモリと N163。</summary>
+    public enum ChannelKind { Pulse, Triangle, Noise, Dpcm, Wave, VrcPulse, Saw }
 
     /// <summary>
     /// 曲データ。トラッカー形式（行×チャンネル×列）で保持し、
     /// ステップ表示とトラッカー表示は同じデータを編集する。
     /// </summary>
     [CreateAssetMenu(menuName = "UniDAW/Song", fileName = "NewSong")]
-    public class Song : ScriptableObject
+    public partial class Song : ScriptableObject
     {
-        public const int ChannelCount = 4;
-        public static readonly ChannelKind[] Kinds = { ChannelKind.Pulse, ChannelKind.Pulse, ChannelKind.Triangle, ChannelKind.Noise };
-        public static readonly string[] ChannelNames = { "Pulse 1", "Pulse 2", "Triangle", "Noise" };
 
         // 既定インストゥルメントの添字（MIDI インポートやドラムマップが使う）
         public const int InstLead = 0, InstSoft = 1, InstBass = 2, InstKick = 3, InstSnare = 4, InstHat = 5, InstCrash = 6, InstArp = 7;
@@ -42,7 +40,7 @@ namespace UniDAW
         public List<int> orderTranspose = new List<int>();
         /// <summary>順序表の各エントリの ID（order と同じ長さ・曲の中で一意）。並べ替えや Undo を挟んでも同じエントリを指すために使う。</summary>
         public List<int> orderIds = new List<int>();
-        /// <summary>チャンネルごとのミキサー設定（ChannelCount 個）。</summary>
+        /// <summary>チャンネルごとのミキサー設定（Channels 個）。</summary>
         public List<ChannelMix> mixer = new List<ChannelMix>();
         /// <summary>マスター音量（dB）。</summary>
         public float masterDb;
@@ -81,7 +79,7 @@ namespace UniDAW
         public static List<ChannelMix> DefaultMixer()
         {
             var list = new List<ChannelMix>();
-            for (int c = 0; c < ChannelCount; c++) list.Add(new ChannelMix());
+            for (int c = 0; c < BaseChannels; c++) list.Add(new ChannelMix());
             return list;
         }
 
@@ -114,10 +112,6 @@ namespace UniDAW
             orderIndex >= 0 && orderIndex < order.Count ? order[orderIndex] : -1;
 
         public const int MaxTranspose = 48;
-
-        /// <summary>チャンネル ch のノートを移調（ノイズはピッチ番号なので移調しない）。再生と MIDI 書き出しで共用。</summary>
-        public static int TransposeNote(int ch, int note, int transpose) =>
-            transpose == 0 || Kinds[ch] == ChannelKind.Noise ? note : Math.Max(0, Math.Min(127, note + transpose));
 
         public int TransposeAtOrder(int orderIndex) =>
             orderTranspose != null && orderIndex >= 0 && orderIndex < orderTranspose.Count ? orderTranspose[orderIndex] : 0;
@@ -205,9 +199,9 @@ namespace UniDAW
             if (instruments == null) instruments = new List<Instrument>();
             foreach (var inst in instruments) inst?.EnsureShape();
             if (mixer == null) mixer = new List<ChannelMix>();
-            while (mixer.Count < ChannelCount) mixer.Add(new ChannelMix());
-            if (mixer.Count > ChannelCount) mixer.RemoveRange(ChannelCount, mixer.Count - ChannelCount);
-            for (int c = 0; c < ChannelCount; c++)
+            while (mixer.Count < Channels) mixer.Add(new ChannelMix());
+            if (mixer.Count > Channels) mixer.RemoveRange(Channels, mixer.Count - Channels);
+            for (int c = 0; c < mixer.Count; c++)
             {
                 if (mixer[c] == null) mixer[c] = new ChannelMix();
                 mixer[c].volumeDb = ChannelMix.ClampDb(mixer[c].volumeDb);
@@ -216,8 +210,13 @@ namespace UniDAW
                 mixer[c].SetSend(SendKind.Reverb, mixer[c].reverbSend);
                 foreach (MixParam p in Enum.GetValues(typeof(MixParam))) mixer[c].Set(p, mixer[c].Get(p));
             }
+            if (samples == null) samples = new List<DpcmSample>();
+            samples.RemoveAll(x => x == null);
+            foreach (var smp in samples) if (smp.data == null) smp.data = Array.Empty<byte>();
+            n163Channels = Math.Max(1, Math.Min(MaxN163Channels, n163Channels));
             if (effects == null) effects = new SongEffects();
             effects.Validate();
+            effects.sidechainSource = Math.Min(Channels - 1, effects.sidechainSource);
             if (master == null) master = new SongMaster();
             master.Validate();
             masterDb = ChannelMix.ClampDb(masterDb);
@@ -226,8 +225,8 @@ namespace UniDAW
             scaleMode = key.mode;
             if (patterns == null) patterns = new List<Pattern>();
             if (order == null) order = new List<int>();
-            if (patterns.Count == 0) patterns.Add(new Pattern(16, "A"));
-            foreach (var p in patterns) p.EnsureShape();
+            if (patterns.Count == 0) patterns.Add(new Pattern(16, "A", Channels));
+            foreach (var p in patterns) p.EnsureShape(Channels);
             for (int i = 0; i < order.Count; i++)
                 order[i] = Math.Max(0, Math.Min(patterns.Count - 1, order[i]));
             if (order.Count == 0) order.Add(0);

@@ -85,9 +85,9 @@ namespace UniDAW.Composer
             int Visit(Pattern p, bool write)
             {
                 int n = 0;
-                for (int ch = 0; ch < Song.ChannelCount; ch++)
+                for (int ch = 0; ch < s.Song.Channels; ch++)
                 {
-                    if (Song.Kinds[ch] == ChannelKind.Noise || (!wholePattern && ch != cur)) continue;
+                    if (s.Song.Kind(ch) == ChannelKind.Noise || (!wholePattern && ch != cur)) continue;
                     var cells = p.tracks[ch].cells;
                     for (int r = 0; r < cells.Length; r++)
                     {
@@ -163,8 +163,8 @@ namespace UniDAW.Composer
         // ---- メロディ ----------------------------------------------------------------
 
         /// <summary>チャンネルの音域（提案で使う範囲）と、文脈がないときの中心。</summary>
-        internal static (int min, int max, int center) PitchRange(int ch) =>
-            Song.Kinds[ch] == ChannelKind.Triangle ? (28, 67, 45) : (48, 96, 72);
+        internal static (int min, int max, int center) PitchRange(ChannelKind kind) =>
+            kind == ChannelKind.Triangle ? (28, 67, 45) : (48, 96, 72);
 
         /// <summary>
         /// カーソルのチャンネルで、続きのメロディを提案する。開始はピアノロールの選択の直後（なければカーソル行）。
@@ -176,7 +176,7 @@ namespace UniDAW.Composer
             var p = s.CurrentPattern;
             if (song == null || p == null) return 0;
             int ch = State.cursorCh;
-            if (Song.Kinds[ch] == ChannelKind.Noise)
+            if (s.Song.Kind(ch) == ChannelKind.Noise)
             {
                 s.Notify(Loc.T("メロディの提案は音程のあるチャンネル（Pulse / Triangle）で使ってくださいまし", "Melody suggestions work on pitched channels (Pulse / Triangle)"));
                 return 0;
@@ -205,7 +205,7 @@ namespace UniDAW.Composer
             var model = MelodyModel.FromSong(song, (xp, xc, n) => xp == pi && xc == ch && n.start >= from && n.start < to);
             var context = MelodyModel.Extract(p, ch).Where(n => n.start < from).ToList();
             if (context.Count > 8) context = context.GetRange(context.Count - 8, 8);
-            var (min, max, center) = PitchRange(ch);
+            var (min, max, center) = PitchRange(song.Kind(ch));
             var chords = Chords(out _);
             State.assistSeed++;
             var opts = new MelodyModel.Options

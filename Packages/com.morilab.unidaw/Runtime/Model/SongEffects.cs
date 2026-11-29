@@ -103,7 +103,7 @@ namespace UniDAW
         {
             delayBeats = float.IsNaN(delayBeats) ? 0.75f : Math.Max(1f / 16f, Math.Min(MaxDelayBeats, delayBeats));
             foreach (FxParam p in Enum.GetValues(typeof(FxParam))) Set(p, Get(p));
-            sidechainSource = Math.Max(0, Math.Min(Song.ChannelCount - 1, sidechainSource));
+            sidechainSource = Math.Max(0, Math.Min(Song.MaxChannels - 1, sidechainSource));
         }
     }
 }

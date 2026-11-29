@@ -9,7 +9,7 @@ namespace UniDAW.Composer
         public static string Describe(Song song, int ch, Cell cell, int length = -1)
         {
             if (cell.IsBlank && !cell.HasLocks && length < 0) return null;
-            var kind = Song.Kinds[ch];
+            var kind = song.Kind(ch);
             var sb = new StringBuilder();
             if (cell.HasNote || cell.IsOff)
             {

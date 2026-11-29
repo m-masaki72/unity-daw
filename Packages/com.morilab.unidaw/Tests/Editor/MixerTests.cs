@@ -44,7 +44,7 @@ namespace UniDAW.Tests
 
         static void Only(Song s, int ch)
         {
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < Song.BaseChannels; c++)
                 if (c != ch) s.patterns[0].tracks[c].cells[0] = Cell.Blank;
         }
 
@@ -95,9 +95,9 @@ namespace UniDAW.Tests
             Assert.Greater(hat, kick + 0.1, "ハイハットにはあまり反応しない");
             Assert.AreEqual(1.0, DuckedRms(36, 0.5f) / dry, 0.5);
 
-            var e = new SongEffects { sidechainSource = 9 };
+            var e = new SongEffects { sidechainSource = 99 };
             e.Validate();
-            Assert.AreEqual(Song.ChannelCount - 1, e.sidechainSource);
+            Assert.AreEqual(Song.MaxChannels - 1, e.sidechainSource);
         }
 
         [Test]
@@ -257,7 +257,7 @@ namespace UniDAW.Tests
             s.masterDb = 99f;
             s.instruments[0].pitch = null;
             s.Validate();
-            Assert.AreEqual(Song.ChannelCount, s.mixer.Count);
+            Assert.AreEqual(Song.BaseChannels, s.mixer.Count);
             Assert.AreEqual(ChannelMix.MaxDb, s.masterDb);
             Assert.IsNotNull(s.instruments[0].pitch);
             Assert.AreEqual("-∞", ChannelMix.FormatDb(ChannelMix.MinDb));

@@ -16,7 +16,7 @@ namespace UniDAW.Tests
         {
             var s = Song.CreateDefault(16);
             s.bpm = 150;
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < Song.BaseChannels; c++)
                 for (int r = 0; r < 16; r++) s.patterns[0].tracks[c].cells[r] = Cell.Blank;
             return s;
         }

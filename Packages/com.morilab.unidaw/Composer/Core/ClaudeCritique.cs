@@ -78,12 +78,12 @@ namespace UniDAW.Composer
                 var p = song.patterns[pi];
                 if (p == null) continue;
                 sb.AppendLine($"### Pattern {pi} {ClaudeStructure.PatternName(song, pi)} ({p.length} rows), chords: {ClaudePrompt.Chords(p, key)}");
-                for (int ch = 0; ch < Song.ChannelCount; ch++)
-                    sb.AppendLine($"ch{ch} {Song.ChannelNames[ch]}: {ClaudePrompt.Part(song, p, ch)}");
+                for (int ch = 0; ch < song.Channels; ch++)
+                    sb.AppendLine($"ch{ch} {song.ChannelName(ch)}: {ClaudePrompt.Part(song, p, ch)}");
             }
             sb.AppendLine();
             sb.AppendLine("## Sound");
-            for (int ch = 0; ch < Song.ChannelCount; ch++)
+            for (int ch = 0; ch < song.Channels; ch++)
             {
                 var m = song.Mix(ch);
                 sb.AppendLine($"ch{ch}: {ClaudeMix.ChannelContent(song, ch)}; volumeDb {m.volumeDb:0.#}, pan {m.pan:0.##}" + (m.mute ? ", muted" : ""));

@@ -177,12 +177,12 @@ namespace UniDAW.Editor
             {
                 var p = song.patterns[pi];
                 sb.Append($"P{pi} \"{p.name}\" len {p.length} chords [{p.chords}]\n");
-                for (int ch = 0; ch < Song.ChannelCount; ch++)
+                for (int ch = 0; ch < song.Channels; ch++)
                 {
                     sb.Append("  ch").Append(ch).Append(':');
                     var cells = p.tracks[ch].cells;
                     for (int r = 0; r < cells.Length; r++)
-                        if (cells[r].HasNote) sb.Append(' ').Append(r).Append('=').Append(NoteText.Format(cells[r].note, Song.Kinds[ch]));
+                        if (cells[r].HasNote) sb.Append(' ').Append(r).Append('=').Append(NoteText.Format(cells[r].note, song.Kind(ch)));
                     sb.Append('\n');
                 }
             }

@@ -60,7 +60,7 @@ namespace UniDAW.Composer
             if (notes.Count == 0) return "silent";
             var insts = used.SelectMany(p => p.tracks[ch].cells.Take(p.length)).Where(c => c.HasNote && c.instrument >= 0 && c.instrument < song.instruments.Count)
                 .Select(c => song.instruments[c.instrument]?.name).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(6);
-            string range = Song.Kinds[ch] == ChannelKind.Noise ? $"{notes.Count} hits"
+            string range = song.Kind(ch) == ChannelKind.Noise ? $"{notes.Count} hits"
                 : $"{notes.Count} notes {ClaudePrompt.NoteName(notes.Min(n => n.pitch))}-{ClaudePrompt.NoteName(notes.Max(n => n.pitch))}";
             return $"{range}, instruments {string.Join(", ", insts.DefaultIfEmpty("(default)"))}";
         }
@@ -73,10 +73,10 @@ namespace UniDAW.Composer
             sb.AppendLine($"Tempo {song.bpm:0} BPM. Key: {(key.IsChromatic ? "not set" : key.ToString())}. {song.order.Count} sections in the order.");
             sb.AppendLine();
             sb.AppendLine("## Channels (content over the whole song; current mixer settings)");
-            for (int ch = 0; ch < Song.ChannelCount; ch++)
+            for (int ch = 0; ch < song.Channels; ch++)
             {
                 var m = song.Mix(ch);
-                sb.AppendLine($"{ch} {Song.ChannelNames[ch]}: {ChannelContent(song, ch)}; volumeDb {F(m.volumeDb)}, pan {F(m.pan)}, " +
+                sb.AppendLine($"{ch} {song.ChannelName(ch)}: {ChannelContent(song, ch)}; volumeDb {F(m.volumeDb)}, pan {F(m.pan)}, " +
                               $"eq {F(m.eqLowDb)}/{F(m.eqMidDb)}/{F(m.eqHighDb)}, duck {F(m.duck)}, delaySend {F(m.delaySend)}, reverbSend {F(m.reverbSend)}" +
                               (m.mute ? ", muted" : ""));
             }
@@ -95,7 +95,7 @@ namespace UniDAW.Composer
         /// <summary>提案をミキサーに書く（範囲外は丸める）。返り値は表示用の要約、書くものがなければ null（曲は変えない）。</summary>
         public static string Apply(Song song, ClaudeReply.Suggestion sg)
         {
-            var list = (sg?.mix ?? Array.Empty<ClaudeReply.ChannelSetting>()).Where(x => x != null && x.channel >= 0 && x.channel < Song.ChannelCount).ToList();
+            var list = (sg?.mix ?? Array.Empty<ClaudeReply.ChannelSetting>()).Where(x => x != null && x.channel >= 0 && x.channel < song.Channels).ToList();
             if (list.Count == 0) return null;
             var labels = new List<string>();
             foreach (var c in list)
@@ -109,9 +109,9 @@ namespace UniDAW.Composer
                 m.Set(MixParam.Duck, c.duck);
                 m.SetSend(SendKind.Delay, c.delaySend);
                 m.SetSend(SendKind.Reverb, c.reverbSend);
-                labels.Add($"{Song.ChannelNames[c.channel]} {ChannelMix.FormatDb(m.volumeDb)}dB {ChannelMix.FormatPan(m.pan)}");
+                labels.Add($"{song.ChannelName(c.channel)} {ChannelMix.FormatDb(m.volumeDb)}dB {ChannelMix.FormatPan(m.pan)}");
             }
-            if (sg.sidechainSource >= 0 && sg.sidechainSource < Song.ChannelCount) song.effects.sidechainSource = sg.sidechainSource;
+            if (sg.sidechainSource >= 0 && sg.sidechainSource < song.Channels) song.effects.sidechainSource = sg.sidechainSource;
             if (sg.duckRelease >= 0f) song.effects.Set(FxParam.DuckRelease, sg.duckRelease);
             return string.Join(" / ", labels);
         }

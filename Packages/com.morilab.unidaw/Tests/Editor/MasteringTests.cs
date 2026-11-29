@@ -159,7 +159,7 @@ namespace UniDAW.Tests
                 Assert.IsFalse(s.master.enabled, "曲の設定は変えない");
 
                 var report = MasterAnalysis.Analyze(s, m);
-                Assert.AreEqual(Song.ChannelCount, report.channelLufs.Length);
+                Assert.AreEqual(Song.BaseChannels, report.channelLufs.Length);
                 Assert.IsTrue(float.IsNegativeInfinity(report.channelLufs[1]), "鳴っていない Pulse2 は無音");
                 Assert.Greater(report.hints.Count, 0);
                 StringAssert.Contains("LUFS", report.Text());

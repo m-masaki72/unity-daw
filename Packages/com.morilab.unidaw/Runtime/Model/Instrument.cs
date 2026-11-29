@@ -92,6 +92,22 @@ namespace UniDAW
         public Sequence duty = new Sequence();
         /// <summary>音程の微調整（1/16 半音、tick ごとに積み上がる相対値。FamiTracker の Pitch マクロ相当）。</summary>
         public Sequence pitch = new Sequence();
+        /// <summary>波形メモリ（GB の Wave・N163）の 1 周期 <see cref="WaveLength"/> 段、各 0-15。空なら <see cref="DefaultWave"/>。</summary>
+        public int[] wave = Array.Empty<int>();
+
+        public const int WaveLength = 32;
+        /// <summary>波形を描いていない楽器の波形（4 ビットのサイン波）。</summary>
+        public static readonly int[] DefaultWave = MakeSine();
+
+        static int[] MakeSine()
+        {
+            var w = new int[WaveLength];
+            for (int i = 0; i < w.Length; i++) w[i] = (int)Math.Round(7.5 + 7.5 * Math.Sin(2 * Math.PI * i / WaveLength));
+            return w;
+        }
+
+        /// <summary>鳴らす波形（未設定・長さ違いは既定の波形）。</summary>
+        public int[] WaveOrDefault => wave != null && wave.Length == WaveLength ? wave : DefaultWave;
 
         public Instrument() { }
 
@@ -106,7 +122,7 @@ namespace UniDAW
 
         public Instrument Clone() => new Instrument
         {
-            name = name, volume = volume.Clone(), arpeggio = arpeggio.Clone(), duty = duty.Clone(), pitch = pitch.Clone(),
+            name = name, volume = volume.Clone(), arpeggio = arpeggio.Clone(), duty = duty.Clone(), pitch = pitch.Clone(), wave = (int[])(wave ?? Array.Empty<int>()).Clone(),
         };
 
         public Sequence GetMacro(MacroKind kind)
@@ -140,7 +156,7 @@ namespace UniDAW
                 case MacroKind.Volume: min = 0; max = 15; break;
                 case MacroKind.Arpeggio: min = -24; max = 24; break;
                 case MacroKind.Pitch: min = -32; max = 32; break;
-                default: min = 0; max = 3; break;
+                default: min = 0; max = 7; break; // FC・GB は 0-3、VRC6 は 0-7
             }
         }
 
@@ -151,6 +167,7 @@ namespace UniDAW
             if (arpeggio == null) arpeggio = new Sequence();
             if (duty == null) duty = new Sequence();
             if (pitch == null) pitch = new Sequence();
+            if (wave == null) wave = Array.Empty<int>();
             if (volume.values == null) volume.values = Array.Empty<int>();
             if (arpeggio.values == null) arpeggio.values = Array.Empty<int>();
             if (duty.values == null) duty.values = Array.Empty<int>();

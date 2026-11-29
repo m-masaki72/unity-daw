@@ -21,12 +21,13 @@ Assemblies: `UniDAW.Runtime` (model, synth, MIDI, playback components) / `UniDAW
 UniDAW is a DAW for making music with Unity as the editor. It combines the strengths of a step sequencer and a tracker, and songs are assets that scenes and visuals can reference directly.
 
 ## Overview
-- 4 channels: Pulse1 / Pulse2 / Triangle / Noise (NES style)
+- 4 channels: Pulse1 / Pulse2 / Triangle / Noise (NES style). "DPCM" in the Song section adds a fifth sample channel
 - Open the editor with **Window > UniDAW > Composer**
   - Transport bar at the top: playback (PATTERN / SONG / STOP / REC), position, BPM and key (click BPM / KEY to open the Song section of the right panel), a level meter per channel
   - Editor header: view switch (Tracker / Step / Piano), per-view tools (the piano roll's channel switch — buttons with waveform icons that take the channel's color when selected — and tools), OCT / STEP (drag or wheel to change, double-click to type), FOLLOW, and the pattern being edited (◀▶, name, LEN, New / Clone)
   - Song section of the right panel: BPM / Rows/Beat / Speed, key and scale
   - "FC hardware" (per song): rounds pitch to the real 11-bit period register and volume to 4 bits, and plays through the real nonlinear DAC. Triangle has no volume (on or off), pulse above ~12 kHz is silent, and low notes stop at the register limit (pulse ~55 Hz, triangle ~27 Hz). Cross-channel DAC interaction is left out because it conflicts with the mixer's per-channel processing. While it is on, notes outside the hardware range (too low or too high) and in-between triangle volumes (1-E) are marked in orange (text in the tracker, an outline in the piano roll), and the tooltip says why
+  - "DPCM" (per song): adds the FC 1-bit delta sample channel. Note numbers `S00`-`S3F` pick the sample, and it starts with built-in drums (Kick / Snare / Tom / Clap). The list in the Song section edits each sample's name, playback rate (0-15, 15 = 33.1 kHz) and loop; click the number to preview and × to delete (notes on later samples shift down by one). "+ Import WAV" mixes a WAV (PCM 8/16/24/32-bit or float) to mono, normalizes the peak and converts it to DPCM (up to 4081 bytes per sample). In the tracker the piano key position is the sample number, and the piano roll shows sample names on its rows. NSF export places the samples in the 16 KB at $C000- and plays them through $4010-$4013 as on the hardware (samples that do not fit and FamiTracker text export are not covered)
   - Three views of the same data: tracker / step / piano roll (switch with Tracker / Step / Piano in the editor header). In the piano roll, left-click places or erases notes and right-click places a note-off
   - Parameter locks (per-step volume, effects, probability and A:B conditions)
   - Per-channel track length (polymeter)

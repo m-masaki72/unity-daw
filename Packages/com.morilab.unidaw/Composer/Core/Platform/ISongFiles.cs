@@ -39,6 +39,8 @@ namespace UniDAW.Composer
         /// <summary>指定した MIDI ファイルを取り込む（ドラッグ＆ドロップ等）。</summary>
         void ImportMidiFrom(string path, VoiceAssignMode mode);
         void ImportFamiTracker();
+        /// <summary>WAV を DPCM サンプルにして曲に足す。</summary>
+        void ImportDpcmSample();
         void ExportWav();
         void ExportStems();
         void ExportMidi();

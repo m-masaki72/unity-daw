@@ -21,7 +21,7 @@ namespace UniDAW.Composer
         }
 
         readonly ComposerContext ctx;
-        readonly Strip[] strips = new Strip[Song.ChannelCount];
+        readonly Strip[] strips;
         readonly Fader master;
         readonly Label masterDb;
         readonly LevelMeter masterMeter;
@@ -34,17 +34,18 @@ namespace UniDAW.Composer
         public MixerView(ComposerContext ctx)
         {
             this.ctx = ctx;
+            strips = new Strip[ctx.State.Channels];
             AddToClassList("cd-mixer");
             var m = ctx.Mixer;
 
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < strips.Length; c++)
             {
                 int ch = c;
                 var s = strips[c] = new Strip { root = new VisualElement() };
                 s.root.AddToClassList("cd-strip");
                 s.root.AddToClassList("ch" + c);
 
-                var name = new Label(Song.ChannelNames[c]);
+                var name = new Label(ctx.State.ChannelName(c));
                 name.AddToClassList("cd-chname");
                 name.AddToClassList("cd-strip-name");
                 s.root.Add(name);
@@ -110,7 +111,7 @@ namespace UniDAW.Composer
             fx.Add(ComposerContext.Caption("Sidechain"));
             var scRow = new VisualElement();
             scRow.AddToClassList("cd-btnrow");
-            scSource = new MenuChip(a => ctx.ShowChoiceMenu(a, Song.ChannelNames, ctx.Mixer.SidechainSource, ctx.Mixer.SetSidechainSource), Loc.T("サイドチェインのトリガー元（フェーダー前の音で検出、ミュートしても効く）\n各チャンネルの DUCK で下げる深さを決める", "Sidechain trigger (detected pre-fader, works even when muted)\nEach channel's DUCK sets how far it ducks"));
+            scSource = new MenuChip(a => ctx.ShowChoiceMenu(a, ctx.State.ChannelNameList(), ctx.Mixer.SidechainSource, ctx.Mixer.SetSidechainSource), Loc.T("サイドチェインのトリガー元（フェーダー前の音で検出、ミュートしても効く）\n各チャンネルの DUCK で下げる深さを決める", "Sidechain trigger (detected pre-fader, works even when muted)\nEach channel's DUCK sets how far it ducks"));
             scRow.Add(scSource);
             fx.Add(scRow);
             FxFader(fx, "REL", FxParam.DuckRelease);
@@ -267,7 +268,7 @@ namespace UniDAW.Composer
             for (int i = 0; i < fxFaders.Length; i++) fxFaders[i].SetValueWithoutNotify(m.Fx((FxParam)i));
             delayTime.Text = SongEffects.DelayBeatNames[m.DelayChoice];
             pingPong.Value = m.PingPong;
-            scSource.Text = "← " + Song.ChannelNames[m.SidechainSource];
+            scSource.Text = "← " + ctx.State.ChannelName(m.SidechainSource);
             UpdateLabels();
         }
 

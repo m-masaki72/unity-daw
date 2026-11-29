@@ -196,7 +196,7 @@ namespace UniDAW.Composer
                 case KeyCode.LeftBracket: s.SetOctave(st.octave - 1); return true;
                 case KeyCode.RightBracket: s.SetOctave(st.octave + 1); return true;
                 case KeyCode.Tab:
-                    s.SetCursor(st.cursorRow, (st.cursorCh + (shift ? Song.ChannelCount - 1 : 1)) % Song.ChannelCount, st.CellMode ? 0 : st.cursorCol);
+                    s.SetCursor(st.cursorRow, (st.cursorCh + (shift ? s.Song.Channels - 1 : 1)) % s.Song.Channels, st.CellMode ? 0 : st.cursorCol);
                     return true;
                 case KeyCode.PageUp: s.SetCursor(Math.Max(0, st.cursorRow - PageRows), st.cursorCh, st.cursorCol); return true;
                 case KeyCode.PageDown: s.SetCursor(Math.Min(last, st.cursorRow + PageRows), st.cursorCh, st.cursorCol); return true;
@@ -276,7 +276,7 @@ namespace UniDAW.Composer
                     case KeyCode.LeftArrow: s.SetCursor((row + len - 1) % len, ch, 0); return true;
                     case KeyCode.RightArrow: s.SetCursor((row + 1) % len, ch, 0); return true;
                     case KeyCode.UpArrow: s.SetCursor(row, Math.Max(0, ch - 1), 0); return true;
-                    case KeyCode.DownArrow: s.SetCursor(row, Math.Min(Song.ChannelCount - 1, ch + 1), 0); return true;
+                    case KeyCode.DownArrow: s.SetCursor(row, Math.Min(s.Song.Channels - 1, ch + 1), 0); return true;
                 }
                 return false;
             }
@@ -290,7 +290,7 @@ namespace UniDAW.Composer
                     return true;
                 case KeyCode.RightArrow:
                     if (col < ComposerState.TrackerColumns - 1) s.SetCursor(row, ch, col + 1);
-                    else if (ch < Song.ChannelCount - 1) s.SetCursor(row, ch + 1, 0);
+                    else if (ch < s.Song.Channels - 1) s.SetCursor(row, ch + 1, 0);
                     return true;
             }
             return false;

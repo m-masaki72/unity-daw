@@ -89,7 +89,7 @@ namespace UniDAW.Composer
             Add(spacer);
 
             // ---- レベル・MIDI 入力 ----
-            meter = new LevelMeter(Song.ChannelCount) { tooltip = Loc.T("チャンネルごとの出力レベル", "Output level per channel") };
+            meter = new LevelMeter(ctx.State.Channels) { tooltip = Loc.T("チャンネルごとの出力レベル", "Output level per channel") };
             Add(meter);
             midiChip = new MenuChip(ShowMidiMenu, Loc.T("MIDI 入力デバイス", "MIDI input device"));
             midiChip.AddToClassList("cd-midichip");

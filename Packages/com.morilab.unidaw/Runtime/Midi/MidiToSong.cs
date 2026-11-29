@@ -29,12 +29,12 @@ namespace UniDAW.Midi
     public sealed class MidiImportReport
     {
         public int sourceNotes;
-        public int[] placedNotes = new int[Song.ChannelCount];
+        public int[] placedNotes = new int[Song.BaseChannels];
         public int droppedNotes;
         public int patterns;
         public int orderLength;
         public VoiceAssignMode usedMode;
-        public string[] channelSources = new string[Song.ChannelCount];
+        public string[] channelSources = new string[Song.BaseChannels];
 
         public override string ToString() =>
             $"mode={usedMode} source={sourceNotes} placed=[{string.Join(",", placedNotes)}] dropped={droppedNotes} " +
@@ -90,7 +90,7 @@ namespace UniDAW.Midi
             var melodic = data.notes.Where(n => n.channel != 9).ToList();
             var drums = data.notes.Where(n => n.channel == 9).ToList();
 
-            var lanes = new List<RowNote>[Song.ChannelCount];
+            var lanes = new List<RowNote>[Song.BaseChannels];
             for (int i = 0; i < lanes.Length; i++) lanes[i] = new List<RowNote>();
             bool[] pickLowest = { false, false, true, false };
 
@@ -181,12 +181,12 @@ namespace UniDAW.Midi
             }
             int rpp = Math.Max(1, Math.Min(Pattern.MaxRows, opt.rowsPerPattern));
             int patternCount = (totalRows + rpp - 1) / rpp;
-            var flat = new Cell[Song.ChannelCount, patternCount * rpp];
-            for (int c = 0; c < Song.ChannelCount; c++)
+            var flat = new Cell[Song.BaseChannels, patternCount * rpp];
+            for (int c = 0; c < Song.BaseChannels; c++)
                 for (int r = 0; r < patternCount * rpp; r++)
                     flat[c, r] = Cell.Blank;
 
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < Song.BaseChannels; c++)
             {
                 var byRow = new List<RowNote>();
                 foreach (var g in lanes[c].GroupBy(n => n.row).OrderBy(g => g.Key))
@@ -221,7 +221,7 @@ namespace UniDAW.Midi
             for (int p = 0; p < patternCount; p++)
             {
                 var pat = new Pattern(rpp, p.ToString("X2"));
-                for (int c = 0; c < Song.ChannelCount; c++)
+                for (int c = 0; c < Song.BaseChannels; c++)
                     for (int r = 0; r < rpp; r++)
                         pat.tracks[c].cells[r] = flat[c, p * rpp + r];
 

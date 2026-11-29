@@ -23,8 +23,8 @@ namespace UniDAW.Composer
         sealed class MiniNotes
         {
             public int hash;
-            public List<MelodyModel.Note>[] notes = new List<MelodyModel.Note>[Song.ChannelCount];
-            public int[] lo = new int[Song.ChannelCount], hi = new int[Song.ChannelCount];
+            public List<MelodyModel.Note>[] notes = new List<MelodyModel.Note>[Song.MaxChannels];
+            public int[] lo = new int[Song.MaxChannels], hi = new int[Song.MaxChannels];
         }
 
         readonly ComposerContext ctx;
@@ -213,7 +213,7 @@ namespace UniDAW.Composer
             if (notesCache.TryGetValue(index, out var m) && m.hash == hash) return false;
             if (m == null) notesCache[index] = m = new MiniNotes();
             m.hash = hash;
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < ctx.State.Channels; c++)
             {
                 var notes = m.notes[c] = MelodyModel.Extract(p, c);
                 int lo = int.MaxValue, hi = int.MinValue;
@@ -300,18 +300,18 @@ namespace UniDAW.Composer
             if (!notesCache.TryGetValue(patternIndex, out var m)) return;
             var p = builtSong?.GetPattern(patternIndex);
             var rect = v.contentRect;
-            float top = 14f, h = rect.height - top - 2f, laneH = h / Song.ChannelCount;
+            float top = 14f, h = rect.height - top - 2f, laneH = h / ctx.State.Channels;
             if (p == null || laneH <= 1f || p.length <= 0) return;
             float sx = rect.width / p.length;
             var pt = mgc.painter2D;
             pt.lineWidth = 1f;
-            for (int c = 1; c < Song.ChannelCount; c++)
+            for (int c = 1; c < ctx.State.Channels; c++)
                 pt.Line(new Vector2(0, top + c * laneH), new Vector2(rect.width, top + c * laneH), LaneLine);
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < ctx.State.Channels; c++)
             {
                 var notes = m.notes[c];
                 if (notes == null || notes.Count == 0) continue;
-                bool noise = Song.Kinds[c] == ChannelKind.Noise;
+                bool noise = ctx.State.Kind(c) == ChannelKind.Noise;
                 float span = Mathf.Max(1, m.hi[c] - m.lo[c]);
                 float laneTop = top + c * laneH + 1f, usable = Mathf.Max(0f, laneH - 3f);
                 float th = Mathf.Clamp(laneH * 0.15f, 1f, 3f);

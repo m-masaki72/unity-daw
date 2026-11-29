@@ -23,7 +23,7 @@ namespace UniDAW
 
         static void Put(Pattern p, int ch, int row, string note, int inst = -1, int vol = -1, string fx1 = null, string fx2 = null, int prob = 100)
         {
-            if (!NoteText.TryParse(note, Song.Kinds[ch], out int n)) throw new ArgumentException("note: " + note);
+            if (!NoteText.TryParse(note, Song.BaseKind(ch), out int n)) throw new ArgumentException("note: " + note);
             var c = Cell.Blank;
             c.note = n;
             c.instrument = inst;

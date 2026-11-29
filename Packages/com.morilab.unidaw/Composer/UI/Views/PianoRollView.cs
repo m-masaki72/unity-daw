@@ -13,7 +13,7 @@ namespace UniDAW.Composer
     public partial class PianoRollView : VisualElement, IPatternView, ITooltipSource
     {
         public const float CellW = 18f, RowH = 12f;
-        const int DefaultLo = 36, DefaultHi = 84, NoiseHi = 15;
+        const int DefaultLo = 36, DefaultHi = 84;
         /// <summary>ノート右端のこの幅（px）を掴むと長さ変更。</summary>
         const float EdgeGrab = 5f;
         static readonly string[] ToolNames = { "Select", "Draw", "Erase" };
@@ -21,9 +21,16 @@ namespace UniDAW.Composer
         enum Drag { None, Move, Resize, Marquee, Erase }
 
         readonly ComposerContext ctx;
-        readonly IconButton[] chButtons = new IconButton[Song.ChannelCount];
-        static readonly Glyph[] ChGlyphs = { Glyph.PulseWave, Glyph.PulseWave, Glyph.TriangleWave, Glyph.NoiseWave };
-        static readonly string[] ChCaptions = { "PULSE 1", "PULSE 2", "TRIANGLE", "NOISE" };
+        readonly IconButton[] chButtons;
+        public static Glyph GlyphFor(ChannelKind k) => k switch
+        {
+            ChannelKind.Triangle => Glyph.TriangleWave,
+            ChannelKind.Noise => Glyph.NoiseWave,
+            ChannelKind.Saw => Glyph.SawWave,
+            ChannelKind.Wave => Glyph.TableWave,
+            ChannelKind.Dpcm => Glyph.SampleWave,
+            _ => Glyph.PulseWave,
+        };
         readonly SegmentedControl toolSeg;
         readonly Label info;
         readonly VisualElement keys;
@@ -35,7 +42,7 @@ namespace UniDAW.Composer
         int rulerPointer = -1;
         readonly CellLaneView lane;
         int lo = DefaultLo, hi = DefaultHi;
-        (int lo, int hi, bool noise) keysBuilt = (-1, -1, false);
+        (int lo, int hi, bool noise, string labels) keysBuilt = (-1, -1, false, null);
 
         // ---- ドラッグ中の状態
         Drag drag;
@@ -59,6 +66,7 @@ namespace UniDAW.Composer
         public PianoRollView(ComposerContext context)
         {
             ctx = context;
+            chButtons = new IconButton[ctx.State.Channels];
             style.flexGrow = 1;
 
             // チャンネルとツールはエディタ見出しに並べる（HeaderTools）
@@ -66,11 +74,11 @@ namespace UniDAW.Composer
             HeaderTools.AddToClassList("cd-roll-headtools");
             var chGroup = new VisualElement();
             chGroup.AddToClassList("cd-roll-chs");
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < chButtons.Length; c++)
             {
                 int ch = c;
-                var b = new IconButton(ChGlyphs[c], ChCaptions[c], () => { ctx.Session.SetCursor(ctx.State.cursorRow, ch, 0); ctx.FocusMain(); },
-                    Loc.T($"{Song.ChannelNames[c]} を編集する", $"Edit {Song.ChannelNames[c]}"));
+                var b = new IconButton(GlyphFor(ctx.State.Kind(c)), ctx.State.ChannelName(c).ToUpperInvariant(), () => { ctx.Session.SetCursor(ctx.State.cursorRow, ch, 0); ctx.FocusMain(); },
+                    Loc.T($"{ctx.State.ChannelName(c)} を編集する", $"Edit {ctx.State.ChannelName(c)}"));
                 b.AddToClassList("cd-roll-ch");
                 b.AddToClassList("ch" + c);
                 chButtons[c] = b;
@@ -148,7 +156,17 @@ namespace UniDAW.Composer
             return e;
         }
 
-        bool IsNoise => Song.Kinds[ctx.State.cursorCh] == ChannelKind.Noise;
+        bool IsNoise => !ctx.State.Kind(ctx.State.cursorCh).IsPitched();
+        bool IsDpcm => ctx.State.Kind(ctx.State.cursorCh) == ChannelKind.Dpcm;
+
+        /// <summary>鍵盤の文字：ノイズは 16 進のピッチ、DPCM はサンプル名。</summary>
+        string KeyLabel(int n)
+        {
+            if (!IsNoise) return NoteText.Format(n, ChannelKind.Pulse);
+            if (!IsDpcm) return n.ToString("X");
+            var name = ctx.State.song?.GetSample(n)?.name;
+            return name == null ? $"S{n:X2}" : name.Length > 6 ? name.Substring(0, 6) : name;
+        }
 
         public string TooltipAt(VisualElement picked, Vector2 worldPos)
         {

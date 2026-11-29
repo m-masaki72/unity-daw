@@ -26,7 +26,7 @@ namespace UniDAW.Composer
             noteField = new TextField("Note") { isDelayed = true, tooltip = Loc.T("C-4 / C#5 / === (オフ) / --- (空)。ノイズは 0-#〜F-#", "C-4 / C#5 / === (off) / --- (empty). Noise is 0-# to F-#") };
             noteField.RegisterValueChangedCallback(e =>
             {
-                if (NoteText.TryParse(e.newValue, Song.Kinds[ctx.State.cursorCh], out int n)) s.ModifyCell("Edit Note", (ref Cell c) => c.note = n);
+                if (NoteText.TryParse(e.newValue, ctx.State.Kind(ctx.State.cursorCh), out int n)) s.ModifyCell("Edit Note", (ref Cell c) => c.note = n);
                 else Refresh();
             });
             Add(noteField);
@@ -89,8 +89,8 @@ namespace UniDAW.Composer
             if (p == null) return;
             int ch = st.cursorCh;
             var c = st.CursorCell;
-            title.text = $"Cell  {Song.ChannelNames[ch]}  Row {st.cursorRow:X2}";
-            noteField.SyncValue(NoteText.Format(c.note, Song.Kinds[ch]));
+            title.text = $"Cell  {ctx.State.ChannelName(ch)}  Row {st.cursorRow:X2}";
+            noteField.SyncValue(NoteText.Format(c.note, ctx.State.Kind(ch)));
             instField.SetValueWithoutNotify(c.instrument);
             volField.SetValueWithoutNotify(c.volume);
             fx1Field.SyncValue(FxText.Format(c.fx1));

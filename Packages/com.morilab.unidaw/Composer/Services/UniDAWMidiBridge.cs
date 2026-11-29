@@ -24,11 +24,12 @@ namespace UniDAW.Composer
         public static volatile int[] Instruments = DefaultInstruments();
         /// <summary>MIDI 入力を受け取るセッション（記録するのはこのセッションだけ）。</summary>
         public static volatile object Owner;
-        public static int[] DefaultInstruments() => new[] { Song.InstLead, Song.InstSoft, Song.InstBass, Song.InstSnare };
+        public static int[] DefaultInstruments() { var a = new int[Song.MaxChannels]; a[1] = Song.InstSoft; a[2] = Song.InstBass; a[3] = Song.InstSnare; for (int i = 0; i < a.Length; i++) if (i == 0 || i >= Song.BaseChannels) a[i] = Song.InstLead; return a; }
         public static readonly ConcurrentQueue<LiveNote> Pending = new ConcurrentQueue<LiveNote>();
-        static readonly int[] lastRaw = { -1, -1, -1, -1 };
+        static readonly int[] lastRaw = NewFilled(Song.MaxChannels);
         /// <summary>押されている生ノート番号ごとの発音チャンネル（押下中にチャンネルを移っても正しく離すため）。</summary>
         static readonly int[] heldChannel = NewHeld();
+        static int[] NewFilled(int n) { var a = new int[n]; for (int i = 0; i < n; i++) a[i] = -1; return a; }
         static int[] NewHeld() { var a = new int[128]; for (int i = 0; i < a.Length; i++) a[i] = -1; return a; }
 
         static UniDAWMidiBridge() => MidiInput.Received += OnMidi;
@@ -44,7 +45,7 @@ namespace UniDAW.Composer
             int ch = drum ? 3 : TargetChannel;
             int raw = m.data1 & 127;
             if (m.IsNoteOff && !drum && heldChannel[raw] >= 0) ch = heldChannel[raw];
-            if (ch < 0 || ch >= Song.ChannelCount) return;
+            if (ch < 0 || ch >= Song.MaxChannels) return;
             int note = m.data1;
             int inst = Instruments[ch];
             if (ch == 3)

@@ -25,7 +25,7 @@ namespace UniDAW.Composer
         /// <summary>試聴するチャンネル。<paramref name="instIndex"/> が曲の楽器番号なら使用箇所を優先する（プリセットは -1）。</summary>
         public static int Channel(Song song, int instIndex, Instrument inst, int cursorCh, string category = null)
         {
-            int n = Song.Kinds.Length;
+            int n = song?.Channels ?? Song.BaseChannels;
             if (song != null && instIndex >= 0)
             {
                 var uses = new int[n];
@@ -47,9 +47,9 @@ namespace UniDAW.Composer
                 if (best >= 0) return best;
             }
             var kind = Guess(inst, category);
-            if (Song.Kinds[cursorCh] == kind) return cursorCh;
+            if ((song?.Kind(cursorCh) ?? Song.BaseKind(cursorCh)) == kind) return cursorCh;
             for (int ch = 0; ch < n; ch++)
-                if (Song.Kinds[ch] == kind) return ch;
+                if ((song?.Kind(ch) ?? Song.BaseKind(ch)) == kind) return ch;
             return cursorCh;
         }
     }

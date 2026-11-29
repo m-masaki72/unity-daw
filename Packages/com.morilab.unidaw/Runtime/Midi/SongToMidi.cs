@@ -28,11 +28,11 @@ namespace UniDAW.Midi
             int ticksPerRow = division / rpb;
 
             var tracks = new List<SmfWriter.TrackData>();
-            var open = new MidiNote?[Song.ChannelCount];
-            var lastInst = new int[Song.ChannelCount];
-            for (int c = 0; c < Song.ChannelCount; c++)
+            var open = new MidiNote?[song.Channels];
+            var lastInst = new int[song.Channels];
+            for (int c = 0; c < song.Channels; c++)
             {
-                tracks.Add(new SmfWriter.TrackData { name = Song.ChannelNames[c] });
+                tracks.Add(new SmfWriter.TrackData { name = song.ChannelName(c) });
                 lastInst[c] = -1;
             }
 
@@ -45,7 +45,7 @@ namespace UniDAW.Midi
                 int transpose = song.TransposeAtOrder(oi);
                 for (int row = 0; row < p.length; row++, tick += ticksPerRow)
                 {
-                    for (int c = 0; c < Song.ChannelCount; c++)
+                    for (int c = 0; c < song.Channels; c++)
                     {
                         var cell = p.tracks[c].cells[p.CellIndex(c, row)];
                         if (cell.instrument >= 0) lastInst[c] = cell.instrument;
@@ -55,12 +55,12 @@ namespace UniDAW.Midi
                         long at = tick + (long)ticksPerRow * delay / speed;
                         Close(tracks[c], ref open[c], at);
                         if (cell.IsOff) continue;
-                        bool noise = Song.Kinds[c] == ChannelKind.Noise;
+                        bool noise = !song.IsPitched(c);
                         int vol = cell.volume >= 0 ? cell.volume : 15;
                         open[c] = new MidiNote
                         {
-                            channel = noise ? 9 : c,
-                            note = noise ? NoiseToGm(cell.note, lastInst[c]) : Song.TransposeNote(c, cell.note, transpose),
+                            channel = noise ? 9 : c < 9 ? c : Math.Min(15, c + 1),
+                            note = noise ? NoiseToGm(cell.note, lastInst[c]) : song.TransposeNote(c, cell.note, transpose),
                             velocity = Math.Max(1, Math.Min(127, (int)Math.Round(vol / 15.0 * 127))),
                             startTick = at,
                         };
@@ -72,7 +72,7 @@ namespace UniDAW.Midi
                     }
                 }
             }
-            for (int c = 0; c < Song.ChannelCount; c++) Close(tracks[c], ref open[c], tick);
+            for (int c = 0; c < song.Channels; c++) Close(tracks[c], ref open[c], tick);
             return SmfWriter.Write(tracks, song.bpm, division);
         }
 

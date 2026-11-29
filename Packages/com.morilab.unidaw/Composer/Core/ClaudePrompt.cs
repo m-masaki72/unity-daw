@@ -37,6 +37,8 @@ namespace UniDAW.Composer
             return set;
         }
         /// <summary>チャンネルごとの役割（Assist の表示用）。</summary>
+        /// <summary>チャンネルのパート名（拡張チャンネルはメロディ扱い）。</summary>
+        public static string PartName(int ch) => ch >= 0 && ch < PartNames.Length ? PartNames[ch] : PartNames[0];
         public static string[] PartNames => Loc.English ? PartNamesEn : PartNamesJa;
         static readonly string[] PartNamesJa = { "メロディ", "ハーモニー", "ベース", "ドラム" };
         static readonly string[] PartNamesEn = { "Melody", "Harmony", "Bass", "Drums" };
@@ -175,7 +177,7 @@ namespace UniDAW.Composer
                 if (Tasks[k].target == target && (Tasks[k].channel < 0 || Tasks[k].channel == cursorCh)) return TaskNames[k];
             if (target == AiTarget.Melody || target == AiTarget.MelodyAndChords)
             {
-                string ch = cursorCh >= 0 && cursorCh < Song.ChannelCount ? ChannelNames[cursorCh] : "";
+                string ch = cursorCh >= 0 && cursorCh < ChannelNames.Length ? ChannelNames[cursorCh] : "";
                 string part = TargetLabel(target, cursorCh);
                 return Loc.T($"{part}を書く（{ch}）", $"Write {part.ToLowerInvariant()} ({ch})");
             }
@@ -283,12 +285,12 @@ namespace UniDAW.Composer
         }
 
         internal static string Part(Song song, Pattern p, int ch) =>
-            Song.Kinds[ch] == ChannelKind.Noise ? DrumHits(song, p, ch) : Notes(MelodyModel.Extract(p, ch), false);
+            !song.IsPitched(ch) ? DrumHits(song, p, ch) : Notes(MelodyModel.Extract(p, ch), false);
 
         /// <summary>チャンネルの役割に応じた書き方の注文。</summary>
-        static string RoleHint(int ch)
+        static string RoleHint(Song song, int ch)
         {
-            switch (Song.Kinds[ch])
+            switch (song.Kind(ch))
             {
                 case ChannelKind.Noise:
                     return "This is the drum part. For each hit, pitch is a General MIDI drum key: 36 kick, 38 snare, 42 closed hi-hat, " +
@@ -354,9 +356,9 @@ namespace UniDAW.Composer
             sb.AppendLine($"Chords (symbol @start row): {Chords(p, key)}");
             sb.AppendLine();
             sb.AppendLine("## Current pattern (notes as start+length name(MIDI); drums as hit rows)");
-            for (int ch = 0; ch < Song.ChannelCount; ch++)
+            for (int ch = 0; ch < song.Channels; ch++)
             {
-                sb.AppendLine($"ch{ch} {Song.ChannelNames[ch]}: {Part(song, p, ch)}");
+                sb.AppendLine($"ch{ch} {song.ChannelName(ch)}: {Part(song, p, ch)}");
             }
 
             if (req.target != AiTarget.Chords && orderIndex > 0 && orderIndex - 1 < song.order.Count)
@@ -367,7 +369,7 @@ namespace UniDAW.Composer
                 {
                     sb.AppendLine();
                     sb.AppendLine($"## Previous pattern in the order (pattern {prev}, {pp.length} rows, chords: {Chords(pp, key)})");
-                    sb.AppendLine($"ch{req.channel} {Song.ChannelNames[req.channel]}: {Part(song, pp, req.channel)}");
+                    sb.AppendLine($"ch{req.channel} {song.ChannelName(req.channel)}: {Part(song, pp, req.channel)}");
                 }
             }
 
@@ -375,9 +377,9 @@ namespace UniDAW.Composer
             sb.AppendLine("## Task");
             if (req.target != AiTarget.Chords)
             {
-                sb.AppendLine($"Write notes for ch{req.channel} {Song.ChannelNames[req.channel]}, rows {req.from} to {req.to - 1} " +
+                sb.AppendLine($"Write notes for ch{req.channel} {song.ChannelName(req.channel)}, rows {req.from} to {req.to - 1} " +
                               $"(existing notes there will be replaced). Allowed pitch range: {req.minPitch}-{req.maxPitch}.");
-                sb.AppendLine(RoleHint(req.channel));
+                sb.AppendLine(RoleHint(song, req.channel));
             }
             if (req.target != AiTarget.Melody)
                 sb.AppendLine($"Write a chord progression for the whole pattern ({p.length} rows).");

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
-    public enum Glyph { Play, PlayFromStart, Stop, Record, Menu, ToStart, Loop, PulseWave, TriangleWave, NoiseWave }
+    public enum Glyph { Play, PlayFromStart, Stop, Record, Menu, ToStart, Loop, PulseWave, TriangleWave, NoiseWave, SawWave, TableWave, SampleWave }
 
     /// <summary>ベクター描画のアイコン＋小さな見出しのボタン。フォーカスを奪わない。</summary>
     public sealed class IconButton : VisualElement
@@ -100,6 +100,15 @@ namespace UniDAW.Composer
                     break;
                 case Glyph.NoiseWave:
                     Wave(p, w, h, 0f, 0.5f, 0.1f, 0.1f, 0.2f, 0.8f, 0.3f, 0.3f, 0.4f, 1f, 0.5f, 0f, 0.6f, 0.65f, 0.7f, 0.2f, 0.8f, 0.9f, 0.9f, 0.35f, 1f, 0.6f);
+                    break;
+                case Glyph.SawWave:
+                    Wave(p, w, h, 0f, 1f, 0.5f, 0f, 0.5f, 1f, 1f, 0f, 1f, 1f);
+                    break;
+                case Glyph.TableWave:
+                    Wave(p, w, h, 0f, 0.5f, 0.15f, 0.5f, 0.15f, 0.1f, 0.35f, 0.1f, 0.35f, 0.3f, 0.5f, 0.3f, 0.5f, 0.9f, 0.7f, 0.9f, 0.7f, 0.6f, 0.85f, 0.6f, 0.85f, 0.5f, 1f, 0.5f);
+                    break;
+                case Glyph.SampleWave:
+                    Wave(p, w, h, 0f, 0.5f, 0.1f, 0f, 0.2f, 1f, 0.3f, 0.15f, 0.4f, 0.85f, 0.5f, 0.3f, 0.6f, 0.7f, 0.7f, 0.4f, 0.8f, 0.6f, 1f, 0.5f);
                     break;
             }
         }

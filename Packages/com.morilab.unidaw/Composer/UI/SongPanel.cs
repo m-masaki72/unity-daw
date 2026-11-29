@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
@@ -10,7 +11,9 @@ namespace UniDAW.Composer
         readonly FloatField bpmField;
         readonly IntegerField rpbField, speedField;
         readonly MenuChip rootChip, modeChip;
-        readonly ToggleChip hardwareChip;
+        readonly ToggleChip hardwareChip, dpcmChip;
+        readonly VisualElement samplesBox;
+        string samplesBuilt;
 
         public SongPanel(ComposerContext ctx)
         {
@@ -46,6 +49,14 @@ namespace UniDAW.Composer
                 Loc.T("オン：音程を実機の周期レジスタ（11 ビット）に、音量を 4 ビットに丸め、実機の DAC の鳴り方にする。三角波は音量を持たず鳴るか無音か。実機と同じく、矩形波の約 12 kHz より上は鳴らず、低い音はレジスタの下限（矩形波 約 55 Hz・三角波 約 27 Hz）で頭打ち",
                     "On: round pitch to the real 11-bit period register and volume to 4 bits, and use the real DAC response. Triangle has no volume (on or off). As on the hardware, pulse above ~12 kHz is silent and low notes stop at the register limit (pulse ~55 Hz, triangle ~27 Hz)"));
             Add(hardwareChip);
+
+            dpcmChip = new ToggleChip("DPCM", s.SetDpcm,
+                Loc.T("オン：FC の DPCM（1 ビット差分のサンプル）チャンネルを足す。ノート番号 S00〜 がサンプルの番号。最初は内蔵のドラム 4 つが入る",
+                    "On: add the FC DPCM (1-bit delta sample) channel. Note numbers S00- pick the sample. Starts with 4 built-in drums"));
+            Add(dpcmChip);
+            samplesBox = new VisualElement();
+            samplesBox.AddToClassList("cd-samples");
+            Add(samplesBox);
         }
 
         public void Refresh()
@@ -59,6 +70,47 @@ namespace UniDAW.Composer
             rootChip.Text = key.IsChromatic ? "—" : Scale.RootNames[key.root];
             modeChip.Text = Scale.ModeNames[(int)key.mode];
             hardwareChip.Value = song.hardwareAccurate;
+            dpcmChip.Value = song.dpcm;
+            RefreshSamples(song);
         }
+
+        /// <summary>DPCM のサンプル一覧（中身が変わったときだけ作り直す）。</summary>
+        void RefreshSamples(Song song)
+        {
+            int dpcmCh = -1;
+            for (int c = 0; c < song.Channels; c++) if (song.Kind(c) == ChannelKind.Dpcm) dpcmCh = c;
+            string key = dpcmCh < 0 ? "" : string.Join("|", song.samples.Select(x => $"{x.name}/{x.rate}/{x.loop}/{x.data.Length}"));
+            if (key == samplesBuilt) return;
+            samplesBuilt = key;
+            samplesBox.Clear();
+            if (dpcmCh < 0) return;
+            var s = ctx.Session;
+            for (int i = 0; i < song.samples.Count; i++)
+            {
+                int idx = i;
+                var smp = song.samples[i];
+                var row = new VisualElement();
+                row.AddToClassList("cd-sample-row");
+                var num = new Label($"S{i:X2}") { tooltip = Loc.T("クリックで試聴", "Click to preview") };
+                num.AddToClassList("cd-sample-num");
+                num.AddManipulator(new Clickable(() => ctx.Transport.PreviewNote(dpcmCh, idx, -1, Math.Min(2.0, smp.Seconds + 0.05))));
+                row.Add(num);
+                var name = new TextField { isDelayed = true, value = smp.name, tooltip = Loc.T($"{smp.Seconds:0.00} 秒・{smp.data.Length} バイト", $"{smp.Seconds:0.00} s, {smp.data.Length} bytes") };
+                name.AddToClassList("cd-sample-name");
+                name.RegisterValueChangedCallback(e => s.RenameSample(idx, e.newValue));
+                row.Add(name);
+                var rate = new MenuChip(a => ctx.ShowChoiceMenu(a, RateNames, smp.rate, r => s.SetSampleRate(idx, r)),
+                    Loc.T("再生レート（高いほど速く・高く鳴る。15 = 33.1 kHz）", "Playback rate (higher plays faster and higher; 15 = 33.1 kHz)")) { Text = smp.rate.ToString() };
+                row.Add(rate);
+                row.Add(new ToggleChip("Loop", on => s.SetSampleLoop(idx, on), Loc.T("ノートオフまで繰り返す", "Repeat until note off")) { Value = smp.loop });
+                var del = new Button(() => s.RemoveSample(idx)) { text = "×", tooltip = Loc.T("このサンプルを消す（後ろの番号は 1 つ詰まる）", "Delete this sample (later numbers shift down)") };
+                row.Add(del);
+                samplesBox.Add(row);
+            }
+            samplesBox.Add(new Button(ctx.Files.ImportDpcmSample) { text = Loc.T("＋ WAV を読み込む", "+ Import WAV"), tooltip = Loc.T("WAV を DPCM に変換して足す（最長 4081 バイト）", "Convert a WAV to DPCM and add it (up to 4081 bytes)") });
+        }
+
+        static readonly string[] RateNames = Enumerable.Range(0, 16).Select(r => $"{r}  {Dpcm.RateHz(r) / 1000:0.0} kHz").ToArray();
+
     }
 }

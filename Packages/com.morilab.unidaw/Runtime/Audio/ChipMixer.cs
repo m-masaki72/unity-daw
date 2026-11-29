@@ -3,7 +3,7 @@ using System;
 namespace UniDAW
 {
     /// <summary>
-    /// 4 チャンネルのステレオミックス：曲のミキサー設定（音量・パン・ミュート・ソロ）と
+    /// チャンネルのステレオミックス：曲のミキサー設定（音量・パン・ミュート・ソロ）と
     /// エンジン側の上書き（ゲームからのミュート/ソロ）、DC ブロッカー、マスター音量、クリップ、レベル計測。
     /// パンは中央で左右とも 1 倍（バランス型）なので、モノラルに畳むと従来と同じ音量になる。
     /// ディレイ / リバーブへの送りはフェーダー・パン後。エフェクトは送りが初めて使われたときに用意する。
@@ -25,7 +25,14 @@ namespace UniDAW
         readonly float[] duck = new float[ChipEngine.Channels];
         readonly float[] samples = new float[ChipEngine.Channels];
         /// <summary>音声スレッドで new しないよう最初に作っておく。</summary>
-        readonly ChipEq[] eq = { new ChipEq(), new ChipEq(), new ChipEq(), new ChipEq() };
+        readonly ChipEq[] eq = NewEqs();
+
+        static ChipEq[] NewEqs()
+        {
+            var a = new ChipEq[ChipEngine.Channels];
+            for (int i = 0; i < a.Length; i++) a[i] = new ChipEq();
+            return a;
+        }
         readonly bool[] eqOn = new bool[ChipEngine.Channels];
         readonly ChannelMix[] mixRef = new ChannelMix[ChipEngine.Channels];
         /// <summary>エフェクト列（L / M / H / D）で上書きした値。NaN はミキサーの値。</summary>
@@ -123,7 +130,7 @@ namespace UniDAW
             {
                 var m = song?.Mix(c);
                 bool soloed = solo[c] || (m?.solo ?? false);
-                bool silent = mute[c] || (m?.mute ?? false) || (anySolo && !soloed);
+                bool silent = mute[c] || (m?.mute ?? false) || (anySolo && !soloed) || (song != null && c >= song.Channels);
                 float g = silent ? 0f : (m?.Gain ?? 1f);
                 if (c == 3) g *= NoiseGain;
                 float pan = m != null ? ChannelMix.ClampPan(m.pan) : 0f;

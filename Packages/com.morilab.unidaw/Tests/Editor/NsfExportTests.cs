@@ -35,6 +35,8 @@ namespace UniDAW.Tests
                 return 0;
             }
 
+            public byte Peek(int addr) => Read(addr);
+
             void Write(int addr, byte v)
             {
                 if (addr < 0x2000) ram[addr & 0x7FF] = v;
@@ -83,6 +85,35 @@ namespace UniDAW.Tests
         }
 
         static int U16(byte[] b, int at) => b[at] | (b[at + 1] << 8);
+
+        [Test]
+        public void Driver_TriggersDpcmSampleFromC000()
+        {
+            var s = Song.CreateDefault(16);
+            s.SetChips(ChipBase.Famicom, true, ChipExpansion.None, 4);
+            s.patterns[0].tracks[4].cells[0] = Cell.NoteCell(1, -1); // S01 = Snare
+            var nsf = NsfExport.Export(s, out var rep);
+            Assert.AreEqual(0, rep.skippedSamples);
+            Assert.AreEqual(1, nsf[0x74], "$C000 にサンプルのバンク");
+            var cpu = new Mini6502(nsf);
+            cpu.Call(U16(nsf, 0x0A));
+            for (int f = 0; f < 2; f++) cpu.Call(U16(nsf, 0x0C));
+            Assert.AreEqual(0x1F, cpu.Apu[0x4015], "DMC を鳴らしている");
+            Assert.AreEqual(15, cpu.Apu[0x4010] & 15, "レート");
+            var snare = s.samples[1].data;
+            Assert.AreEqual((snare.Length - 1) / 16, cpu.Apu[0x4013]);
+            int addr = 0xC000 + cpu.Apu[0x4012] * 64;
+            for (int i = 0; i < 16; i++) Assert.AreEqual(snare[i], cpu.Peek(addr + i), "サンプルの中身");
+        }
+
+        [Test]
+        public void Export_SkipsChannelsNotOnApu()
+        {
+            var s = Song.CreateDefault(16);
+            s.SetChips(ChipBase.Famicom, false, ChipExpansion.Vrc6, 4);
+            NsfExport.Export(s, out var rep);
+            Assert.AreEqual(3, rep.skippedChannels);
+        }
 
         [Test]
         public void Header_IsValid()

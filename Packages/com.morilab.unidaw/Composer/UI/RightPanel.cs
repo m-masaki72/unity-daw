@@ -65,7 +65,7 @@ namespace UniDAW.Composer
             int ch = st.cursorCh;
             var c = st.CursorCell;
             string inst = c.instrument >= 0 ? $"Inst {c.instrument:X2}" : "Inst --";
-            summary.text = $"{Song.ChannelNames[ch]}   Row {st.cursorRow:X2}   {NoteText.Format(c.note, Song.Kinds[ch])}   {inst}";
+            summary.text = $"{ctx.State.ChannelName(ch)}   Row {st.cursorRow:X2}   {NoteText.Format(c.note, ctx.State.Kind(ch))}   {inst}";
             if (tab == RightTab.Inspector)
             {
                 inspector.Refresh();

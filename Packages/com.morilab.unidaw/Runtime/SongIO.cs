@@ -34,10 +34,10 @@ namespace UniDAW
         public static string[] ExportStems(Song song, string dir, string baseName, int sampleRate = DefaultSampleRate)
         {
             Directory.CreateDirectory(dir);
-            var paths = new string[Song.ChannelCount];
-            for (int c = 0; c < Song.ChannelCount; c++)
+            var paths = new string[song.Channels];
+            for (int c = 0; c < song.Channels; c++)
             {
-                paths[c] = Path.Combine(dir, $"{baseName}_{c + 1}_{Song.ChannelNames[c]}.wav");
+                paths[c] = Path.Combine(dir, $"{baseName}_{c + 1}_{song.ChannelName(c)}.wav");
                 var tmp = paths[c] + ".tmp";
                 WavWriter.Write16(tmp, OfflineRenderer.RenderChannelStereo(song, sampleRate, c), 2, sampleRate);
                 AtomicFile.Commit(tmp, paths[c]);

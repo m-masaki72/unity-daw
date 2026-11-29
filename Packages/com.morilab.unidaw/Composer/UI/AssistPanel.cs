@@ -31,7 +31,7 @@ namespace UniDAW.Composer
         readonly VisualElement keyRow;
         readonly Button refineButton, draftNextButton;
         readonly ToggleChip draftAutoChip, draftFinishChip;
-        readonly ToggleChip[] lockChips = new ToggleChip[Song.ChannelCount];
+        readonly ToggleChip[] lockChips;
         readonly TextField lockBars;
         readonly VisualElement draftRow, critiqueBox, nextRow, candRow;
         readonly Label draftInfo, critiqueText;
@@ -42,6 +42,7 @@ namespace UniDAW.Composer
         public AssistPanel(ComposerContext ctx)
         {
             this.ctx = ctx;
+            lockChips = new ToggleChip[ctx.State.Channels];
             AddToClassList("cd-assist");
 
             // ---- Claude：① 何を頼む → ② どんな感じに → ③ 頼む → 結果、の順に上から並べる
@@ -150,7 +151,7 @@ namespace UniDAW.Composer
             for (int ch = 0; ch < lockChips.Length; ch++)
             {
                 int c = ch;
-                lockChips[ch] = new ToggleChip(Song.ChannelNames[ch], on => C.SetChannelLock(c, on), Loc.T($"ch{ch} {Song.ChannelNames[ch]} を Claude に書き換えさせない（下書きでも飛ばす）", $"Keep Claude from rewriting ch{ch} {Song.ChannelNames[ch]} (skipped in drafts too)"));
+                lockChips[ch] = new ToggleChip(ctx.State.ChannelName(ch), on => C.SetChannelLock(c, on), Loc.T($"ch{ch} {ctx.State.ChannelName(ch)} を Claude に書き換えさせない（下書きでも飛ばす）", $"Keep Claude from rewriting ch{ch} {ctx.State.ChannelName(ch)} (skipped in drafts too)"));
                 lockRow.Add(lockChips[ch]);
             }
             var barRow = Row(more);
@@ -241,7 +242,7 @@ namespace UniDAW.Composer
             var t = st.aiTarget;
             bool notes = ClaudePrompt.IsNoteTarget(t);
             bool selected = false;
-            string ch = st.cursorCh >= 0 && st.cursorCh < Song.ChannelCount ? Song.ChannelNames[st.cursorCh] : "";
+            string ch = st.cursorCh >= 0 && st.cursorCh < ctx.State.Channels ? ctx.State.ChannelName(st.cursorCh) : "";
             if (notes && st.CurrentPattern != null)
             {
                 C.NoteScope(out int from, out int to, out selected);

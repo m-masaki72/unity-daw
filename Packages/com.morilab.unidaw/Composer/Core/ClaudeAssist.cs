@@ -201,7 +201,7 @@ namespace UniDAW.Composer
         {
             if (target != AiTarget.Chords && IsChannelLocked(ch))
             {
-                SetStatus(Loc.T($"ch{ch} {Song.ChannelNames[ch]} は固定中ですわ。固定を外してから頼んでくださいまし", $"ch{ch} {Song.ChannelNames[ch]} is locked. Unlock it before asking"), true);
+                SetStatus(Loc.T($"ch{ch} {s.Song.ChannelName(ch)} は固定中ですわ。固定を外してから頼んでくださいまし", $"ch{ch} {s.Song.ChannelName(ch)} is locked. Unlock it before asking"), true);
                 return false;
             }
             if (target != AiTarget.Chords && to <= from)
@@ -210,9 +210,9 @@ namespace UniDAW.Composer
                 return false;
             }
 
-            var (min, max, _) = Song.Kinds[ch] == ChannelKind.Noise
+            var (min, max, _) = s.Song.Kind(ch) == ChannelKind.Noise
                 ? (ClaudePrompt.DrumMinKey, ClaudePrompt.DrumMaxKey, 0)
-                : AssistCommands.PitchRange(ch);
+                : AssistCommands.PitchRange(song.Kind(ch));
             var req = new ClaudePrompt.Request
             {
                 target = target, channel = ch, from = from, to = to, minPitch = min, maxPitch = max, text = text,
@@ -356,7 +356,7 @@ namespace UniDAW.Composer
                 int oi = song.order.IndexOf(n.pattern);
                 if (oi >= 0) State.orderIndex = oi;
             }
-            if (n.channel >= 0 && n.channel < Song.ChannelCount) State.cursorCh = n.channel;
+            if (n.channel >= 0 && n.channel < s.Song.Channels) State.cursorCh = n.channel;
             State.aiTarget = target.Value;
             State.aiPrompt = n.request ?? "";
             State.Clamp();
@@ -597,7 +597,7 @@ namespace UniDAW.Composer
         {
             var inst = i < 0
                 ? originalInstrument.Clone()
-                : ClaudeInstrument.Build(originalInstrument, candidates[i].instrument, Song.Kinds[lastReq.channel]);
+                : ClaudeInstrument.Build(originalInstrument, candidates[i].instrument, s.Song.Kind(lastReq.channel));
             s.ModifySong(i < 0 ? "AI Original" : "AI Instrument", song => song.instruments[lastInstrument] = inst);
             if (i < 0) SetStatus(Loc.T("依頼前の音色に戻しましたわ", "Restored the sound from before the request"), false);
             else ShowOption(i, $"#{lastInstrument} {inst.name}");
@@ -666,7 +666,7 @@ namespace UniDAW.Composer
                 int found = list.FindIndex(i => i != null && string.Equals(i.name, name, StringComparison.OrdinalIgnoreCase));
                 if (found >= 0) return found;
             }
-            return defaultIndex >= 0 && defaultIndex < list.Count ? defaultIndex : s.ChannelInstrument(Song.ChannelCount - 1);
+            return defaultIndex >= 0 && defaultIndex < list.Count ? defaultIndex : s.ChannelInstrument(s.Song.Channels - 1);
         }
 
         /// <summary>ノート・コードの候補を書き込み、書いた内容の説明を返す。</summary>
@@ -683,7 +683,7 @@ namespace UniDAW.Composer
             {
                 var notes = ClaudeReply.FitNotes(sg.notes, req.from, req.to, req.minPitch, req.maxPitch);
                 int inst = s.ChannelInstrument(req.channel);
-                var written = KeepLockedBars((Song.Kinds[req.channel] == ChannelKind.Noise
+                var written = KeepLockedBars((s.Song.Kind(req.channel) == ChannelKind.Noise
                     ? DrumNotes(notes, req.to)
                     : notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst)))).ToList(), req.from, req.to, out int kept);
                 roll.ReplaceRange("AI Suggest", req.from, req.to, written);

@@ -62,11 +62,11 @@ namespace UniDAW.Composer
             sb.AppendLine($"Tempo {song.bpm:0} BPM. Key: {(key.IsChromatic ? "not set" : key.ToString())}. {song.order.Count} sections in the order.");
             sb.AppendLine();
             sb.AppendLine("## Channels (content over the whole song; mixer)");
-            for (int ch = 0; ch < Song.ChannelCount; ch++)
+            for (int ch = 0; ch < song.Channels; ch++)
             {
                 var m = song.Mix(ch);
                 string lufs = report?.channelLufs != null && ch < report.channelLufs.Length ? $", loudness {Db(report.channelLufs[ch])} LUFS" : "";
-                sb.AppendLine($"{ch} {Song.ChannelNames[ch]}: {ClaudeMix.ChannelContent(song, ch)}; volumeDb {F(m.volumeDb)}, pan {F(m.pan)}{lufs}" +
+                sb.AppendLine($"{ch} {song.ChannelName(ch)}: {ClaudeMix.ChannelContent(song, ch)}; volumeDb {F(m.volumeDb)}, pan {F(m.pan)}{lufs}" +
                               (m.mute ? ", muted" : ""));
             }
             sb.AppendLine();

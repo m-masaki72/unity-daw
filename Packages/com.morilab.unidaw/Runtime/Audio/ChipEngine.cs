@@ -26,7 +26,7 @@ namespace UniDAW
     }
 
     /// <summary>
-    /// シーケンサー＋4ch チップ音源。UnityEngine API に依存しないので
+    /// シーケンサー＋チップ音源（曲の音源構成に応じて最大 <see cref="Channels"/> ch）。UnityEngine API に依存しないので
     /// オーディオスレッド・オフラインレンダリング・テストのどこからでも使える。
     /// メインスレッドからの操作はコマンドキュー経由（スレッドセーフ）。
     /// このクラスは行・tick の進行（シーケンサー）を受け持ち、発音は <see cref="ChipChannel"/>、
@@ -34,7 +34,7 @@ namespace UniDAW
     /// </summary>
     public sealed partial class ChipEngine
     {
-        public const int Channels = Song.ChannelCount;
+        public const int Channels = Song.MaxChannels;
         const int MaxQueuedNoteEvents = 512;
 
         /// <summary>行の 1 セルと、その適用に要る文脈（周回数・セル位置・移調）。Gxx ではそのまま保留する。</summary>
@@ -149,7 +149,7 @@ namespace UniDAW
             this.sampleRate = sampleRate > 0 ? sampleRate : 48000;
             mixer = new ChipMixer(this.sampleRate);
             click = new ClickVoice(this.sampleRate);
-            for (int c = 0; c < Channels; c++) channels[c] = new ChipChannel(Song.Kinds[c]);
+            for (int c = 0; c < Channels; c++) channels[c] = new ChipChannel(c == 2 ? ChannelKind.Triangle : c == 3 ? ChannelKind.Noise : ChannelKind.Pulse);
         }
 
         public double SampleRate => sampleRate;
@@ -285,7 +285,9 @@ namespace UniDAW
                         if (cmd.a >= 0 && cmd.a < Channels)
                         {
                             if (cmd.d >= 0 || cmd.d == PreviewSlot) channels[cmd.a].Instrument = cmd.d;
+                            if (song != null) channels[cmd.a].SetKind(song.Kind(cmd.a));
                             Trigger(cmd.a, cmd.b, cmd.c, true, -1);
+                            if (channels[cmd.a].Kind == ChannelKind.Dpcm) channels[cmd.a].StartSample(song?.GetSample(cmd.b));
                             UpdateChannel(cmd.a, song); // 即時に発音させてレイテンシを減らす
                         }
                         break;
@@ -555,6 +557,7 @@ namespace UniDAW
             if ((cell.HasNote || cell.IsOff) && !TriggerConditions.Passes(cell, rngSeed, c, rc.cycle, rc.idx, rc.pi)) return;
 
             var ch = channels[c];
+            ch.SetKind(s.Kind(c));
             if (cell.instrument >= 0) ch.Instrument = cell.instrument;
 
             if (cell.IsOff)
@@ -563,7 +566,7 @@ namespace UniDAW
             }
             else if (cell.HasNote)
             {
-                int note = Song.TransposeNote(c, cell.note, rc.transpose);
+                int note = s.TransposeNote(c, cell.note, rc.transpose);
                 // リリース中の音へのポルタメントは新規発音として扱う（減衰したまま無音にならないように）
                 if (cell.HasFx(FxType.Portamento) && ch.Sustaining)
                 {
@@ -573,6 +576,7 @@ namespace UniDAW
                 else
                 {
                     Trigger(c, note, cell.volume >= 0 ? cell.volume : 15, false, row);
+                    if (ch.Kind == ChannelKind.Dpcm) ch.StartSample(s.GetSample(note));
                 }
             }
             else if (cell.volume >= 0)
@@ -621,7 +625,8 @@ namespace UniDAW
         void UpdateChannel(int c, Song s)
         {
             var ch = channels[c];
-            ch.Update(InstrumentOf(s, ch.Instrument), playing ? tickInRow : -1, s != null && s.hardwareAccurate);
+            if (s != null) ch.SetKind(s.Kind(c));
+            ch.Update(InstrumentOf(s, ch.Instrument), playing ? tickInRow : -1, s != null && s.NesHardware);
         }
     }
 }

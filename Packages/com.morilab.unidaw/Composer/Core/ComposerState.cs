@@ -28,6 +28,11 @@ namespace UniDAW.Composer
         public const int MaxOctave = 8, MaxEditStep = 16;
 
         public Song song;
+        /// <summary>曲のチャンネル数（曲が無ければ本体の 4）。</summary>
+        public int Channels => song?.Channels ?? Song.BaseChannels;
+        public ChannelKind Kind(int ch) => song?.Kind(ch) ?? Song.BaseKind(ch);
+        public string ChannelName(int ch) => song?.ChannelName(ch) ?? $"Ch {ch + 1}";
+        public string[] ChannelNameList() => song?.ChannelNameList() ?? new string[0];
         public int patternIndex;
         public int orderIndex;
         public int cursorRow;
@@ -223,7 +228,7 @@ namespace UniDAW.Composer
             patternIndex = Mathf.Clamp(patternIndex, 0, song.patterns.Count - 1);
             cursorRow = Mathf.Clamp(cursorRow, 0, CurrentPattern.length - 1);
             startRow = Mathf.Clamp(startRow, 0, Pattern.MaxRows - 1);
-            cursorCh = Mathf.Clamp(cursorCh, 0, Song.ChannelCount - 1);
+            cursorCh = Mathf.Clamp(cursorCh, 0, Channels - 1);
             cursorCol = Mathf.Clamp(cursorCol, 0, TrackerColumns - 1);
             octave = Mathf.Clamp(octave, 0, MaxOctave);
             editStep = Mathf.Clamp(editStep, 0, MaxEditStep);

@@ -55,7 +55,7 @@ namespace UniDAW.Composer
             sb.AppendLine($"Tempo {song.bpm:0} BPM, {rpb} rows per beat, {speed} ticks per row: about {ticksPerSecond:0} ticks per second.");
             sb.AppendLine();
             sb.AppendLine("## Channel");
-            sb.AppendLine($"ch{ch} {Song.ChannelNames[ch]} ({Song.Kinds[ch]}): {ClaudeMix.ChannelContent(song, ch)}. Role: {ClaudePrompt.PartNames[ch]}.");
+            sb.AppendLine($"ch{ch} {song.ChannelName(ch)} ({song.Kind(ch)}): {ClaudeMix.ChannelContent(song, ch)}. Role: {ClaudePrompt.PartName(ch)}.");
             sb.AppendLine();
             sb.AppendLine("## Current instrument");
             sb.AppendLine(inst == null ? "(none)" : $"#{instrumentIndex} {inst.name}: {Describe(inst)}");
@@ -80,7 +80,7 @@ namespace UniDAW.Composer
         {
             var seq = Sequence.Parse(text ?? "");
             Instrument.MacroRange(kind, out int min, out int max);
-            if (kind == MacroKind.Duty && channel == ChannelKind.Noise) max = 1;
+            if (kind == MacroKind.Duty) max = channel == ChannelKind.Noise ? 1 : channel == ChannelKind.VrcPulse ? 7 : 3;
             var values = seq.values.Take(MaxMacroLength).Select(v => Math.Max(min, Math.Min(max, v))).ToArray();
             return new Sequence
             {

@@ -17,20 +17,23 @@ namespace UniDAW.Composer
         {
             public VisualElement root;
             public Label num;
-            public readonly Label[,] f = new Label[Song.ChannelCount, Cols + 1];
+            public readonly Label[,] f = new Label[Song.MaxChannels, Cols + 1];
         }
 
         readonly ComposerContext ctx;
         readonly ScrollView scroll;
         readonly List<RowUI> rows = new List<RowUI>();
-        readonly Button[] mute = new Button[Song.ChannelCount];
-        readonly Button[] solo = new Button[Song.ChannelCount];
+        readonly Button[] mute;
+        readonly Button[] solo;
         int lastPlayRow = -1;
         int lastCursorRow = -1;
 
         public TrackerView(ComposerContext context)
         {
             ctx = context;
+            // チャンネル数は作るときに決まる（構成を変えるとホストが画面ごと作り直す）
+            mute = new Button[ctx.State.Channels];
+            solo = new Button[mute.Length];
             AddToClassList("cd-tracker");
             style.flexGrow = 1;
 
@@ -41,13 +44,13 @@ namespace UniDAW.Composer
             rn.AddToClassList("cd-cell");
             rn.AddToClassList("cd-num");
             head.Add(rn);
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < mute.Length; c++)
             {
                 int ch = c;
                 var box = new VisualElement();
                 box.AddToClassList("cd-chhead-t");
                 box.AddToClassList("ch" + c);
-                var name = new Label(Song.ChannelNames[c]) { tooltip = Loc.T("列：ノート / 楽器 / 音量 / エフェクト 1 / エフェクト 2", "Columns: note / instrument / volume / effect 1 / effect 2") };
+                var name = new Label(ctx.State.ChannelName(c)) { tooltip = Loc.T("列：ノート / 楽器 / 音量 / エフェクト 1 / エフェクト 2", "Columns: note / instrument / volume / effect 1 / effect 2") };
                 name.AddToClassList("cd-chname");
                 box.Add(name);
                 mute[c] = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = Loc.T("ミュート", "Mute") };
@@ -86,7 +89,7 @@ namespace UniDAW.Composer
                     e.StopPropagation();
                 });
                 ui.root.Add(ui.num);
-                for (int c = 0; c < Song.ChannelCount; c++)
+                for (int c = 0; c < mute.Length; c++)
                 {
                     var group = new VisualElement();
                     group.AddToClassList("cd-tgroup");
@@ -129,12 +132,12 @@ namespace UniDAW.Composer
                 ui.root.EnableInClassList("bar", r % (rpb * 4) == 0);
                 ui.root.EnableInClassList("cursor-row", r == ctx.State.cursorRow);
                 ui.num.EnableInClassList("start", r == ctx.State.ShownStartRow);
-                for (int c = 0; c < Song.ChannelCount; c++)
+                for (int c = 0; c < mute.Length; c++)
                 {
                     int tl = p.TrackLength(c);
                     bool ghost = r >= tl;
                     var cell = p.tracks[c].cells[ghost ? r % tl : r];
-                    var kind = Song.Kinds[c];
+                    var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
                     Set(ui.f[c, 1], cell.instrument >= 0 ? cell.instrument.ToString("X2") : "..", cell.instrument < 0, ghost);
                     Set(ui.f[c, 2], cell.volume >= 0 ? cell.volume.ToString("X") : ".", cell.volume < 0, ghost);
@@ -148,7 +151,7 @@ namespace UniDAW.Composer
                         ui.f[c, k].EnableInClassList("cursor", r == ctx.State.cursorRow && c == ctx.State.cursorCh && k == ctx.State.cursorCol);
                 }
             }
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < mute.Length; c++)
             {
                 mute[c].EnableInClassList("on", ctx.Mixer.IsMuted(c));
                 solo[c].EnableInClassList("on", ctx.Mixer.IsSoloed(c));

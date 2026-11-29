@@ -54,11 +54,11 @@ namespace UniDAW.Composer
         static bool IsBlank(Pattern p) =>
             string.IsNullOrWhiteSpace(p.chords) && p.tracks.All(t => t.cells.All(c => !c.HasNote));
 
-        static string ChannelSummary(Pattern p, int ch)
+        static string ChannelSummary(Song song, Pattern p, int ch)
         {
             var notes = MelodyModel.Extract(p, ch).ToList();
             if (notes.Count == 0) return "-";
-            if (Song.Kinds[ch] == ChannelKind.Noise) return $"{notes.Count} hits";
+            if (!song.IsPitched(ch)) return $"{notes.Count} hits";
             return $"{notes.Count} notes {ClaudePrompt.NoteName(notes.Min(n => n.pitch))}-{ClaudePrompt.NoteName(notes.Max(n => n.pitch))}";
         }
 
@@ -82,7 +82,7 @@ namespace UniDAW.Composer
             {
                 var p = song.patterns[i];
                 if (p == null) continue;
-                var parts = Enumerable.Range(0, Song.ChannelCount).Select(ch => $"{Song.ChannelNames[ch]} {ChannelSummary(p, ch)}");
+                var parts = Enumerable.Range(0, song.Channels).Select(ch => $"{song.ChannelName(ch)} {ChannelSummary(song, p, ch)}");
                 string chords = string.IsNullOrWhiteSpace(p.chords) ? "(none)" : p.chords.Trim();
                 string blank = IsBlank(p) ? " (blank placeholder: not material; its name and length need not be kept)" : "";
                 sb.AppendLine($"{i}: {PatternName(song, i)}, {p.length} rows ({p.length / (double)(rpb * 4):0.#} bars), chords {chords}; {string.Join("; ", parts)}{blank}");
@@ -129,7 +129,7 @@ namespace UniDAW.Composer
                 {
                     var src = sec.source >= 0 && sec.source < sourceCount ? song.patterns[sec.source] : null;
                     int len = sec.bars > 0 ? Math.Min(Pattern.MaxRows, Math.Min(sec.bars, Pattern.MaxRows) * rowsPerBar) : src?.length ?? song.patterns[0].length;
-                    var p = src != null ? src.Clone() : new Pattern(len);
+                    var p = src != null ? src.Clone() : new Pattern(len, "", song.Channels);
                     if (p.length != len) p.Resize(len);
                     p.name = name;
                     if (!string.IsNullOrWhiteSpace(sec.chords)) p.chords = sec.chords.Trim();

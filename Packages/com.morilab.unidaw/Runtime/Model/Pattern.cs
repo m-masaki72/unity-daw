@@ -33,11 +33,11 @@ namespace UniDAW
 
         public Pattern() { }
 
-        public Pattern(int length, string name = "")
+        public Pattern(int length, string name = "", int channels = Song.BaseChannels)
         {
             this.name = name;
             this.length = Math.Max(1, Math.Min(MaxRows, length));
-            tracks = new Track[Song.ChannelCount];
+            tracks = new Track[Math.Max(1, channels)];
             for (int c = 0; c < tracks.Length; c++) tracks[c] = new Track(this.length);
         }
 
@@ -56,12 +56,12 @@ namespace UniDAW
             return (int)(abs % tl);
         }
 
-        public void EnsureShape()
+        public void EnsureShape(int channels)
         {
-            if (tracks == null || tracks.Length != Song.ChannelCount)
+            if (tracks == null || tracks.Length != channels)
             {
                 var old = tracks ?? Array.Empty<Track>();
-                tracks = new Track[Song.ChannelCount];
+                tracks = new Track[channels];
                 for (int c = 0; c < tracks.Length; c++)
                     tracks[c] = c < old.Length && old[c] != null ? old[c] : new Track(length);
             }

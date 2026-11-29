@@ -13,7 +13,7 @@ namespace UniDAW.Composer
 
         readonly ComposerState state;
         readonly IAudioHost host;
-        readonly double[] previewOff = new double[Song.ChannelCount];
+        readonly double[] previewOff = new double[Song.MaxChannels];
         int lastPlayRow = -2, lastPlayPattern = -2;
 
         /// <summary>表示を更新すべき変化（停止・サイクル切替など）。</summary>
@@ -212,7 +212,7 @@ namespace UniDAW.Composer
             host?.DispatchEvents();
 
             double now = Platform.Now;
-            for (int c = 0; c < Song.ChannelCount; c++)
+            for (int c = 0; c < Song.MaxChannels; c++)
             {
                 if (previewOff[c] > 0 && now >= previewOff[c])
                 {

@@ -10,7 +10,7 @@ namespace UniDAW
     public sealed partial class ChipEngine
     {
         /// <summary>同時に鳴らせる効果音の数（チャンネル数と同じ。重なるチャンネルは取り合う）。</summary>
-        public const int SfxSlots = Channels;
+        public const int SfxSlots = Song.BaseChannels;
 
         sealed class SfxSlot
         {

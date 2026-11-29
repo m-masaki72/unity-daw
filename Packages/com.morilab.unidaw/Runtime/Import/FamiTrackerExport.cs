@@ -83,9 +83,9 @@ namespace UniDAW
                 if (pi >= 0 && pi < song.patterns.Count) rows = Math.Max(rows, Math.Min(Pattern.MaxRows, song.patterns[pi].length));
 
             // フレームごとにチャンネルの列を作り、同じ中身は同じパターン番号にする
-            var channelPats = new List<string[]>[Song.ChannelCount + 1];
-            var known = new Dictionary<string, int>[Song.ChannelCount + 1];
-            for (int c = 0; c <= Song.ChannelCount; c++)
+            var channelPats = new List<string[]>[Song.BaseChannels + 1];
+            var known = new Dictionary<string, int>[Song.BaseChannels + 1];
+            for (int c = 0; c <= Song.BaseChannels; c++)
             {
                 channelPats[c] = new List<string[]>();
                 known[c] = new Dictionary<string, int>();
@@ -96,8 +96,8 @@ namespace UniDAW
                 int pi = song.order[o];
                 if (pi < 0 || pi >= song.patterns.Count) continue;
                 var cols = BuildFrame(song, song.patterns[pi], song.TransposeAtOrder(o), rows, rpb, head, ref report);
-                var frame = new int[Song.ChannelCount + 1];
-                for (int c = 0; c <= Song.ChannelCount; c++)
+                var frame = new int[Song.BaseChannels + 1];
+                for (int c = 0; c <= Song.BaseChannels; c++)
                 {
                     var key = string.Join("\n", cols[c]);
                     if (!known[c].TryGetValue(key, out int idx))
@@ -114,8 +114,8 @@ namespace UniDAW
             {
                 var empty = new string[rows];
                 for (int r = 0; r < rows; r++) empty[r] = EmptyColumn(FxColumns);
-                for (int c = 0; c <= Song.ChannelCount; c++) channelPats[c].Add(c < Song.ChannelCount ? empty : DpcmEmpty(rows));
-                frames.Add(new int[Song.ChannelCount + 1]);
+                for (int c = 0; c <= Song.BaseChannels; c++) channelPats[c].Add(c < Song.BaseChannels ? empty : DpcmEmpty(rows));
+                frames.Add(new int[Song.BaseChannels + 1]);
             }
             report.frames = frames.Count;
 
@@ -131,7 +131,7 @@ namespace UniDAW
             sb.Append('\n');
 
             int patCount = 0;
-            for (int c = 0; c <= Song.ChannelCount; c++) patCount = Math.Max(patCount, channelPats[c].Count);
+            for (int c = 0; c <= Song.BaseChannels; c++) patCount = Math.Max(patCount, channelPats[c].Count);
             report.patterns = patCount;
             for (int p = 0; p < patCount; p++)
             {
@@ -139,9 +139,9 @@ namespace UniDAW
                 for (int r = 0; r < rows; r++)
                 {
                     sb.Append(F("ROW {0:X2}", r));
-                    for (int c = 0; c <= Song.ChannelCount; c++)
+                    for (int c = 0; c <= Song.BaseChannels; c++)
                     {
-                        string text = p < channelPats[c].Count ? channelPats[c][p][r] : c < Song.ChannelCount ? EmptyColumn(FxColumns) : EmptyColumn(DpcmFxColumns);
+                        string text = p < channelPats[c].Count ? channelPats[c][p][r] : c < Song.BaseChannels ? EmptyColumn(FxColumns) : EmptyColumn(DpcmFxColumns);
                         sb.Append(" : ").Append(text);
                     }
                     sb.Append('\n');
@@ -155,20 +155,20 @@ namespace UniDAW
         /// <summary>1 フレーム分。[0..3] が 2A03 の各チャンネル、[4] が DPCM（テンポとフレーム終わり）。</summary>
         static string[][] BuildFrame(Song song, Pattern p, int transpose, int rows, int rpb, Playhead head, ref FamiTrackerExportReport report)
         {
-            var cols = new string[Song.ChannelCount + 1][];
-            for (int c = 0; c <= Song.ChannelCount; c++) cols[c] = new string[rows];
+            var cols = new string[Song.BaseChannels + 1][];
+            for (int c = 0; c <= Song.BaseChannels; c++) cols[c] = new string[rows];
             int length = Math.Min(rows, p.length);
             for (int r = 0; r < rows; r++)
             {
                 if (r >= length)
                 {
-                    for (int c = 0; c < Song.ChannelCount; c++) cols[c][r] = EmptyColumn(FxColumns);
-                    cols[Song.ChannelCount][r] = EmptyColumn(DpcmFxColumns);
+                    for (int c = 0; c < Song.BaseChannels; c++) cols[c][r] = EmptyColumn(FxColumns);
+                    cols[Song.BaseChannels][r] = EmptyColumn(DpcmFxColumns);
                     continue;
                 }
                 var dpcm = new List<string>();
                 int oldSpeed = head.ftSpeed, oldTempo = head.ftTempo;
-                for (int c = 0; c < Song.ChannelCount; c++)
+                for (int c = 0; c < Song.BaseChannels; c++)
                 {
                     var track = p.tracks[c];
                     var cell = track.cells.Length > 0 ? track.cells[p.CellIndex(c, r)] : Cell.Blank;
@@ -177,14 +177,14 @@ namespace UniDAW
                 if (head.ftSpeed != oldSpeed) dpcm.Add(F("F{0:X2}", head.ftSpeed));
                 if (head.ftTempo != oldTempo) dpcm.Add(F("F{0:X2}", head.ftTempo));
                 if (r == length - 1 && length < rows) dpcm.Add("D00");
-                cols[Song.ChannelCount][r] = Column("...", "..", ".", dpcm, DpcmFxColumns);
+                cols[Song.BaseChannels][r] = Column("...", "..", ".", dpcm, DpcmFxColumns);
             }
             return cols;
         }
 
         static string Column(Song song, int c, Cell cell, int transpose, int rpb, Playhead head, ref FamiTrackerExportReport report)
         {
-            var kind = Song.Kinds[c];
+            var kind = song.Kind(c);
             if ((cell.HasNote || cell.IsOff) && (cell.probability < 100 || cell.condB > 1)) report.ignoredTriggers++;
             if (cell.instrument >= MaxInstruments) cell.instrument = -1;
             if (cell.instrument >= 0) head.instrument[c] = cell.instrument;
@@ -192,7 +192,7 @@ namespace UniDAW
             string note = "...";
             if (cell.HasNote)
             {
-                int n = Song.TransposeNote(c, cell.note, transpose);
+                int n = song.TransposeNote(c, cell.note, transpose);
                 if (kind == ChannelKind.Noise) note = NoteText.Format(n, kind);
                 else
                 {

@@ -22,9 +22,10 @@ namespace UniDAW.Composer
 
         ComposerState State => s.State;
         public int Channel => State.cursorCh;
-        public bool IsNoise => Song.Kinds[Channel] == ChannelKind.Noise;
+        public bool IsNoise => s.Song != null && !s.Song.IsPitched(Channel);
+        bool IsDpcm => s.Song != null && s.Song.Kind(Channel) == ChannelKind.Dpcm;
         public int MinPitch => IsNoise ? 0 : NoteText.MinNote;
-        public int MaxPitch => IsNoise ? 15 : NoteText.MaxNote;
+        public int MaxPitch => IsDpcm ? Math.Max(3, s.Song.samples.Count - 1) : IsNoise ? 15 : NoteText.MaxNote;
         public int TrackLength => s.CurrentPattern?.TrackLength(Channel) ?? 0;
 
         /// <summary>今のノート一覧（開始行の昇順）。</summary>

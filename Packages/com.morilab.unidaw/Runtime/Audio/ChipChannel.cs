@@ -35,6 +35,30 @@ namespace UniDAW
 
         public ChipChannel(ChannelKind kind) => voice = ChipVoice.Create(kind);
 
+        public ChannelKind Kind => voice.kind;
+
+        /// <summary>曲の音源構成が変わったら種類を替える（鳴っている音は止める）。</summary>
+        public void SetKind(ChannelKind kind)
+        {
+            if (voice.kind == kind) return;
+            voice = ChipVoice.Create(kind);
+            Cut();
+        }
+
+        /// <summary>DPCM のサンプルを頭から鳴らす（<see cref="Trigger"/> の後に呼ぶ。null なら黙る）。</summary>
+        public void StartSample(DpcmSample s)
+        {
+            if (s == null || s.data.Length == 0) { Cut(); return; }
+            voice.StartSample(s.data, Dpcm.RateHz(s.rate), s.loop);
+            HwSample = s;
+            HwSampleStarts++;
+        }
+
+        /// <summary>鳴らしている DPCM サンプル（NSF 書き出し用）。</summary>
+        public DpcmSample HwSample { get; private set; }
+        /// <summary>DPCM を鳴らし始めた回数（NSF 書き出しで鳴らし直しを見分ける）。</summary>
+        public int HwSampleStarts { get; private set; }
+
         public bool Active => active;
         /// <summary>鳴っていてリリース前か（ポルタメントで音程だけ変えられる状態）。</summary>
         public bool Sustaining => active && !released;
@@ -88,6 +112,7 @@ namespace UniDAW
             dutyOverride = -1;
             cutTick = -1;
             voice.gate = true;
+            HwSample = null;
         }
 
         /// <summary>発音中の音を再トリガーせず、目標音程へポルタメントさせる。</summary>
@@ -222,12 +247,19 @@ namespace UniDAW
             float p = pitch + arpOff + seqArp + vib + pitchMacro;
             OutPitch = p;
 
-            int duty = dutyOverride >= 0 ? dutyOverride : (seqDuty >= 0 ? seqDuty : (voice.kind == ChannelKind.Noise ? 0 : 2));
+            int duty = dutyOverride >= 0 ? dutyOverride : (seqDuty >= 0 ? seqDuty : DefaultDuty);
             int hwVol = NesApu.Volume((int)volume, seqVol);
             voice.hardware = hardware;
             voice.volume = hardware ? HardwareLevel(hwVol) : volume / 15f * (Math.Max(0, Math.Min(15, seqVol)) / 15f);
             voice.gate = true;
 
+            if (voice.kind == ChannelKind.Dpcm)
+            {
+                // DPCM は音量を持たない（実機準拠なら全開、でなければ音量列で下げる）
+                voice.volume = hardware ? 1f : volume / 15f;
+                HwVolume = voice.SampleDone ? 0 : 15;
+                return;
+            }
             if (voice.kind == ChannelKind.Noise)
             {
                 voice.noiseRate = ChipVoice.NoiseRateForPitch((int)Math.Round(p));
@@ -239,20 +271,24 @@ namespace UniDAW
             else
             {
                 double hz = NoteText.MidiToHz(p);
+                bool nes = voice.kind == ChannelKind.Pulse || voice.kind == ChannelKind.Triangle;
                 bool tri = voice.kind == ChannelKind.Triangle;
                 int t = tri ? NesApu.TrianglePeriod(hz) : NesApu.PulsePeriod(hz);
                 bool audible = t >= (tri ? NesApu.TriangleMinPeriod : NesApu.PulseMinPeriod);
                 // 実機準拠なら周期レジスタに丸めた音程（実機で鳴らない短い周期は無音）
-                voice.freq = !hardware ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : NesApu.PulseHz(t);
-                voice.duty = duty & 3;
+                voice.freq = !hardware || !nes ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : NesApu.PulseHz(t);
+                voice.duty = voice.kind == ChannelKind.VrcPulse ? duty & 7 : duty & 3;
+                if (voice.kind == ChannelKind.Wave) voice.wave = (inst?.WaveOrDefault) ?? UniDAW.Instrument.DefaultWave;
                 HwPeriod = t;
                 HwDuty = voice.duty;
                 HwVolume = audible ? hwVol : 0;
             }
         }
 
+        int DefaultDuty => voice.kind == ChannelKind.Noise ? 0 : voice.kind == ChannelKind.VrcPulse ? 7 : 2;
+
         /// <summary>実機の 4 ビット音量 → 振幅（三角波は音量を持たないので 0 か全開）。</summary>
         float HardwareLevel(int v) => voice.kind == ChannelKind.Triangle ? (v > 0 ? 1f : 0f)
-            : voice.kind == ChannelKind.Pulse ? NesApu.PulseLevel(v) : NesApu.NoiseLevel(v);
+            : voice.kind == ChannelKind.Pulse ? NesApu.PulseLevel(v) : voice.kind == ChannelKind.Noise ? NesApu.NoiseLevel(v) : v / 15f;
     }
 }

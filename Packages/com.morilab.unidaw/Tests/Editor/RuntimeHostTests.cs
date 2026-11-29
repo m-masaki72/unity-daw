@@ -119,6 +119,43 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ComposerRoot_BuildsWithDpcmAndExpansionChannels()
+        {
+            var p = new RuntimeDawPlatform(null, folder);
+            var state = new ComposerState();
+            var root = new ComposerRoot(state, s => new RuntimeSongFiles(s, p, folder), p);
+            try
+            {
+                root.Files.NewSong();
+                root.Session.SetChips(ChipBase.Famicom, true, ChipExpansion.Vrc6, 4);
+                Assert.AreEqual(8, root.Session.Song.Channels);
+            }
+            finally
+            {
+                root.Dispose();
+            }
+            // ホストは並びが変わると画面を作り直す。作り直した画面で 8 チャンネルを扱える
+            root = new ComposerRoot(state, s => new RuntimeSongFiles(s, p, folder), p);
+            try
+            {
+                Assert.DoesNotThrow(root.RefreshAll);
+                root.Session.SetCursor(0, 4, 0);
+                Assert.IsTrue(root.HandleKey(KeyCode.Z, false, false));
+                Assert.AreEqual(0, root.State.CurrentPattern.tracks[4].cells[0].note, "DPCM はサンプル番号 S00");
+                root.Session.SetCursor(0, 7, 0);
+                Assert.IsTrue(root.HandleKey(KeyCode.Z, false, false));
+                Assert.IsTrue(root.State.CurrentPattern.tracks[7].cells[0].HasNote, "ノコギリ波にも置ける");
+                root.Session.RemoveSample(0);
+                Assert.AreEqual(3, root.Session.Song.samples.Count);
+                Assert.DoesNotThrow(root.RefreshAll);
+            }
+            finally
+            {
+                root.Dispose();
+            }
+        }
+
+        [Test]
         public void InGameComposer_BuildsIntoUIDocument_AndRestoresPlatform()
         {
             var go = new GameObject("UniDAW Composer Test");

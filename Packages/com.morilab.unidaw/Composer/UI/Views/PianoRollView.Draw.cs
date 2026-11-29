@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,7 +13,7 @@ namespace UniDAW.Composer
             var p = ctx.State.CurrentPattern;
             if (p == null) return;
             int ch = ctx.State.cursorCh;
-            for (int c = 0; c < Song.ChannelCount; c++) chButtons[c].Active = c == ch;
+            for (int c = 0; c < chButtons.Length; c++) chButtons[c].Active = c == ch;
             toolSeg.SetIndex((int)ctx.State.rollTool);
 
             // 表示する音域：ノイズは 0..15、それ以外は C2..C6 を基本に中身が収まるよう広げる
@@ -20,7 +21,7 @@ namespace UniDAW.Composer
             if (noise)
             {
                 lo = 0;
-                hi = NoiseHi;
+                hi = Roll.MaxPitch;
             }
             else
             {
@@ -41,7 +42,8 @@ namespace UniDAW.Composer
             info.text = (tl < p.length ? $"poly {tl}/{p.length}   " : "") + (sel > 0 ? Loc.T($"{sel} 選択   ", $"{sel} selected   ") : "") +
                         Loc.T("ダブルクリック: 作成/削除   ドラッグ: 移動 (Alt 複製)   右端: 長さ   右クリック: メニュー", "Double-click: add/delete   Drag: move (Alt copies)   Right edge: length   Right-click: menu");
 
-            if (keysBuilt != (lo, hi, noise)) RebuildKeys(noise);
+            string labels = IsDpcm ? string.Join("|", ctx.State.song.samples.Select(x => x?.name)) : null;
+            if (keysBuilt != (lo, hi, noise, labels)) RebuildKeys(noise, labels);
             canvas.style.width = p.length * CellW;
             canvas.style.height = (hi - lo + 1) * RowH;
             PlaceOverlay(cursorCol, ctx.State.cursorRow, p.length);
@@ -53,13 +55,13 @@ namespace UniDAW.Composer
             lane.Refresh();
         }
 
-        void RebuildKeys(bool noise)
+        void RebuildKeys(bool noise, string labels)
         {
-            keysBuilt = (lo, hi, noise);
+            keysBuilt = (lo, hi, noise, labels);
             keys.Clear();
             for (int n = hi; n >= lo; n--)
             {
-                var l = new Label(noise ? n.ToString("X") : NoteText.Format(n, ChannelKind.Pulse));
+                var l = new Label(KeyLabel(n));
                 l.style.height = RowH;
                 l.style.fontSize = 9;
                 l.style.paddingTop = l.style.paddingBottom = 0;

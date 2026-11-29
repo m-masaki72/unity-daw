@@ -107,9 +107,9 @@ namespace UniDAW
             for (int pi = 0; pi < song.patterns.Count; pi++)
             {
                 var p = song.patterns[pi];
-                for (int ch = 0; ch < Song.ChannelCount; ch++)
+                for (int ch = 0; ch < song.Channels; ch++)
                 {
-                    if (Song.Kinds[ch] == ChannelKind.Noise) continue;
+                    if (!song.IsPitched(ch)) continue;
                     var phrase = new List<Note>();
                     foreach (var n in Extract(p, ch))
                     {
