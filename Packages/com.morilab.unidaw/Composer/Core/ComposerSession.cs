@@ -107,6 +107,7 @@ namespace UniDAW.Composer
             if (Song == null) return;
             Song.Validate();
             State.Clamp();
+            State.ReanchorStart();
             // Undo で楽器が消えたら、チャンネルの選択楽器を範囲内に戻す
             for (int c = 0; c < Song.ChannelCount; c++)
                 channelInstrument[c] = Mathf.Clamp(channelInstrument[c], 0, Mathf.Max(0, Song.instruments.Count - 1));

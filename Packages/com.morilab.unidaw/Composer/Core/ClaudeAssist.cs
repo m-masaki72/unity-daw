@@ -725,6 +725,8 @@ namespace UniDAW.Composer
                 song.orderTranspose = new List<int>(originalTranspose);
                 if (i >= 0) order = ClaudeStructure.Build(song, candidates[i].sections, originalPatternCount);
             });
+            // 順序表が組み直されたので開始位置は曲の頭へ
+            if (s.Song != null) State.SetStart(0, s.Song.order[0], 0);
             if (i < 0) SetStatus(Loc.T("依頼前の構成に戻しましたわ", "Restored the structure from before the request"), false);
             else if (order == null) SetStatus(Loc.T($"案{i + 1}/{candidates.Count}: 構成が空でしたわ", $"Option {i + 1}/{candidates.Count}: the structure was empty"), true);
             else

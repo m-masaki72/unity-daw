@@ -210,6 +210,73 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void StartPosition_StaysOnItsEntry_WhenOrderIsEdited()
+        {
+            var song = MakeSong(32);
+            try
+            {
+                song.patterns.Add(new Pattern(16));
+                song.patterns.Add(new Pattern(32));
+                song.order.Clear();
+                song.orderTranspose.Clear();
+                song.order.AddRange(new[] { 0, 0, 1, 0 });
+                var host = new TestHost();
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, host), DawPlatform.Current);
+                session.SetSong(song);
+                var order = new OrderCommands(session);
+
+                session.SelectOrder(1);
+                session.SetStartRow(20);
+                Assert.AreEqual(1, state.startOrder);
+
+                order.InsertPattern(0, 2);
+                Assert.AreEqual(2, state.startOrder, "前に挿入されたら印も一緒にずれる");
+                Assert.AreEqual(20, state.startRow);
+                order.Duplicate(2);
+                Assert.AreEqual(2, state.startOrder, "後ろへの複製では動かない");
+                order.Remove(0);
+                Assert.AreEqual(1, state.startOrder, "前が外れたら詰める");
+                order.Move(1, 3);
+                Assert.AreEqual(3, state.startOrder, "移動したエントリに付いて行く");
+                Assert.True(state.StartInSong);
+                order.Move(0, 4);
+                Assert.AreEqual(2, state.startOrder, "ほかのエントリが後ろへ抜けたら詰める");
+
+                order.SetPattern(2, 1);
+                Assert.AreEqual(1, state.startPattern, "差し替えても印はそのエントリに残る");
+                Assert.AreEqual(0, state.startRow, "16 行のパターンには 20 行目が無いので頭へ");
+                state.startRow = 5;
+
+                int count = song.order.Count;
+                order.Remove(2);
+                Assert.AreEqual(count - 1, song.order.Count);
+                Assert.AreEqual(2, state.startOrder, "印のエントリが外れたら詰めて入ったエントリの頭へ");
+                Assert.AreEqual(song.order[2], state.startPattern);
+                Assert.AreEqual(0, state.startRow);
+
+                // 曲に並べていないパターンの印は、並べたらそのエントリに付く
+                Assert.False(song.order.Contains(2));
+                session.SelectPattern(2);
+                session.SetStartRow(3);
+                Assert.AreEqual(-1, state.startOrder);
+                order.InsertPattern(1, 2);
+                Assert.AreEqual(1, state.startOrder);
+                Assert.AreEqual(3, state.startRow);
+
+                // Undo などで番号がずれたら同じパターンの近いエントリへ
+                song.order.Insert(0, 0);
+                session.OnUndoRedo();
+                Assert.AreEqual(2, state.startOrder);
+                Assert.True(state.StartInSong);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void StartRow_PlaysFromLocator_InPatternAndSong()
         {
             var song = MakeSong(32);

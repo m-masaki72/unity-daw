@@ -47,6 +47,56 @@ namespace UniDAW.Composer
             startRow = Math.Max(0, row);
         }
 
+        // ---- 順序表の編集に開始位置を付いて行かせる（印は置いたエントリに貼り付く） ----
+
+        /// <summary>順序表の <paramref name="at"/> にエントリが入った後に呼ぶ。</summary>
+        public void OnOrderInserted(int at)
+        {
+            if (startOrder >= at) startOrder++;
+            // 曲に並べていないパターンの印は、そのパターンが並んだらそのエントリに付く
+            else if (startOrder < 0 && song != null && at < song.order.Count && song.order[at] == startPattern) startOrder = at;
+        }
+
+        /// <summary>順序表の <paramref name="at"/> のエントリが外れた後に呼ぶ。印のエントリなら詰めて入ったエントリ（最後なら一つ前）の頭へ。</summary>
+        public void OnOrderRemoved(int at)
+        {
+            if (startOrder < 0 || song == null || song.order.Count == 0) return;
+            if (startOrder > at) startOrder--;
+            else if (startOrder == at)
+            {
+                int o = Math.Min(at, song.order.Count - 1);
+                SetStart(o, song.order[o], 0);
+            }
+        }
+
+        /// <summary>エントリが <paramref name="from"/> から <paramref name="to"/>（取り除いた後の位置）へ移った後に呼ぶ。</summary>
+        public void OnOrderMoved(int from, int to)
+        {
+            if (startOrder < 0) return;
+            if (startOrder == from) { startOrder = to; return; }
+            if (startOrder > from) startOrder--;
+            if (startOrder >= to) startOrder++;
+        }
+
+        /// <summary>エントリ <paramref name="at"/> のパターンが差し替わった後に呼ぶ。印はそのエントリに残す（はみ出す行なら頭へ）。</summary>
+        public void OnOrderPatternChanged(int at)
+        {
+            if (song == null || startOrder != at || at >= song.order.Count) return;
+            startPattern = song.order[at];
+            var p = song.GetPattern(startPattern);
+            if (p == null || startRow >= p.length) startRow = 0;
+        }
+
+        /// <summary>Undo などで順序表が変わって印がずれたら、同じパターンのいちばん近いエントリへ付け直す。</summary>
+        public void ReanchorStart()
+        {
+            if (song == null || startOrder < 0 || StartInSong) return;
+            int best = -1;
+            for (int i = 0; i < song.order.Count; i++)
+                if (song.order[i] == startPattern && (best < 0 || Math.Abs(i - startOrder) < Math.Abs(best - startOrder))) best = i;
+            if (best >= 0) startOrder = best;
+        }
+
         /// <summary>開始位置が順序表の今のエントリを指しているか（曲の再生をそこから始められるか）。</summary>
         public bool StartInSong => song != null && startOrder >= 0 && startOrder < song.order.Count && song.order[startOrder] == startPattern;
 

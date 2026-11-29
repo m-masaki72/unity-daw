@@ -36,6 +36,7 @@ namespace UniDAW.Composer
             Edit("Add Order", s =>
             {
                 s.InsertOrder(Selected + 1, State.patternIndex, s.TransposeAtOrder(Selected));
+                State.OnOrderInserted(Selected + 1);
                 return Selected + 1;
             });
         }
@@ -48,6 +49,7 @@ namespace UniDAW.Composer
             {
                 int at = Mathf.Clamp(slot, 0, s.order.Count);
                 s.InsertOrder(at, pattern);
+                State.OnOrderInserted(at);
                 return at;
             });
         }
@@ -73,6 +75,7 @@ namespace UniDAW.Composer
                 int pat = s.order[from], tr = s.TransposeAtOrder(from);
                 s.RemoveOrder(from);
                 s.InsertOrder(to, pat, tr);
+                State.OnOrderMoved(from, to);
                 return to;
             });
         }
@@ -84,6 +87,7 @@ namespace UniDAW.Composer
             Edit("Duplicate Order", s =>
             {
                 s.InsertOrder(index + 1, s.order[index], s.TransposeAtOrder(index));
+                State.OnOrderInserted(index + 1);
                 return index + 1;
             });
         }
@@ -95,6 +99,7 @@ namespace UniDAW.Composer
             Edit("Remove Order", s =>
             {
                 s.RemoveOrder(index);
+                State.OnOrderRemoved(index);
                 return Math.Min(index, s.order.Count - 1);
             });
         }
@@ -109,6 +114,7 @@ namespace UniDAW.Composer
                 c.name += "'";
                 s.patterns.Add(c);
                 s.order[index] = s.patterns.Count - 1;
+                State.OnOrderPatternChanged(index);
                 return index;
             });
         }
@@ -119,6 +125,7 @@ namespace UniDAW.Composer
             Edit("Order Pattern", s =>
             {
                 s.order[index] = Mathf.Clamp(pattern, 0, s.patterns.Count - 1);
+                State.OnOrderPatternChanged(index);
                 return index;
             });
         }
