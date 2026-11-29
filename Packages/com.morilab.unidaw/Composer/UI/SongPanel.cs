@@ -10,10 +10,12 @@ namespace UniDAW.Composer
         readonly ComposerContext ctx;
         readonly FloatField bpmField;
         readonly IntegerField rpbField, speedField;
-        readonly MenuChip rootChip, modeChip;
+        readonly MenuChip rootChip, modeChip, chipChip;
         readonly ToggleChip hardwareChip, dpcmChip;
         readonly VisualElement samplesBox;
         string samplesBuilt;
+
+        static readonly string[] ChipNames = { "Famicom", "Game Boy" };
 
         public SongPanel(ComposerContext ctx)
         {
@@ -45,6 +47,17 @@ namespace UniDAW.Composer
             keyRow.Add(modeChip);
             Add(keyRow);
 
+            var chipRow = new VisualElement();
+            chipRow.style.flexDirection = FlexDirection.Row;
+            chipRow.style.alignItems = Align.Center;
+            var chipCap = new Label("Chip");
+            chipCap.AddToClassList("cd-songpanel-cap");
+            chipRow.Add(chipCap);
+            chipChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ChipNames, (int)(ctx.State.song?.chip ?? ChipBase.Famicom), i => s.SetChip((ChipBase)i)),
+                Loc.T("音源。Famicom = 矩形波 2・三角波・ノイズ、Game Boy = 矩形波 2・波形メモリ（Wave）・ノイズ。切り替えてもトラックはそのまま", "Sound chip. Famicom = 2 pulse, triangle, noise; Game Boy = 2 pulse, wave RAM, noise. Tracks are kept when switching"));
+            chipRow.Add(chipChip);
+            Add(chipRow);
+
             hardwareChip = new ToggleChip(Loc.T("FC 実機準拠", "FC hardware"), s.SetHardwareAccurate,
                 Loc.T("オン：音程を実機の周期レジスタ（11 ビット）に、音量を 4 ビットに丸め、実機の DAC の鳴り方にする。三角波は音量を持たず鳴るか無音か。実機と同じく、矩形波の約 12 kHz より上は鳴らず、低い音はレジスタの下限（矩形波 約 55 Hz・三角波 約 27 Hz）で頭打ち",
                     "On: round pitch to the real 11-bit period register and volume to 4 bits, and use the real DAC response. Triangle has no volume (on or off). As on the hardware, pulse above ~12 kHz is silent and low notes stop at the register limit (pulse ~55 Hz, triangle ~27 Hz)"));
@@ -69,6 +82,10 @@ namespace UniDAW.Composer
             var key = song.Key;
             rootChip.Text = key.IsChromatic ? "—" : Scale.RootNames[key.root];
             modeChip.Text = Scale.ModeNames[(int)key.mode];
+            chipChip.Text = ChipNames[(int)song.chip];
+            bool fc = song.chip == ChipBase.Famicom;
+            hardwareChip.style.display = fc ? DisplayStyle.Flex : DisplayStyle.None;
+            dpcmChip.style.display = fc ? DisplayStyle.Flex : DisplayStyle.None;
             hardwareChip.Value = song.hardwareAccurate;
             dpcmChip.Value = song.dpcm;
             RefreshSamples(song);

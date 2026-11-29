@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.60.0] - 2026-11-29
+
+### Added
+- GB モード：Song 欄の「Chip」で Famicom / Game Boy を選ぶ（Pulse1 / Pulse2 / Wave / Noise）。GB では「FC 実機準拠」「DPCM」を隠し、実機の警告も出さない
+- 楽器エディタの「Wave」欄：32 段 × 0〜15 の波形メモリを描く・ひな形（Sine / Triangle / Saw / Square / Pulse 25%）・16 進テキスト（`Instrument.WavePreset` / `WaveToText` / `TryParseWave`、`ComposerSession.SetWave`）
+
 ## [0.59.0] - 2026-11-29
 
 ### Added

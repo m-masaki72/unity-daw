@@ -52,6 +52,17 @@ namespace UniDAW
         /// <summary>FC 実機準拠の丸めを掛けるか（GB では掛けない）。</summary>
         public bool NesHardware => hardwareAccurate && chip == ChipBase.Famicom;
 
+        /// <summary>波形メモリのチャンネル（GB の Wave・N163）があるか。楽器エディタが波形の欄を出すのに使う。</summary>
+        public bool HasWaveChannel
+        {
+            get
+            {
+                for (int c = 0; c < Channels; c++)
+                    if (Kind(c) == ChannelKind.Wave) return true;
+                return false;
+            }
+        }
+
         /// <summary>チャンネルの音源内の位置（範囲外は -1）。</summary>
         int Slot(int ch)
         {

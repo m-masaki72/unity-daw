@@ -585,6 +585,10 @@
 .cd-insted-foot { flex-direction: row; align-items: flex-start; flex-shrink: 0; }
 .cd-insted-seq { flex-grow: 1; margin: 0 6px 0 0; }
 .cd-insted-info { width: 260px; flex-shrink: 0; white-space: normal; font-size: 10px; color: rgb(150, 150, 165); }
+.cd-insted-wave { flex-shrink: 0; margin-top: 4px; }
+.cd-insted-wavecap { width: 40px; -unity-font-style: bold; color: rgb(100, 230, 230); }
+.cd-insted-wave .cd-insted-seq { margin: 0 0 0 6px; }
+.cd-macro-graph.cd-insted-wavegraph { flex-grow: 0; height: 90px; min-height: 90px; }
 
 /* ---- 入力支援（下ゾーン） */
 .cd-assist { flex-direction: column; }

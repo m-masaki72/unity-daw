@@ -9,13 +9,13 @@ namespace UniDAW.Composer
         /// <summary>音程が実機の範囲外か（-1 低すぎる / 1 高すぎる / 0 問題なし）。実機準拠でなければいつも 0。</summary>
         public static int NoteRange(Song song, int ch, Cell cell)
         {
-            if (song == null || !song.hardwareAccurate || !cell.HasNote) return 0;
+            if (song == null || !song.NesHardware || !cell.HasNote) return 0;
             return NesApu.NoteRange(song.Kind(ch), cell.note);
         }
 
         /// <summary>三角波に途中の音量（1〜E）を書いたか。実機の三角波は鳴る / 止まるだけで、音量は効かない。</summary>
         public static bool IgnoredVolume(Song song, int ch, Cell cell) =>
-            song != null && song.hardwareAccurate && song.Kind(ch) == ChannelKind.Triangle && cell.volume > 0 && cell.volume < 15;
+            song != null && song.NesHardware && song.Kind(ch) == ChannelKind.Triangle && cell.volume > 0 && cell.volume < 15;
 
         public static bool Any(Song song, int ch, Cell cell) => NoteRange(song, ch, cell) != 0 || IgnoredVolume(song, ch, cell);
 

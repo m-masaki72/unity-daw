@@ -156,6 +156,39 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ComposerRoot_GameBoyWaveEditing()
+        {
+            var p = new RuntimeDawPlatform(null, folder);
+            var state = new ComposerState();
+            var root = new ComposerRoot(state, s => new RuntimeSongFiles(s, p, folder), p);
+            try
+            {
+                root.Files.NewSong();
+                root.Session.SetChip(ChipBase.GameBoy);
+                Assert.AreEqual(ChannelKind.Wave, root.Session.Song.Kind(2));
+            }
+            finally
+            {
+                root.Dispose();
+            }
+            root = new ComposerRoot(state, s => new RuntimeSongFiles(s, p, folder), p);
+            try
+            {
+                Assert.DoesNotThrow(root.RefreshAll);
+                root.Session.SetCursor(0, 2, 0);
+                Assert.IsTrue(root.HandleKey(KeyCode.Z, false, false));
+                Assert.IsTrue(root.State.CurrentPattern.tracks[2].cells[0].HasNote, "Wave にノートを置ける");
+                root.Session.SetWave(Instrument.WavePreset(2));
+                CollectionAssert.AreEqual(Instrument.WavePreset(2), root.Session.CursorInstrument.wave);
+                Assert.DoesNotThrow(root.RefreshAll);
+            }
+            finally
+            {
+                root.Dispose();
+            }
+        }
+
+        [Test]
         public void InGameComposer_BuildsIntoUIDocument_AndRestoresPlatform()
         {
             var go = new GameObject("UniDAW Composer Test");

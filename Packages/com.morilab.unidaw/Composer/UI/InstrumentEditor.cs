@@ -38,6 +38,10 @@ namespace UniDAW.Composer
         readonly SegmentedControl macroSeg;
         readonly MacroGraph graph;
         readonly Label info;
+        readonly VisualElement waveBox;
+        readonly MacroGraph waveGraph;
+        readonly TextField waveField;
+        static readonly Color WaveColor = new Color(0.4f, 0.9f, 0.9f);
         int listCount = -1;
 
         public InstrumentEditor(ComposerContext ctx)
@@ -100,6 +104,33 @@ namespace UniDAW.Composer
             info.AddToClassList("cd-insted-info");
             foot.Add(info);
             right.Add(foot);
+
+            // ---- 波形メモリ（GB の Wave・N163 があるときだけ）
+            waveBox = new VisualElement();
+            waveBox.AddToClassList("cd-insted-wave");
+            var waveHead = new VisualElement();
+            waveHead.AddToClassList("cd-insted-head");
+            var waveCap = new Label("Wave");
+            waveCap.AddToClassList("cd-insted-wavecap");
+            waveHead.Add(waveCap);
+            var presetChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Instrument.WavePresetNames, -1, i => s.SetWave(Instrument.WavePreset(i))),
+                Loc.T("ひな形の波形で置き換える", "Replace with a preset wave"));
+            presetChip.Text = Loc.T("ひな形", "Preset");
+            waveHead.Add(presetChip);
+            waveField = new TextField { isDelayed = true, tooltip = Loc.T("16 進 32 桁（0〜F）。GB の波形 RAM と同じ並び", "32 hex digits (0-F), same layout as the GB wave RAM") };
+            waveField.AddToClassList("cd-insted-seq");
+            waveField.RegisterValueChangedCallback(e =>
+            {
+                if (Instrument.TryParseWave(e.newValue, out var w)) s.SetWave(w);
+                else { s.Notify(Loc.T("波形は 16 進 32 桁で書いてくださいまし", "Write the wave as 32 hex digits")); Refresh(); }
+            });
+            waveHead.Add(waveField);
+            waveBox.Add(waveHead);
+            waveGraph = new MacroGraph();
+            waveGraph.AddToClassList("cd-insted-wavegraph");
+            waveGraph.Committed += seq => s.SetWave(seq.values);
+            waveBox.Add(waveGraph);
+            right.Add(waveBox);
             Add(right);
         }
 
@@ -125,6 +156,15 @@ namespace UniDAW.Composer
             graph.SetData(seq, min, max, MacroColors[(int)kind]);
             seqField.SyncValue(seq.ToString());
             info.text = Loc.T($"{ctx.State.ChannelName(ctx.State.cursorCh)} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{ctx.State.ChannelName(ctx.State.cursorCh)} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}");
+
+            bool wave = song.HasWaveChannel;
+            Show(waveBox, wave);
+            if (wave && !waveGraph.IsDrawing)
+            {
+                var w = inst?.WaveOrDefault ?? Instrument.DefaultWave;
+                waveGraph.SetData(new Sequence { values = (int[])w.Clone() }, 0, 15, WaveColor);
+                waveField.SyncValue(Instrument.WaveToText(w));
+            }
         }
 
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;

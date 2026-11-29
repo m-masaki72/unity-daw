@@ -469,6 +469,11 @@ namespace UniDAW.Composer
 
         public void SetDpcm(bool on) { if (Song != null) SetChips(Song.chip, on, Song.expansion, Song.n163Channels); }
 
+        public void SetChip(ChipBase chip) { if (Song != null) SetChips(chip, Song.dpcm, Song.expansion, Song.n163Channels); }
+
+        /// <summary>編集中の楽器の波形メモリを差し替える（GB の Wave・N163 用。長さ違いは 32 段に揃える）。</summary>
+        public void SetWave(int[] values) => ModifyInstrument("Edit Wave", i => i.wave = Instrument.FitWave(values));
+
         /// <summary>DPCM サンプルを末尾に足す（上限 <see cref="DpcmSample.MaxSamples"/>）。</summary>
         public void AddSample(DpcmSample smp)
         {

@@ -109,6 +109,66 @@ namespace UniDAW
         /// <summary>鳴らす波形（未設定・長さ違いは既定の波形）。</summary>
         public int[] WaveOrDefault => wave != null && wave.Length == WaveLength ? wave : DefaultWave;
 
+        /// <summary>波形のひな形の名前（<see cref="WavePreset"/> の番号順）。</summary>
+        public static readonly string[] WavePresetNames = { "Sine", "Triangle", "Saw", "Square", "Pulse 25%" };
+
+        /// <summary>波形のひな形（各 0-15、長さ <see cref="WaveLength"/>）。</summary>
+        public static int[] WavePreset(int kind)
+        {
+            var w = new int[WaveLength];
+            for (int i = 0; i < WaveLength; i++)
+            {
+                double t = i / (double)WaveLength;
+                double v;
+                switch (kind)
+                {
+                    case 1: v = t < 0.5 ? t * 2 : 2 - t * 2; break;
+                    case 2: v = t; break;
+                    case 3: v = t < 0.5 ? 1 : 0; break;
+                    case 4: v = t < 0.25 ? 1 : 0; break;
+                    default: return (int[])DefaultWave.Clone();
+                }
+                w[i] = Math.Max(0, Math.Min(15, (int)Math.Round(v * 15)));
+            }
+            return w;
+        }
+
+        /// <summary>波形を 16 進 32 文字で書く（GB の波形 RAM と同じ並び）。</summary>
+        public static string WaveToText(int[] w)
+        {
+            var sb = new System.Text.StringBuilder(WaveLength);
+            foreach (int v in w ?? DefaultWave) sb.Append("0123456789ABCDEF"[Math.Max(0, Math.Min(15, v))]);
+            return sb.ToString();
+        }
+
+        /// <summary>16 進の文字列を波形にする（空白は無視、ちょうど 32 桁のときだけ成功）。</summary>
+        public static bool TryParseWave(string text, out int[] w)
+        {
+            w = null;
+            if (text == null) return false;
+            var a = new System.Collections.Generic.List<int>(WaveLength);
+            foreach (char c in text)
+            {
+                if (char.IsWhiteSpace(c)) continue;
+                int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+                if (v < 0) return false;
+                a.Add(v);
+            }
+            if (a.Count != WaveLength) return false;
+            w = a.ToArray();
+            return true;
+        }
+
+        /// <summary>長さ違いの列を波形にする（足りない分は最後の値で埋め、余りは捨て、0-15 に収める）。</summary>
+        public static int[] FitWave(int[] values)
+        {
+            var w = new int[WaveLength];
+            int n = values?.Length ?? 0;
+            for (int i = 0; i < WaveLength; i++)
+                w[i] = n == 0 ? DefaultWave[i] : Math.Max(0, Math.Min(15, values[Math.Min(i, n - 1)]));
+            return w;
+        }
+
         public Instrument() { }
 
         public Instrument(string name, string vol, string arp = "", string duty = "", string pitch = "")
