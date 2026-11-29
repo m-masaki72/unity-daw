@@ -712,3 +712,9 @@
 .cd-comment-text { flex-grow: 1; flex-shrink: 1; white-space: normal; -unity-text-align: middle-left; }
 .cd-comment-reply { white-space: normal; font-size: 10px; color: rgb(160, 210, 255); margin-left: 6px; }
 .cd-comment-review { margin-top: 6px; padding: 4px; border-left-width: 2px; border-color: rgb(80, 230, 120); }
+/* 液晶の BPM をその場で入力 */
+.cd-lcd-input { width: 52px; margin: 0; padding: 0; }
+.cd-lcd-input > .unity-text-field__input, .cd-lcd-input > #unity-text-input {
+    margin: 0; padding: 0 2px; font-size: 16px; -unity-font-style: bold;
+    color: rgb(150, 255, 184); background-color: rgb(20, 34, 26); border-color: rgb(80, 140, 100);
+}

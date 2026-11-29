@@ -16,6 +16,7 @@ namespace UniDAW.Composer
         readonly IconButton playButton, recButton, loopButton;
         readonly Label lcdState, lcdOrder, lcdPattern, lcdRow, lcdBpm, lcdKey;
         readonly VisualElement lcd;
+        readonly BpmEditor bpmEdit;
         readonly ToggleChip clickChip, preChip, leftChip, bandChip, lowerChip, rightChip;
         readonly LevelMeter meter;
 
@@ -74,13 +75,11 @@ namespace UniDAW.Composer
             lcdRow = LcdField("ROW");
             lcdBpm = LcdField("BPM");
             lcdKey = LcdField("KEY");
-            // BPM・キーはクリックで右パネルの Song 欄を開いて編集
-            foreach (var f in new[] { lcdBpm.parent, lcdKey.parent })
-            {
-                f.AddToClassList("cd-lcd-link");
-                f.tooltip = Loc.T("クリックで右パネルの Song 欄を開く（BPM / Rows/Beat / Speed / キー）", "Click to open Song in the right panel (BPM / Rows/Beat / Speed / key)");
-                f.AddManipulator(new Clickable(s.ShowRightZone));
-            }
+            // BPM はその場で編集（クリックで入力・ホイールで増減）、キーはクリックで右パネルの Song 欄を開く
+            bpmEdit = new BpmEditor(ctx, lcdBpm);
+            lcdKey.parent.AddToClassList("cd-lcd-link");
+            lcdKey.parent.tooltip = Loc.T("クリックで右パネルの Song 欄を開く（キー / Rows/Beat / Speed）", "Click to open Song in the right panel (key / Rows/Beat / Speed)");
+            lcdKey.parent.AddManipulator(new Clickable(s.ShowRightZone));
             Add(lcd);
             Add(Separator());
 
@@ -255,7 +254,7 @@ namespace UniDAW.Composer
             midiChip.EnableInClassList("on", MidiInput.IsOpen);
             if (st.song != null)
             {
-                Set(lcdBpm, st.song.bpm.ToString("0.#"));
+                if (!bpmEdit.Editing) Set(lcdBpm, st.song.bpm.ToString("0.#"));
                 var key = st.song.Key;
                 Set(lcdKey, key.IsChromatic ? "—" : Scale.RootNames[key.root] + " " + Scale.ModeNames[(int)key.mode]);
             }
