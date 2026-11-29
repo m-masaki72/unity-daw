@@ -204,6 +204,11 @@ namespace UniDAW.Composer
                 SetStatus(Loc.T($"ch{ch} {s.Song.ChannelName(ch)} は固定中ですわ。固定を外してから頼んでくださいまし", $"ch{ch} {s.Song.ChannelName(ch)} is locked. Unlock it before asking"), true);
                 return false;
             }
+            if (target != AiTarget.Chords && s.Song.Kind(ch) == ChannelKind.Dpcm)
+            {
+                SetStatus(Loc.T("DPCM のチャンネルには提案を書けませんわ。サンプルの番号は手で置いてくださいまし", "Suggestions cannot be written on the DPCM channel. Place the sample numbers by hand"), true);
+                return false;
+            }
             if (target != AiTarget.Chords && to <= from)
             {
                 SetStatus(Loc.T("トラックの終わりですわ。カーソルを手前に置いてくださいまし", "End of the track. Move the cursor earlier"), true);

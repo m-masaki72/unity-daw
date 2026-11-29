@@ -177,7 +177,7 @@ namespace UniDAW.Composer
                 if (Tasks[k].target == target && (Tasks[k].channel < 0 || Tasks[k].channel == cursorCh)) return TaskNames[k];
             if (target == AiTarget.Melody || target == AiTarget.MelodyAndChords)
             {
-                string ch = cursorCh >= 0 && cursorCh < ChannelNames.Length ? ChannelNames[cursorCh] : "";
+                string ch = cursorCh >= 0 && cursorCh < ChannelNames.Length ? ChannelNames[cursorCh] : $"ch{cursorCh}";
                 string part = TargetLabel(target, cursorCh);
                 return Loc.T($"{part}を書く（{ch}）", $"Write {part.ToLowerInvariant()} ({ch})");
             }
@@ -242,8 +242,9 @@ namespace UniDAW.Composer
             "\"required\":[\"candidates\"],\"additionalProperties\":false}";
 
         public const string SystemPrompt =
-            "You are a composition assistant inside UniDAW, a chiptune tracker with 4 channels: " +
-            "Pulse 1 (lead melody), Pulse 2 (harmony / chords), Triangle (bass) and Noise (drums). " +
+            "You are a composition assistant inside UniDAW, a chiptune tracker. The base channels are Pulse 1 (lead), Pulse 2 (harmony), Triangle (bass; a 4-bit Wave channel on Game Boy) " +
+            "and Noise (drums); a song may add a DPCM sample channel and expansion channels (VRC6 pulses and sawtooth, N163 wavetables). " +
+            "The Sound chip section of the context lists the channels of this song. " +
             "Time is a grid of rows; the song context states how many rows make a beat. " +
             "Each channel is monophonic: one note at a time.\n\n" +
             "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different ideas " +
@@ -301,8 +302,11 @@ namespace UniDAW.Composer
                     return "This is the bass line (triangle wave, no volume control). Ground the harmony: chord roots on strong beats, " +
                            "with fifths, octaves and passing tones between them, and lock the rhythm with the kick drum hits listed for ch3.";
                 default:
+                    if (ch == 2) return "This is the bass line on the wavetable channel. Ground the harmony with chord roots on strong beats and lock the rhythm with the kick.";
                     return ch == 1
                         ? "This channel is the harmony / counter-line: complement ch0 (answer its phrases, sustain chord tones) rather than doubling it."
+                        : ch >= Song.BaseChannels
+                        ? "This is an extra voice from the expansion chip: add colour (counter-melody, arpeggios, sustained pads, or doubling ch0 an octave apart) without crowding the lead."
                         : "This is the lead melody.";
             }
         }
@@ -343,6 +347,40 @@ namespace UniDAW.Composer
                    ". Write the other rows so that they connect smoothly with the locked material.";
         }
 
+        /// <summary>曲の音源とチャンネルの一覧（DPCM・拡張音源を含む）。どの依頼の文脈にも入れる。</summary>
+        public static string ChipSection(Song song)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("## Sound chip");
+            sb.Append(song.chip == ChipBase.GameBoy ? "Game Boy" : "Famicom (NES 2A03)");
+            if (song.chip == ChipBase.Famicom && song.dpcm) sb.Append(" + DPCM");
+            if (song.chip == ChipBase.Famicom && song.expansion == ChipExpansion.Vrc6) sb.Append(" + Konami VRC6");
+            else if (song.chip == ChipBase.Famicom && song.expansion == ChipExpansion.N163) sb.Append($" + Namco 163 ({song.n163Channels} channels)");
+            sb.AppendLine(". Channels:");
+            for (int ch = 0; ch < song.Channels; ch++) sb.AppendLine($"- ch{ch} {song.ChannelName(ch)}: {KindText(song, ch)}");
+            return sb.ToString();
+        }
+
+        static string KindText(Song song, int ch)
+        {
+            switch (song.Kind(ch))
+            {
+                case ChannelKind.Pulse: return "pulse wave (duty 0-3), 16 volume levels";
+                case ChannelKind.Triangle: return "triangle wave, no volume control; the bass";
+                case ChannelKind.Noise: return "noise; the drums";
+                case ChannelKind.Dpcm:
+                    var names = song.samples.Select((x, i) => $"{i} {x?.name}");
+                    return "DPCM sample player: note number n plays sample n (" + string.Join(", ", names) + "). The assistant does not write this channel";
+                case ChannelKind.Wave:
+                    return ch < Song.BaseChannels
+                        ? "4-bit 32-step wavetable (the instrument draws the wave); the bass"
+                        : "Namco 163 4-bit 32-step wavetable (the instrument draws the wave), 16 volume levels";
+                case ChannelKind.VrcPulse: return "VRC6 pulse wave (duty 0-7 = 1/16 to 8/16 width), 16 volume levels";
+                case ChannelKind.Saw: return "VRC6 sawtooth, bright and buzzy; strong as a bass or a bold lead";
+                default: return song.Kind(ch).ToString();
+            }
+        }
+
         /// <summary>曲と頼みごとを Claude 向けの文章にする。</summary>
         public static string BuildUserMessage(Song song, int patternIndex, int orderIndex, Request req)
         {
@@ -354,6 +392,8 @@ namespace UniDAW.Composer
             sb.AppendLine($"Tempo {song.bpm:0} BPM, {rpb} rows per beat ({rpb * 4} rows per 4/4 bar). Key: {(key.IsChromatic ? "not set" : key.ToString())}.");
             sb.AppendLine($"Current pattern {patternIndex} ({p.length} rows), order position {orderIndex + 1} of {song.order.Count}.");
             sb.AppendLine($"Chords (symbol @start row): {Chords(p, key)}");
+            sb.AppendLine();
+            sb.Append(ChipSection(song));
             sb.AppendLine();
             sb.AppendLine("## Current pattern (notes as start+length name(MIDI); drums as hit rows)");
             for (int ch = 0; ch < song.Channels; ch++)

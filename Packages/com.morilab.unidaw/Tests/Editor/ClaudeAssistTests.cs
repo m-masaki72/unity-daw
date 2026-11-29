@@ -16,6 +16,34 @@ namespace UniDAW.Tests
             "{\"type\":\"message\",\"stop_reason\":\"" + stop + "\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\"},{\"type\":\"text\",\"text\":" + ClaudeClient.JsonString(innerJson) + "}]}";
 
         [Test]
+        public void Context_ListsExpansionChannels()
+        {
+            var song = Song.CreateDefault(16);
+            try
+            {
+                song.SetChips(ChipBase.Famicom, true, ChipExpansion.Vrc6, 4);
+                var chip = ClaudePrompt.ChipSection(song);
+                StringAssert.Contains("Konami VRC6", chip);
+                StringAssert.Contains("ch4 DPCM: DPCM sample player", chip);
+                StringAssert.Contains("ch7 Saw: VRC6 sawtooth", chip);
+                StringAssert.Contains("duty 0-7", chip);
+                var req = new ClaudePrompt.Request { target = AiTarget.Melody, channel = 5, from = 0, to = 16, minPitch = 48, maxPitch = 96, text = "x" };
+                var msg = ClaudePrompt.BuildUserMessage(song, 0, 0, req);
+                StringAssert.Contains("## Sound chip", msg);
+                StringAssert.Contains("expansion chip", msg, "拡張チャンネルは役割を足し色にする");
+                StringAssert.Contains("all 8 channels", ClaudeMix.BuildUserMessage(song, "x"));
+                StringAssert.Contains("## Sound chip", ClaudeCritique.BuildUserMessage(song, "x"));
+                StringAssert.DoesNotContain("4 channels", ClaudePrompt.SystemPrompt);
+
+                song.SetChips(ChipBase.GameBoy, false, ChipExpansion.None, 4);
+                StringAssert.Contains("Game Boy", ClaudePrompt.ChipSection(song));
+                req.channel = 2;
+                StringAssert.Contains("bass line on the wavetable", ClaudePrompt.BuildUserMessage(song, 0, 0, req));
+            }
+            finally { Object.DestroyImmediate(song); }
+        }
+
+        [Test]
         public void Str_EscapesJson()
         {
             Assert.AreEqual("\"a\\\"b\\\\c\\nd\\u0001\"", ClaudeClient.JsonString("a\"b\\c\nd\u0001"));

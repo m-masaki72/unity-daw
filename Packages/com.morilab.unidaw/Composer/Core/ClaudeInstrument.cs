@@ -27,11 +27,14 @@ namespace UniDAW.Composer
             "\"required\":[\"candidates\"],\"additionalProperties\":false}";
 
         public const string SystemPrompt =
-            "You are a chiptune sound designer inside UniDAW, a tracker modelled on the NES sound chip: two pulse channels, a triangle " +
-            "and a noise channel. An instrument is four macros that step once per engine tick while a note plays:\n" +
-            "- volume: 0-15 per tick (the envelope). Triangle has no volume control (only 0 = silent / other = on).\n" +
+            "You are a chiptune sound designer inside UniDAW, a chiptune tracker. The base channels are Pulse 1 (lead), Pulse 2 (harmony), Triangle (bass; a 4-bit Wave channel on Game Boy) " +
+            "and Noise (drums); a song may add a DPCM sample channel and expansion channels (VRC6 pulses and sawtooth, N163 wavetables). " +
+            "The Sound chip section of the context lists the channels of this song. " +
+            "An instrument is four macros that step once per engine tick while a note plays:\n" +
+            "- volume: 0-15 per tick (the envelope). Triangle has no volume control (only 0 = silent / other = on). DPCM plays samples and has no instrument.\n" +
             "- arpeggio: semitone offsets per tick (chords, octave blips, drum-like pitch drops). Empty = none.\n" +
-            "- duty: pulse width per tick, 0 = 12.5% (thin), 1 = 25%, 2 = 50% (hollow square), 3 = 75%. On noise, 1 = short (metallic) mode. Ignored on triangle.\n" +
+            "- duty: pulse width per tick, 0 = 12.5% (thin), 1 = 25%, 2 = 50% (hollow square), 3 = 75%. On noise, 1 = short (metallic) mode. " +
+            "On VRC6 pulse it is 0-7 (0 = 1/16 width, 7 = 8/16 = square). Ignored on triangle, sawtooth and wavetable channels (their timbre is the instrument wave or fixed).\n" +
             "- pitch: fine pitch per tick in 1/16 semitone, accumulated (relative); a repeating -1 1 1 -1 is a vibrato, a run of negatives a falling bend. Empty = none.\n" +
             "Macro text: space-separated integers; put \"|\" before the step where the loop starts and \"/\" before the release part " +
             "that plays after note off. Without a loop the last value is held. Example: \"15 13 11 | 10 9 10 / 6 3 0\". At most 64 steps.\n\n" +
@@ -53,6 +56,8 @@ namespace UniDAW.Composer
             var sb = new StringBuilder();
             sb.AppendLine("## Song");
             sb.AppendLine($"Tempo {song.bpm:0} BPM, {rpb} rows per beat, {speed} ticks per row: about {ticksPerSecond:0} ticks per second.");
+            sb.AppendLine();
+            sb.Append(ClaudePrompt.ChipSection(song));
             sb.AppendLine();
             sb.AppendLine("## Channel");
             sb.AppendLine($"ch{ch} {song.ChannelName(ch)} ({song.Kind(ch)}): {ClaudeMix.ChannelContent(song, ch)}. Role: {ClaudePrompt.PartName(ch)}.");

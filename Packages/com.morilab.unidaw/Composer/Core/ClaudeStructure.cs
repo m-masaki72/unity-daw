@@ -77,6 +77,8 @@ namespace UniDAW.Composer
             sb.AppendLine("## Song");
             sb.AppendLine($"Tempo {song.bpm:0} BPM, {rpb} rows per beat ({rpb * 4} rows per 4/4 bar). Key: {(key.IsChromatic ? "not set" : key.ToString())}.");
             sb.AppendLine();
+            sb.Append(ClaudePrompt.ChipSection(song));
+            sb.AppendLine();
             sb.AppendLine("## Existing patterns (index: name, length, chords, channel contents)");
             for (int i = 0; i < song.patterns.Count; i++)
             {

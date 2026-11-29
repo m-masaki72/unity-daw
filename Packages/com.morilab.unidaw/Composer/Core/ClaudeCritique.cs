@@ -36,8 +36,10 @@ namespace UniDAW.Composer
             "\"required\":[\"candidates\"],\"additionalProperties\":false}";
 
         public const string SystemPrompt =
-            "You are an experienced chiptune composer and producer giving feedback inside UniDAW, a tracker with 4 channels: " +
-            "Pulse 1 (lead), Pulse 2 (harmony), Triangle (bass) and Noise (drums). You review the whole song as it is now and say " +
+            "You are an experienced chiptune composer and producer giving feedback inside UniDAW, a chiptune tracker. The base channels are Pulse 1 (lead), Pulse 2 (harmony), Triangle (bass; a 4-bit Wave channel on Game Boy) " +
+            "and Noise (drums); a song may add a DPCM sample channel and expansion channels (VRC6 pulses and sawtooth, N163 wavetables). " +
+            "The Sound chip section of the context lists the channels of this song. " +
+            "You review the whole song as it is now and say " +
             "what works, what to improve first, and which concrete requests the composer should run next with the built-in assistant.\n\n" +
             "Reply with JSON only, following the schema: an object whose candidates array holds exactly 1 review with:\n" +
             "- comment: two or three sentences in Japanese summing up the song and the single most important next step.\n" +
@@ -47,7 +49,7 @@ namespace UniDAW.Composer
             "  - label: a short Japanese button caption (at most 20 characters).\n" +
             "  - target: melody (notes for one channel; on ch3 this is the drum part), chords, melodyAndChords, structure, mix, master or instrument " +
             "(the sound of the instrument used on the channel).\n" +
-            "  - channel: 0-3 (the channel the request is about; any value for structure / mix / master).\n" +
+            "  - channel: a channel index from the Sound chip section (the channel the request is about; any value for structure / mix / master).\n" +
             "  - pattern: the pattern index to work on (-1 when it is not about one pattern).\n" +
             "  - request: the request text in Japanese, written as the composer would type it to the assistant.\n\n" +
             "Judge it as music for its purpose (melody, harmony, rhythm, arrangement, contrast between sections, sound and mix), not as code.";
@@ -71,6 +73,8 @@ namespace UniDAW.Composer
             sb.AppendLine("Order: " + string.Join(" -> ", song.order.Select((pi, i) =>
                 (pi >= 0 && pi < song.patterns.Count ? $"{ClaudeStructure.PatternName(song, pi)}[{pi}]" : "?") +
                 (song.TransposeAtOrder(i) != 0 ? $"({song.TransposeAtOrder(i):+0;-0})" : ""))));
+            sb.AppendLine();
+            sb.Append(ClaudePrompt.ChipSection(song));
             sb.AppendLine();
             sb.AppendLine("## Patterns in the order (notes as start+length name(MIDI); drums as hit rows)");
             foreach (int pi in song.order.Where(i => i >= 0 && i < song.patterns.Count).Distinct())

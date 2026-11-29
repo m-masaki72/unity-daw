@@ -31,13 +31,15 @@ namespace UniDAW.Composer
             "\"required\":[\"candidates\"],\"additionalProperties\":false}";
 
         public const string SystemPrompt =
-            "You are a mixing engineer inside UniDAW, a chiptune tracker with four channels: 0 Pulse 1 (usually the lead), " +
-            "1 Pulse 2 (harmony / counter-melody / arpeggios), 2 Triangle (bass), 3 Noise (drums: kick, snare, hats). " +
+            "You are a mixing engineer inside UniDAW, a chiptune tracker. The base channels are Pulse 1 (lead), Pulse 2 (harmony), Triangle (bass; a 4-bit Wave channel on Game Boy) " +
+            "and Noise (drums); a song may add a DPCM sample channel and expansion channels (VRC6 pulses and sawtooth, N163 wavetables). " +
+            "The Sound chip section of the context lists the channels of this song. " +
+            "Usually ch0 is the lead, ch1 harmony / counter-melody / arpeggios, ch2 the bass and ch3 the drums (kick, snare, hats). " +
             "Every channel strip has a fader, pan, a 3-band EQ, a sidechain duck amount and sends to a tempo-synced delay and a reverb.\n\n" +
             "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different mixes " +
             "(for example clean and punchy, wide and spacious, pumping dance mix), best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese describing the sound of the mix.\n" +
-            "- mix: one entry per channel 0-3 with:\n" +
+            "- mix: one entry per channel of the song with:\n" +
             "  - channel: the channel index.\n" +
             "  - volumeDb: fader in dB, -48 to +6 (usually -12 to 0; leave headroom, the lead sits on top).\n" +
             "  - pan: -1 (left) to 1 (right), 0 = center. Keep bass and kick centered.\n" +
@@ -72,6 +74,8 @@ namespace UniDAW.Composer
             sb.AppendLine("## Song");
             sb.AppendLine($"Tempo {song.bpm:0} BPM. Key: {(key.IsChromatic ? "not set" : key.ToString())}. {song.order.Count} sections in the order.");
             sb.AppendLine();
+            sb.Append(ClaudePrompt.ChipSection(song));
+            sb.AppendLine();
             sb.AppendLine("## Channels (content over the whole song; current mixer settings)");
             for (int ch = 0; ch < song.Channels; ch++)
             {
@@ -85,7 +89,7 @@ namespace UniDAW.Composer
                           $"sidechain source {e.sidechainSource}, duckRelease {F(e.duckRelease)}.");
             sb.AppendLine();
             sb.AppendLine("## Task");
-            sb.AppendLine("Propose the mixer settings for all four channels.");
+            sb.AppendLine($"Propose the mixer settings for all {song.Channels} channels.");
             sb.AppendLine();
             sb.AppendLine("## Request");
             sb.AppendLine(string.IsNullOrWhiteSpace(request) ? "(no specific request: a balanced, polished mix)" : request.Trim());

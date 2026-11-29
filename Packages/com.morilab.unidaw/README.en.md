@@ -189,6 +189,7 @@ Used from the **Assist** tab of the right zone. Everything can be undone with Ct
 ## Suggestions from Claude (Assist tab, Claude Code or an API key)
 Sends words like "make it chorus-like" or "sad and slow" together with the song (key, chords, each channel's notes, the previous pattern) to Claude,
 and gets a **melody** (on the cursor's channel; the selection if any, otherwise Rows rows from the cursor), a **chord progression** or **both**.
+The sound chip (Famicom / Game Boy, DPCM, VRC6 / N163) and each channel's type are sent too, so expansion channels can be asked for as well (they are written as extra-colour parts; DPCM cannot be written).
 With the cursor on Triangle it asks for a **bass** (built around the chord roots, rhythm locked to the kick); on Noise, **drums** (kick, snare, hi-hat, toms and crash come back as GM drum numbers and are mapped to noise sounds and instruments).
 The channel with the cursor is the target, in the tracker and the piano roll alike.
 "Ask Claude" in the Assist tab runs top to bottom: ① what to ask for → ② how it should sound → ③ send → result. Pick ① with buttons (Write a part: Melody, Harmony, Bass, Drums, Chords, Melody+Chords / Whole song: Draft song, Structure / Finishing: Sound, Mix, Master, Critique). Below it you see what will happen and where it writes (pattern, channel, row range); part buttons move the cursor to that channel. ② shows an example for each kind of request, and the ③ button spells out what it will ask. Locked channels / bars, model, connection and the API key are folded under "More settings".
