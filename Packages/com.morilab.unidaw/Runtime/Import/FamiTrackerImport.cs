@@ -16,12 +16,13 @@ namespace UniDAW
             (skippedMacros > 0 ? Loc.T($", 未対応マクロ {skippedMacros}", $", unsupported macros {skippedMacros}") : "") +
             (clampedTempo > 0 ? Loc.T($", 範囲外テンポ {clampedTempo}", $", out-of-range tempo {clampedTempo}") : "") +
             (tracks > 1 ? Loc.T($", 先頭の曲のみ（全 {tracks} 曲）", $", first track only (of {tracks})") : "") +
-            (skippedChannels > 0 ? Loc.T($", 2A03 以外の {skippedChannels} ch は無視", $", ignored {skippedChannels} non-2A03 channels") : "");
+            (skippedChannels > 0 ? Loc.T($", 未対応の拡張音源 {skippedChannels} ch は無視", $", ignored {skippedChannels} unsupported expansion channels") : "");
     }
 
     /// <summary>
     /// FamiTracker / 0CC-FamiTracker の「Export text」（.txt）を Song にする。
-    /// 2A03 の Pulse1 / Pulse2 / Triangle / Noise と 2A03 楽器のマクロ、先頭の曲（TRACK）だけを読む。
+    /// 2A03（DPCM を含む）と拡張音源の VRC6 / N163（両方あれば VRC6）のチャンネルと楽器、先頭の曲（TRACK）だけを読む。
+    /// DPCM は楽器の鍵盤割り当て（KEYDPCM）からサンプルを引き、サンプル番号のノートにする。
     /// FamiTracker のパターンはチャンネルごとなので、順序表の行（各チャンネルのパターン番号の組）ごとに 1 パターンを作る。
     /// 鳴り方を合わせるため、順序表の順にたどりながら次を変換する：
     /// ・FamiTracker はチャンネルに音量と 0 / 1 / 2 / 3 / 4 / A / V を持ち越すが、UniDAW は発音で戻すので、ノートの行に書き足す
@@ -32,7 +33,6 @@ namespace UniDAW
     /// </summary>
     public static class FamiTrackerImport
     {
-        const int FtChannels = 5; // 2A03：Pulse1 Pulse2 Triangle Noise DPCM
         /// <summary>そのまま持ち込めるエフェクト。F は BPM に直す。H / I（スイープ）などは落とす。</summary>
         const string PassFx = "01234AVSGQR";
         /// <summary>FamiTracker でチャンネルに持ち越される（UniDAW では発音で戻る）エフェクト。書き足す優先順。</summary>
@@ -52,10 +52,39 @@ namespace UniDAW
         sealed class Playhead
         {
             public int tempo, speed, rowsPerBeat;
-            public readonly int[] volume = { 15, 15, 15, 15 };
-            public readonly int[] instrument = { -1, -1, -1, -1 };
-            public readonly Dictionary<FxType, Fx>[] fx =
-                { new Dictionary<FxType, Fx>(), new Dictionary<FxType, Fx>(), new Dictionary<FxType, Fx>(), new Dictionary<FxType, Fx>() };
+            public readonly int[] volume = new int[Song.MaxChannels];
+            public readonly int[] instrument = new int[Song.MaxChannels];
+            /// <summary>DPCM 列で最後に指定された FamiTracker の楽器番号（鍵盤割り当ての引き先）。</summary>
+            public int dpcmInstrument = -1;
+            public readonly Dictionary<FxType, Fx>[] fx = new Dictionary<FxType, Fx>[Song.MaxChannels];
+
+            public Playhead()
+            {
+                for (int c = 0; c < Song.MaxChannels; c++)
+                {
+                    volume[c] = 15;
+                    instrument[c] = -1;
+                    fx[c] = new Dictionary<FxType, Fx>();
+                }
+            }
+        }
+
+        /// <summary>楽器の音源（マクロの番号は音源ごとに別）。</summary>
+        enum FtChip { A03, Vrc6, N163 }
+
+        sealed class FtInstrument
+        {
+            public FtChip chip;
+            public string name;
+            public int[] seq;
+            public int[] wave;
+        }
+
+        /// <summary>DPCM の鍵盤 1 つ分（FamiTracker のサンプル番号と再生レート・ループ）。</summary>
+        struct DpcmKey
+        {
+            public int sample, rate;
+            public bool loop;
         }
 
         /// <summary>ファイルの中身を文字列にする。UTF-8（BOM あり / なし）でなければ Shift_JIS（日本語版 FamiTracker の書き出し）。</summary>
@@ -79,14 +108,17 @@ namespace UniDAW
         public static Song Import(string text, string fallbackTitle, out FamiTrackerReport report)
         {
             report = default;
-            var macros = new Dictionary<(int type, int index), (Sequence seq, int setting)>();
-            var insts = new SortedDictionary<int, (string name, int[] seq)>();
+            var macros = new Dictionary<(FtChip chip, int type, int index), (Sequence seq, int setting)>();
+            var insts = new SortedDictionary<int, FtInstrument>();
+            var waves = new Dictionary<int, int[]>();
+            var ftSamples = new SortedDictionary<int, (string name, List<byte> data)>();
+            var keys = new Dictionary<(int inst, int key), DpcmKey>();
             var tracks = new List<Track>();
             string title = null;
             string artist = "";
             Track cur = null;
-            int curPat = -1;
-            int expansion = 0;
+            int curPat = -1, curSample = -1;
+            int expansion = 0, n163 = 1;
 
             foreach (var raw in text.Replace("\r", "").Split('\n'))
             {
@@ -106,7 +138,12 @@ namespace UniDAW
                     case "EXPANSION":
                         expansion = Int(rest);
                         break;
+                    case "N163CHANNELS":
+                        n163 = Math.Clamp(Int(rest), 1, Song.MaxN163Channels);
+                        break;
                     case "MACRO":
+                    case "MACROVRC6":
+                    case "MACRON163":
                     {
                         // MACRO type index loop release setting : values
                         var (head, values) = SplitColon(rest);
@@ -117,15 +154,51 @@ namespace UniDAW
                         seq.loop = h[2] >= 0 && h[2] < vals.Length ? h[2] : -1;
                         // FamiTracker のリリース点 R は「R で止まり、離したら R+1 から」。UniDAW は「release の手前で保持」
                         seq.release = h[3] >= 0 && h[3] + 1 < vals.Length ? h[3] + 1 : -1;
-                        macros[(h[0], h[1])] = (seq, h[4]);
+                        macros[(key == "MACRO" ? FtChip.A03 : key == "MACROVRC6" ? FtChip.Vrc6 : FtChip.N163, h[0], h[1])] = (seq, h[4]);
                         break;
                     }
                     case "INST2A03":
+                    case "INSTVRC6":
+                    case "INSTN163":
                     {
-                        // INST2A03 index vol arp pitch hipitch duty "name"
+                        // INST2A03 / INSTVRC6 index vol arp pitch hipitch duty "name"、INSTN163 は続けて wavesize wavepos wavecount
                         var h = Ints(rest.Split('"')[0]);
                         if (h.Length < 6) break;
-                        insts[h[0]] = (Quoted(rest), new[] { h[1], h[2], h[3], h[4], h[5] });
+                        insts[h[0]] = new FtInstrument
+                        {
+                            chip = key == "INST2A03" ? FtChip.A03 : key == "INSTVRC6" ? FtChip.Vrc6 : FtChip.N163,
+                            name = Quoted(rest),
+                            seq = new[] { h[1], h[2], h[3], h[4], h[5] },
+                        };
+                        break;
+                    }
+                    case "N163WAVE":
+                    {
+                        // N163WAVE inst wave : values（先頭の波形だけを使う）
+                        var (head, values) = SplitColon(rest);
+                        var h = Ints(head);
+                        if (h.Length >= 2 && h[1] == 0) waves[h[0]] = Ints(values);
+                        break;
+                    }
+                    case "DPCMDEF":
+                    {
+                        // DPCMDEF index size "name"
+                        var h = Ints(rest.Split('"')[0]);
+                        if (h.Length < 1) break;
+                        curSample = h[0];
+                        ftSamples[curSample] = (Quoted(rest), new List<byte>());
+                        break;
+                    }
+                    case "DPCM":
+                        if (curSample >= 0)
+                            foreach (int b in Hexes(SplitColon(rest).right)) ftSamples[curSample].data.Add((byte)b);
+                        break;
+                    case "KEYDPCM":
+                    {
+                        // KEYDPCM inst octave note sample pitch loop loop_point delta
+                        var h = Ints(rest);
+                        if (h.Length < 6 || h[3] < 0) break;
+                        keys[(h[0], h[1] * 12 + h[2])] = new DpcmKey { sample = h[3], rate = Math.Clamp(h[4] & 15, 0, 15), loop = h[5] != 0 };
                         break;
                     }
                     case "TRACK":
@@ -181,25 +254,67 @@ namespace UniDAW
             song.rowsPerBeat = rpb;
             song.bpm = Math.Max(20f, Math.Min(400f, rowsPerMin / rpb));
 
-            // 楽器：FamiTracker の番号 → Song の番号
+            // DPCM：鍵盤に割り当てたサンプル（同じサンプルでもレート・ループが違えば別のサンプルにする）
+            var samples = new List<DpcmSample>();
+            var sampleOf = new Dictionary<(int inst, int key), int>();
+            var combos = new Dictionary<(int, int, bool), int>();
+            foreach (var kv in keys.OrderBy(k => k.Key.inst).ThenBy(k => k.Key.key))
+            {
+                var k = kv.Value;
+                if (!ftSamples.TryGetValue(k.sample, out var smp)) continue;
+                if (!combos.TryGetValue((k.sample, k.rate, k.loop), out int si))
+                {
+                    if (samples.Count >= DpcmSample.MaxSamples) continue;
+                    si = samples.Count;
+                    combos[(k.sample, k.rate, k.loop)] = si;
+                    var data = smp.data.Take(DpcmSample.MaxBytes).ToArray();
+                    samples.Add(new DpcmSample(string.IsNullOrEmpty(smp.name) ? $"Sample {k.sample}" : smp.name, data, k.rate, k.loop));
+                }
+                sampleOf[kv.Key] = si;
+            }
+            bool useDpcm = samples.Count > 0;
+
+            // 拡張音源：VRC6 か N163（両方あれば VRC6）。FamiTracker の列は 2A03 5 → VRC6 3 → VRC7 6 → FDS 1 → MMC5 2 → N163 n → S5B 3
+            var exp = (expansion & FamiTrackerExport.ExpansionVrc6) != 0 ? ChipExpansion.Vrc6
+                : (expansion & FamiTrackerExport.ExpansionN163) != 0 ? ChipExpansion.N163 : ChipExpansion.None;
+            song.SetChips(ChipBase.Famicom, useDpcm, exp, n163);
+            if (useDpcm) song.samples = samples;
+            var columns = new List<int> { 0, 1, 2, 3, useDpcm ? Song.BaseChannels : -1 };
+            int next = Song.BaseChannels + (useDpcm ? 1 : 0);
+            foreach (var (bit, count, use) in new[]
+                     {
+                         (FamiTrackerExport.ExpansionVrc6, 3, exp == ChipExpansion.Vrc6), (2, 6, false), (4, 1, false), (8, 2, false),
+                         (FamiTrackerExport.ExpansionN163, n163, exp == ChipExpansion.N163), (32, 3, false),
+                     })
+            {
+                if ((expansion & bit) == 0) continue;
+                for (int i = 0; i < count; i++) columns.Add(use ? next++ : -1);
+                if (!use) report.skippedChannels += count;
+            }
+
+            // 楽器：FamiTracker の番号 → Song の番号（DPCM だけの楽器は作らない）
             var instMap = new Dictionary<int, int>();
-            if (insts.Count > 0)
+            var dpcmOnly = new HashSet<int>(keys.Keys.Select(k => k.inst));
+            var used = insts.Where(kv => !(kv.Value.chip == FtChip.A03 && dpcmOnly.Contains(kv.Key) && kv.Value.seq.All(v => v < 0))).ToList();
+            if (used.Count > 0)
             {
                 song.instruments.Clear();
-                foreach (var kv in insts)
+                foreach (var kv in used)
                 {
-                    var inst = new Instrument { name = string.IsNullOrEmpty(kv.Value.name) ? $"Inst {kv.Key:X2}" : kv.Value.name };
-                    var s = kv.Value.seq;
-                    inst.volume = Macro(macros, 0, s[0]).seq;
-                    inst.arpeggio = ArpMacro(macros, s[1], ref report);
-                    inst.pitch = PitchMacro(macros, s[2]);
-                    inst.duty = Macro(macros, 4, s[4]).seq;
+                    var ft = kv.Value;
+                    var inst = new Instrument { name = string.IsNullOrEmpty(ft.name) ? $"Inst {kv.Key:X2}" : ft.name };
+                    var s = ft.seq;
+                    inst.volume = Macro(macros, ft.chip, 0, s[0]).seq;
+                    inst.arpeggio = ArpMacro(macros, ft.chip, s[1], ref report);
+                    inst.pitch = PitchMacro(macros, ft.chip, s[2]);
+                    if (ft.chip != FtChip.N163) inst.duty = Macro(macros, ft.chip, 4, s[4]).seq; // N163 の 4 番は波形の切り替え
+                    else if (waves.TryGetValue(kv.Key, out var w)) inst.wave = Instrument.FitWave(w);
                     inst.EnsureShape();
                     instMap[kv.Key] = song.instruments.Count;
                     song.instruments.Add(inst);
                 }
             }
-            report.instruments = insts.Count;
+            report.instruments = used.Count;
 
             // 順序表の行ごとにパターン（同じ組は使い回す。持ち越しは最初に作ったときの流れで決まる）
             song.patterns.Clear();
@@ -207,69 +322,90 @@ namespace UniDAW
             song.orderTranspose.Clear();
             var made = new Dictionary<string, int>();
             var playhead = new Playhead { tempo = t.tempo, speed = t.speed, rowsPerBeat = rpb };
+            var cols = columns.ToArray();
             foreach (var frame in t.order)
             {
-                var keyText = string.Join(",", frame.Take(Song.BaseChannels));
+                var keyText = string.Join(",", frame);
                 if (!made.TryGetValue(keyText, out int pi))
                 {
                     pi = song.patterns.Count;
                     made[keyText] = pi;
-                    song.patterns.Add(BuildPattern(t, frame, pi, instMap, song, playhead, ref report));
+                    song.patterns.Add(BuildPattern(t, frame, cols, pi, instMap, sampleOf, song, playhead, ref report));
                 }
                 song.order.Add(pi);
                 song.orderTranspose.Add(0);
             }
             if (song.patterns.Count == 0)
             {
-                song.patterns.Add(new Pattern(t.rows, "A"));
+                song.patterns.Add(new Pattern(t.rows, "A", song.Channels));
                 song.order.Add(0);
                 song.orderTranspose.Add(0);
             }
             report.patterns = song.patterns.Count;
-            if (expansion != 0) report.skippedChannels = Math.Max(0, t.columns.Length - FtChannels);
             song.Validate();
             return song;
         }
 
-        static Pattern BuildPattern(Track t, int[] frame, int index, Dictionary<int, int> instMap, Song song, Playhead head,
-            ref FamiTrackerReport report)
+        /// <param name="columns">FamiTracker の列 → Song のチャンネル（-1 は読まない列）。</param>
+        static Pattern BuildPattern(Track t, int[] frame, int[] columns, int index, Dictionary<int, int> instMap,
+            Dictionary<(int inst, int key), int> sampleOf, Song song, Playhead head, ref FamiTrackerReport report)
         {
-            var rows = new Dictionary<int, string>[Song.BaseChannels];
-            for (int c = 0; c < Song.BaseChannels && c < frame.Length; c++) t.pats.TryGetValue((c, frame[c]), out rows[c]);
+            int ncol = Math.Min(frame.Length, columns.Length);
 
-            // Bxx / Cxx / Dxx でフレームが終わる行
+            // Bxx / Cxx / Dxx でフレームが終わる行（どの列にあっても効く）
             int length = t.rows;
             for (int r = 0; r < length; r++)
-                for (int c = 0; c < FtChannels && c < frame.Length; c++)
-                {
-                    string text = null;
-                    if (c < Song.BaseChannels ? rows[c] != null && rows[c].TryGetValue(r, out text) : TryRaw(t, c, frame[c], r, out text))
-                        if (EndsFrame(text)) length = r + 1;
-                }
+                for (int c = 0; c < frame.Length; c++)
+                    if (TryRaw(t, c, frame[c], r, out var text) && EndsFrame(text)) length = r + 1;
 
-            var p = new Pattern(length, PatternName(index));
+            var p = new Pattern(length, PatternName(index), song.Channels);
             for (int r = 0; r < length; r++)
             {
                 // テンポはどのチャンネルの Fxx でも変わるので、行ごとに全チャンネルを見る
                 int bpmParam = -1;
-                for (int c = 0; c < FtChannels && c < frame.Length; c++)
-                {
-                    string text = null;
-                    if (c < Song.BaseChannels ? rows[c] != null && rows[c].TryGetValue(r, out text) : TryRaw(t, c, frame[c], r, out text))
+                for (int c = 0; c < frame.Length; c++)
+                    if (TryRaw(t, c, frame[c], r, out var text))
                         bpmParam = Math.Max(bpmParam, TempoChange(text, head, ref report));
-                }
-                for (int c = 0; c < Song.BaseChannels; c++)
+                for (int c = 0; c < ncol; c++)
                 {
-                    string text = null;
-                    var cell = rows[c] != null && rows[c].TryGetValue(r, out text)
-                        ? ParseCell(text, Song.BaseKind(c), instMap, ref report)
-                        : Cell.Blank;
-                    Carry(ref cell, c, text, song, head);
-                    if (c == 0 && bpmParam >= 0) AddFx(ref cell, new Fx(FxType.Speed, bpmParam), ref report);
-                    p.tracks[c].cells[r] = cell;
+                    int ch = columns[c];
+                    if (ch < 0 || ch >= p.tracks.Length) continue;
+                    var kind = song.Kind(ch);
+                    bool has = TryRaw(t, c, frame[c], r, out var text);
+                    if (kind == ChannelKind.Dpcm)
+                    {
+                        p.tracks[ch].cells[r] = has ? ParseDpcm(text, head, sampleOf, ref report) : Cell.Blank;
+                        continue;
+                    }
+                    var cell = has ? ParseCell(text, kind, instMap, ref report) : Cell.Blank;
+                    Carry(ref cell, ch, kind, has ? text : null, song, head);
+                    p.tracks[ch].cells[r] = cell;
+                }
+                if (bpmParam >= 0)
+                {
+                    var c0 = p.tracks[0].cells[r];
+                    AddFx(ref c0, new Fx(FxType.Speed, bpmParam), ref report);
+                    p.tracks[0].cells[r] = c0;
                 }
             }
             return p;
+        }
+
+        /// <summary>DPCM 列：音名と楽器の鍵盤割り当てからサンプル番号を引く。BPM・フレーム終わり以外のエフェクトは落とす。</summary>
+        static Cell ParseDpcm(string text, Playhead head, Dictionary<(int inst, int key), int> sampleOf, ref FamiTrackerReport report)
+        {
+            var cell = Cell.Blank;
+            var tok = text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tok.Length == 0) return cell;
+            if (tok.Length > 1 && TryHex(tok[1], out int ins)) head.dpcmInstrument = ins;
+            var n = tok[0];
+            if (n == "---" || n == "===") cell.note = Cell.Off;
+            else if (!n.StartsWith(".") && NoteText.TryParse(n, ChannelKind.Pulse, out int note) && note >= NoteText.MinNote
+                     && sampleOf.TryGetValue((head.dpcmInstrument, note - NoteText.MinNote), out int s))
+                cell.note = s;
+            foreach (var f in FxTokens(text))
+                if ("FBCD".IndexOf(char.ToUpperInvariant(f[0])) < 0) report.skippedFx++;
+            return cell;
         }
 
         static bool TryRaw(Track t, int c, int pat, int r, out string text)
@@ -305,9 +441,8 @@ namespace UniDAW
         }
 
         /// <summary>FamiTracker がチャンネルに持ち越す音量・エフェクト・楽器を、UniDAW のセルに書き足す。</summary>
-        static void Carry(ref Cell cell, int c, string text, Song song, Playhead head)
+        static void Carry(ref Cell cell, int c, ChannelKind kind, string text, Song song, Playhead head)
         {
-            var kind = Song.BaseKind(c);
             if (cell.instrument >= 0) head.instrument[c] = cell.instrument;
 
             // '===' はリリース点のある楽器だけノートオフ（無ければ FamiTracker では鳴り続ける）
@@ -387,13 +522,13 @@ namespace UniDAW
             return cell;
         }
 
-        static (Sequence seq, int setting) Macro(Dictionary<(int, int), (Sequence seq, int setting)> macros, int type, int index) =>
-            index >= 0 && macros.TryGetValue((type, index), out var m) ? (m.seq.Clone(), m.setting) : (new Sequence(), 0);
+        static (Sequence seq, int setting) Macro(Dictionary<(FtChip, int, int), (Sequence seq, int setting)> macros, FtChip chip, int type, int index) =>
+            index >= 0 && macros.TryGetValue((chip, type, index), out var m) ? (m.seq.Clone(), m.setting) : (new Sequence(), 0);
 
         /// <summary>アルペジオ：Absolute はそのまま、Relative は累積に直す。Fixed（音名そのもの）は表せないので落とす。</summary>
-        static Sequence ArpMacro(Dictionary<(int, int), (Sequence seq, int setting)> macros, int index, ref FamiTrackerReport report)
+        static Sequence ArpMacro(Dictionary<(FtChip, int, int), (Sequence seq, int setting)> macros, FtChip chip, int index, ref FamiTrackerReport report)
         {
-            var (seq, setting) = Macro(macros, 1, index);
+            var (seq, setting) = Macro(macros, chip, 1, index);
             if (seq.IsEmpty) return seq;
             if (setting == 1)
             {
@@ -410,9 +545,9 @@ namespace UniDAW
         /// ピッチ：FamiTracker は周期の増減（+ で下がる）なので符号を反転する。
         /// Relative（既定）は UniDAW と同じ累積、Absolute は差分に直す。
         /// </summary>
-        static Sequence PitchMacro(Dictionary<(int, int), (Sequence seq, int setting)> macros, int index)
+        static Sequence PitchMacro(Dictionary<(FtChip, int, int), (Sequence seq, int setting)> macros, FtChip chip, int index)
         {
-            var (seq, setting) = Macro(macros, 2, index);
+            var (seq, setting) = Macro(macros, chip, 2, index);
             var v = seq.values;
             if (setting == 1)
                 for (int i = v.Length - 1; i > 0; i--) v[i] -= v[i - 1];

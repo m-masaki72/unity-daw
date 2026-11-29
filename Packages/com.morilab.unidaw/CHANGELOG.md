@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.63.0] - 2026-11-29
+
+### Added
+- FamiTracker テキストの書き出し・取り込みが DPCM と拡張音源（VRC6 / N163）に対応。書き出しは EXPANSION・N163CHANNELS と FamiTracker の列の並び（2A03 → VRC6 → N163）で書き、拡張音源のチャンネルで使った楽器は INSTVRC6 / INSTN163（波形は N163WAVE）の複製を作る。DPCM はサンプルを DPCMDEF / DPCM に、サンプル n を音名 C-0 + n に割り当てた DPCM 用の楽器（KEYDPCM）を作る。取り込みは VRC6 か N163（両方あれば VRC6）を読み、ほかの拡張音源の列は落とす。DPCM は鍵盤割り当てからサンプルを引く（レート・ループが違えば別のサンプル）
+
 ## [0.62.0] - 2026-11-29
 
 ### Added
