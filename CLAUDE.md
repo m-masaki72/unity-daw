@@ -45,6 +45,9 @@ EditMode テストのみ（`Packages/com.morilab.unidaw/Tests/Editor`、asmdef `
 - 編集操作は Composer に足し、UI からは呼ぶだけ。Undo と読み取り専用チェックは `ComposerSession.ModifySong` が一括で行う
 - 新しい表示は `IPatternView` を実装して（`Kind` で自分の `PatternViewKind` を返す）`ComposerRoot.BuildCenter` に並べ、`PatternViewKind` に値を**追記**する
 - トラッカーエフェクトは `Cell` の `Fx`（`FxType`）。ミキサー系エフェクト（`Lxx` `Mxx` `Hxx` `Dxx`）は `Fx.TryGetMix` → `ChipMixer` のオートメーションで再生中だけ上書きし、停止でミキサー値に戻る
+- UI の文言は日本語 / 英語の 2 言語。表示する文字列は必ず `Loc.T("日本語", "English")` で書く（`Runtime/Model/Loc.cs`。設定は `UiLanguagePref`、切替は `ComposerSession.SetLanguage` で UI を作り直す）。キー名・メニューの英語固定項目はそのままでよい
+- 再生開始位置は「順序表のエントリ＋パターン＋行」（`ComposerState.startOrder` / `startPattern` / `startRow`）。印の表示は `ShownStartRow`。順序表を編集する操作を足したら `State.OnOrderInserted` / `OnOrderRemoved` / `OnOrderMoved` / `OnOrderPatternChanged` を呼び、印をエントリに付いて行かせる
+- 動画書き出し（`Editor/UI/Host/VideoRecorder.cs`）は内部 API `GUIView.GrabPixels` をリフレクションで使う。Unity 更新で壊れたらまずここを疑う（無ければ遅い `ReadScreenPixel` に落ちる）
 - Claude 提案（右ゾーンの Assist タブ）：`ClaudeAssist` が対象（`AiTarget`：メロディ等 / 曲構成 / ミックス）ごとにシステムプロンプトと JSON スキーマ（`ClaudePrompt` / `ClaudeStructure` / `ClaudeMix`）を選び、`ClaudeClient`（API キー）か `ClaudeCodeClient`（`claude -p`）で送る。返答は `ClaudeReply` で解析し、3 案を ←→ で切り替える
 
 ## リリース作業
@@ -53,5 +56,7 @@ EditMode テストのみ（`Packages/com.morilab.unidaw/Tests/Editor`、asmdef `
 - `Packages/com.morilab.unidaw/CHANGELOG.md` の先頭に `## [x.y.0] - YYYY-MM-DD`
 - `package.json` の version を上げる
 - パッケージ README（機能説明・キー操作）を更新
+
+README のスクリーンショットは `Packages/com.morilab.unidaw/Documentation~/images/`（`~` 付きなので Unity は取り込まない。ルート README からも参照）。撮り直すときは `Assets/_Smoke/Editor` に一時スクリプトを置き、デモ曲 IronFortress（`Samples~/Demo`）を `UniDAWWindow.OpenWith` で開いて再生しながら `GrabPixels` で撮り、`-executeMethod` で GUI 起動して終わったら消す。
 
 `ProjectSettings/PackageManagerSettings.asset` と一時的な検証用フォルダ（`Assets/_Smoke` など）はコミットしない。
