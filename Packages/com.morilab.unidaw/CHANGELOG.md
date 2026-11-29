@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.52.0] - 2026-11-29
+
+### Added
+- アレンジ帯で再生開始位置を扱えるように。ルーラーをクリックするとそのエントリのその行を開始位置にし（エントリも選ぶ）、開始位置は緑の縦線で表示。ブロックの右クリックに「ここ（頭）を再生開始位置にする」。`ComposerSession.SetStartAt(order, row)`
+
+### Changed
+- デモ曲の名前をそれぞれ固有に。`DemoSong.asset`（UniDAW Demo）→ `PixelParade.asset`（Pixel Parade）、ゲーム内 DAW の Demo Songs… で作る曲は「Starter Tune」
+
 ## [0.51.2] - 2026-11-29
 
 ### Fixed

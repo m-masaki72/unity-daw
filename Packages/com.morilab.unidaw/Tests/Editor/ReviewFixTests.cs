@@ -269,6 +269,14 @@ namespace UniDAW.Tests
                 session.OnUndoRedo();
                 Assert.AreEqual(2, state.startOrder);
                 Assert.True(state.StartInSong);
+
+                // アレンジ帯のルーラー：エントリ＋行を指定して開始位置を置き、そのエントリを選ぶ
+                session.SetStartAt(3, 999);
+                Assert.AreEqual(3, state.startOrder);
+                Assert.AreEqual(3, state.orderIndex);
+                Assert.AreEqual(song.order[3], state.patternIndex);
+                Assert.AreEqual(song.GetPattern(song.order[3]).length - 1, state.startRow, "はみ出す行はパターンの最後へ");
+                Assert.AreEqual(state.startRow, state.ShownStartRow);
             }
             finally
             {

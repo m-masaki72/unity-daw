@@ -357,7 +357,7 @@ namespace UniDAW.Tests
         [Test]
         public void DemoSong_RendersAudio()
         {
-            var s = DemoSongs.BuildDemoSong();
+            var s = DemoSongs.BuildPixelParade();
             var mono = ChipEngine.RenderSong(s, Rate);
             Assert.Greater(mono.Length, Rate * 5);
             double sum = 0;
@@ -470,7 +470,7 @@ namespace UniDAW.Tests
         [Test]
         public void CreateGUI_BuildsBothViews()
         {
-            var song = DemoSongs.BuildDemoSong();
+            var song = DemoSongs.BuildPixelParade();
             var w = ScriptableObject.CreateInstance<UniDAW.Editor.UniDAWWindow>();
             try
             {

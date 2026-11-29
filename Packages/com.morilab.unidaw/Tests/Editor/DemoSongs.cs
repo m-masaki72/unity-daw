@@ -384,11 +384,11 @@ namespace UniDAW
             return p;
         }
 
-        public static Song BuildDemoSong()
+        public static Song BuildPixelParade()
         {
             var s = Song.CreateDefault(64);
-            s.title = "UniDAW Demo";
-            s.name = "UniDAW Demo";
+            s.title = "Pixel Parade";
+            s.name = "Pixel Parade";
             s.bpm = 140;
             s.rowsPerBeat = 4;
             s.speed = 6;

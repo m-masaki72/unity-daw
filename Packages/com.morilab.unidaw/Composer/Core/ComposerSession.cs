@@ -202,6 +202,21 @@ namespace UniDAW.Composer
             Changed?.Invoke();
         }
 
+        /// <summary>順序表のエントリ <paramref name="order"/> の <paramref name="row"/> 行目を再生開始位置にして、そのエントリを選ぶ（アレンジ帯のルーラー）。再生中ならそこから鳴らし直す。</summary>
+        public void SetStartAt(int order, int row)
+        {
+            if (Song == null || Song.order.Count == 0) return;
+            order = Mathf.Clamp(order, 0, Song.order.Count - 1);
+            var p = Song.GetPattern(Song.order[order]);
+            if (p == null) return;
+            State.orderIndex = order;
+            State.patternIndex = Song.order[order];
+            State.SetStart(order, State.patternIndex, Mathf.Clamp(row, 0, p.length - 1));
+            State.Clamp();
+            if (Transport.IsPlaying) Transport.Start();
+            Changed?.Invoke();
+        }
+
         /// <summary>カーソル行を再生開始位置にして鳴らす（Shift+Space）。</summary>
         public void PlayFromCursor()
         {

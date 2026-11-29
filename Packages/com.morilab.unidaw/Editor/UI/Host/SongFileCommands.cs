@@ -99,7 +99,7 @@ namespace UniDAW.Editor
             var dst = DemoFolder(info.version);
             int added = CopyMissing(src, dst);
             AssetDatabase.Refresh();
-            var song = AssetDatabase.LoadAssetAtPath<Song>(dst + "/DemoSong.asset");
+            var song = AssetDatabase.LoadAssetAtPath<Song>(dst + "/PixelParade.asset");
             if (song != null) s.SetSong(song);
             EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(dst));
             s.Notify(added > 0 ? Loc.T($"デモを {dst} に取り込みましたわ（{added} ファイル）", $"Imported the demos into {dst} ({added} files)") : Loc.T($"デモは取り込み済みですわ（{dst}）", $"The demos are already imported ({dst})"));

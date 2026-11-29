@@ -198,7 +198,7 @@ namespace UniDAW.Composer
         public override void OpenSamples()
         {
             var song = Song.CreateDefault(64);
-            song.title = "Demo";
+            song.title = "Starter Tune";
             SaveNew(song, song.title);
         }
 

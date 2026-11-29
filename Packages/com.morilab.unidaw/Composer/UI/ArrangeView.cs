@@ -29,7 +29,7 @@ namespace UniDAW.Composer
 
         readonly ComposerContext ctx;
         readonly ScrollView scroll;
-        readonly VisualElement canvas, ruler, playhead, dropMarker;
+        readonly VisualElement canvas, ruler, playhead, startLine, dropMarker;
         readonly Label info;
         readonly List<VisualElement> blockViews = new List<VisualElement>();
         readonly Dictionary<int, MiniNotes> notesCache = new Dictionary<int, MiniNotes>();
@@ -77,11 +77,15 @@ namespace UniDAW.Composer
             ruler = new VisualElement();
             ruler.AddToClassList("cd-arrange-ruler");
             ruler.generateVisualContent += DrawRuler;
+            ruler.tooltip = Loc.T("クリック：その位置を再生開始位置にする", "Click: set the playback start here");
+            ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);
             canvas.Add(ruler);
             dropMarker = new VisualElement { pickingMode = PickingMode.Ignore };
             dropMarker.AddToClassList("cd-arrange-drop");
             playhead = new VisualElement { pickingMode = PickingMode.Ignore };
             playhead.AddToClassList("cd-arrange-playhead");
+            startLine = new VisualElement { pickingMode = PickingMode.Ignore };
+            startLine.AddToClassList("cd-arrange-start");
             scroll.Add(canvas);
             Add(scroll);
             scroll.RegisterCallback<WheelEvent>(OnWheel, TrickleDown.TrickleDown);
@@ -169,6 +173,7 @@ namespace UniDAW.Composer
             selected = -1;
             info.text = "";
             playhead.style.display = DisplayStyle.None;
+            startLine.style.display = DisplayStyle.None;
         }
 
         void Rebuild(Song song, List<ArrangeLayout.Block> next, string key)
@@ -191,6 +196,7 @@ namespace UniDAW.Composer
                 blockViews.Add(v);
             }
             canvas.Add(dropMarker);
+            canvas.Add(startLine);
             canvas.Add(playhead);
             dropMarker.style.display = DisplayStyle.None;
 
@@ -321,6 +327,7 @@ namespace UniDAW.Composer
         /// <summary>毎フレーム：再生位置の線。</summary>
         public void UpdatePlayhead()
         {
+            UpdateStartLine();
             var e = ctx.Transport.Engine;
             float x = -1f;
             if (e != null && e.IsPlaying && e.PlayingPattern >= 0)
@@ -339,9 +346,33 @@ namespace UniDAW.Composer
             if (view > 0 && (x < off || x > off + view - 20f)) scroll.scrollOffset = new Vector2(Mathf.Max(0, x - 20f), 0);
         }
 
+        /// <summary>再生開始位置の線（順序表のエントリを指しているときだけ）。</summary>
+        void UpdateStartLine()
+        {
+            var st = ctx.State;
+            float x = -1f;
+            if (st.StartInSong && st.startOrder < blocks.Count && blocks[st.startOrder].pattern == st.startPattern && st.startRow < blocks[st.startOrder].length)
+                x = (blocks[st.startOrder].start + st.startRow) * zoom;
+            var d = x >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (startLine.style.display != d) startLine.style.display = d;
+            if (x >= 0 && startLine.style.left != x) startLine.style.left = x;
+        }
+
         // =====================================================================
         // 操作
         // =====================================================================
+
+        /// <summary>ルーラーのクリック：その位置（エントリ＋行）を再生開始位置にする。</summary>
+        void OnRulerDown(PointerDownEvent e)
+        {
+            if (e.button != 0 || blocks.Count == 0) return;
+            int row = Mathf.FloorToInt(e.localPosition.x / Mathf.Max(0.01f, zoom));
+            int i = blocks.Count - 1;
+            for (int k = 0; k < blocks.Count; k++)
+                if (row < blocks[k].start + blocks[k].length) { i = k; break; }
+            S.SetStartAt(i, Mathf.Clamp(row - blocks[i].start, 0, blocks[i].length - 1));
+            e.StopPropagation();
+        }
 
         void OnBlockDown(PointerDownEvent e, VisualElement v, int index)
         {
@@ -427,6 +458,7 @@ namespace UniDAW.Composer
             int cur = song.order[index];
             var m = ctx.NewMenu();
             m.AddItem(Loc.T("ここから再生", "Play from here"), false, () => ctx.Transport.PlayFromOrder(index));
+            m.AddItem(Loc.T("ここ（頭）を再生開始位置にする", "Set the playback start here (top)"), false, () => S.SetStartAt(index, 0));
             m.AddSeparator("");
             m.AddItem(Loc.T("後ろに挿入（編集中のパターン）", "Insert after (current pattern)"), false, O.Insert);
             m.AddItem(Loc.T("複製", "Duplicate"), false, () => O.Duplicate(index));

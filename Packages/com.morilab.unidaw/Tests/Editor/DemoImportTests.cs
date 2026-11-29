@@ -39,7 +39,7 @@ namespace UniDAW.Tests
             var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(SongFileCommands).Assembly);
             Assert.IsNotNull(info);
             var demo = Path.Combine(info.resolvedPath, "Samples~", "Demo");
-            foreach (var f in new[] { "DemoSong.asset", "SunsetLoFi.asset", "IronFortress.asset", "UniDAWDemo.unity" })
+            foreach (var f in new[] { "PixelParade.asset", "SunsetLoFi.asset", "IronFortress.asset", "UniDAWDemo.unity" })
                 Assert.IsTrue(File.Exists(Path.Combine(demo, f)), f);
         }
     }
