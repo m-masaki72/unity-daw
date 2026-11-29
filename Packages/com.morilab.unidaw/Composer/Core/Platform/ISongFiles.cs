@@ -43,6 +43,7 @@ namespace UniDAW.Composer
         void ExportStems();
         void ExportMidi();
         void ExportFamiTracker();
+        void ExportNsf();
         /// <summary>画面が曲を再生する様子を動画に書き出せるか（エディタのみ）。</summary>
         bool CanExportVideo { get; }
         void ExportVideo();

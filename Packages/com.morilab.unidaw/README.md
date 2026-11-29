@@ -51,6 +51,7 @@ Unity をエディタとして使う音楽制作向けの DAW です。ステッ
   - File > Import MIDI（Auto / By Track / Split By Pitch）、Export MIDI / WAV
   - File > Import FamiTracker Text (.txt)：FamiTracker / 0CC の「Export text」を Song に変換（UTF-8 / Shift_JIS）。2A03 の 4ch（DPCM・拡張音源は無視）、先頭の曲、2A03 楽器のマクロ（音量・アルペジオ・ピッチ・デューティ。Fixed アルペジオは落とす）を読む。チャンネルごとのパターンは順序表の行ごとに 1 パターンへまとめ、同じ意味のエフェクト（0 1 2 3 4 A V S G Q R）を持ち込む。鳴り方を合わせるため、FamiTracker がチャンネルに持ち越す音量と 0 / 1 / 2 / 3 / 4 / A / V はノートの行に書き足し、Fxx は同じ速さの BPM（Fxx ≥ 20）に、Bxx / Cxx / Dxx はパターンの長さに直す。三角波は 1 オクターブ下げ、`---` は即カット、`===` はリリース点のある楽器だけノートオフ。テンポは tempo × 24 ÷ speed（行/分）を BPM × 行/拍 にする
   - File > Export FamiTracker Text (.txt)：取り込みの逆で、FamiTracker / 0CC の「Import text」で読める .txt を書き出す（実機・NSF へはそこから）。楽器のマクロ、順序表（トランスポーズは音名に焼き込み）、セルを書き、UniDAW が発音で戻す音量と 0 / 1 / 2 / 3 / 4 / A / V は打ち消しを書き足す。BPM・speed は tempo / speed に直して DPCM 列の Fxx に、短いパターンは D00 で終える。ミキサー系（L M H D）・確率・条件トリガーは書けないので落とす（Console に件数）
+  - File > Export NSF (.nsf)：実機・NSF プレイヤー・エミュレーターで鳴る NSF を書き出す。エンジンを 1/60 秒ずつ進めて 2A03 のレジスタ値を記録し、それを流す小さな 6502 ドライバを付ける（4 KB バンク切り替え、最大約 1 MB）。音程・音量は「FC 実機準拠」と同じ丸めなので、そのモードで聴いた音と同じになる。曲の終わりで頭に戻る。ミキサーは音量とミュート・ソロだけ反映（パン・EQ・センド・マスターは入らない）。エフェクトの細かい動きは 1/60 秒単位になる
   - File > Export Video (MP4)...（エディタのみ）：作曲画面が曲を頭から再生する様子を MP4（H.264 30 fps + AAC 48 kHz）に録る。SNS への共有用。映像はウィンドウの見た目そのまま（長辺 1920 まで縮小。縦長にしたいときはウィンドウを縦長に）、音は曲をオフラインでレンダリングしたものなので、録画がもたついても音と尺は正確。曲の終わりで自動で止まり、途中で停止すればそこまでを書き出す
   - MIDI 入力（Windows / WinMM）：ツールバーの MIDI In からデバイスを選ぶ。● Rec がオンのとき、停止中はステップ入力、再生中はリアルタイム録音
 - 映像連携：`UniDAWPlayer`（AudioSource）＋`UniDAWVisualizer`、`onNote` UnityEvent

@@ -105,6 +105,12 @@ namespace UniDAW.Composer
             Debug.Log($"[UniDAW] export {System.IO.Path.GetFileName(path)}: {report}");
         });
 
+        public void ExportNsf() => Export("Export NSF", ".nsf", "NSF", (song, path) =>
+        {
+            var report = SongIO.ExportNsf(song, path);
+            Debug.Log($"[UniDAW] export {System.IO.Path.GetFileName(path)}: {report}");
+        });
+
         void Export(string title, string ext, string what, Action<Song, string> write)
         {
             var song = s.Song;

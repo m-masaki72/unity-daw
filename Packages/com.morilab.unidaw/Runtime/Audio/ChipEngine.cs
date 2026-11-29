@@ -192,6 +192,8 @@ namespace UniDAW
         public float GetChannelPitch(int ch) => channels[ch].OutPitch;
         public bool IsChannelActive(int ch) => channels[ch].Active;
         public float GetChannelVolume(int ch) => channels[ch].OutputVolume;
+        /// <summary>チャンネルの発音状態（実機レジスタ値。NSF 書き出し用）。</summary>
+        internal ChipChannel GetChannel(int ch) => channels[ch];
 
         /// <summary>曲を1周オフラインでレンダリング（モノラル）。<see cref="OfflineRenderer"/> への転送。</summary>
         public static float[] RenderSong(Song song, int sampleRate, double maxSeconds = 600) =>

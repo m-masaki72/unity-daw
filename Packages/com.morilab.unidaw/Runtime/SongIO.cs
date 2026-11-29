@@ -60,6 +60,14 @@ namespace UniDAW
             return report;
         }
 
+        /// <summary>NSF（FC の音楽ファイル。実機・エミュレーターで鳴る）を書き出す。</summary>
+        public static NsfExportReport ExportNsf(Song song, string path)
+        {
+            var bytes = NsfExport.Export(song, out var report);
+            AtomicFile.WriteAllBytes(path, bytes);
+            return report;
+        }
+
         /// <summary>MIDI ファイルを曲にする（曲名・アセット名はファイル名）。</summary>
         public static Song ImportMidi(string path, MidiImportOptions opt, out MidiImportReport report)
         {

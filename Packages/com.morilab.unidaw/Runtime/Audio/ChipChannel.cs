@@ -43,6 +43,16 @@ namespace UniDAW
         public float OutPitch { get; private set; }
         public float OutputVolume => voice.gate ? voice.volume : 0f;
 
+        // ---- 実機（2A03）のレジスタに書く値。モードによらず毎 tick 更新する（NSF 書き出し・注意表示用）
+        /// <summary>4 ビット音量（鳴っていなければ 0）。</summary>
+        public int HwVolume { get; private set; }
+        /// <summary>矩形波のデューティ（0-3）。</summary>
+        public int HwDuty { get; private set; }
+        /// <summary>矩形波・三角波は 11 ビットの周期、ノイズは周期番号（0 = 最も高い）。</summary>
+        public int HwPeriod { get; private set; }
+        /// <summary>ノイズの短周期モード。</summary>
+        public bool HwShort { get; private set; }
+
         public float NextSample(double sampleRate) => voice.Next(sampleRate);
 
         /// <summary>即座に無音にする。</summary>
@@ -50,6 +60,7 @@ namespace UniDAW
         {
             active = false;
             voice.gate = false;
+            HwVolume = 0;
         }
 
         public void SetVolume(int v) => volume = v;
@@ -150,6 +161,7 @@ namespace UniDAW
             if (!active)
             {
                 voice.gate = false;
+                HwVolume = 0;
                 return;
             }
 
@@ -199,36 +211,36 @@ namespace UniDAW
             OutPitch = p;
 
             int duty = dutyOverride >= 0 ? dutyOverride : (seqDuty >= 0 ? seqDuty : (voice.kind == ChannelKind.Noise ? 0 : 2));
+            int hwVol = NesApu.Volume((int)volume, seqVol);
             voice.hardware = hardware;
-            voice.volume = hardware ? HardwareLevel(NesApu.Volume((int)volume, seqVol)) : volume / 15f * (Math.Max(0, Math.Min(15, seqVol)) / 15f);
+            voice.volume = hardware ? HardwareLevel(hwVol) : volume / 15f * (Math.Max(0, Math.Min(15, seqVol)) / 15f);
             voice.gate = true;
 
             if (voice.kind == ChannelKind.Noise)
             {
                 voice.noiseRate = ChipVoice.NoiseRateForPitch((int)Math.Round(p));
                 voice.shortMode = (duty & 1) == 1;
+                HwPeriod = 15 - Math.Clamp((int)Math.Round(p), 0, 15);
+                HwShort = voice.shortMode;
+                HwVolume = hwVol;
             }
             else
             {
-                voice.freq = hardware ? HardwareHz(NoteText.MidiToHz(p)) : NoteText.MidiToHz(p);
+                double hz = NoteText.MidiToHz(p);
+                bool tri = voice.kind == ChannelKind.Triangle;
+                int t = tri ? NesApu.TrianglePeriod(hz) : NesApu.PulsePeriod(hz);
+                bool audible = t >= (tri ? NesApu.TriangleMinPeriod : NesApu.PulseMinPeriod);
+                // 実機準拠なら周期レジスタに丸めた音程（実機で鳴らない短い周期は無音）
+                voice.freq = !hardware ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : NesApu.PulseHz(t);
                 voice.duty = duty & 3;
+                HwPeriod = t;
+                HwDuty = voice.duty;
+                HwVolume = audible ? hwVol : 0;
             }
         }
 
         /// <summary>実機の 4 ビット音量 → 振幅（三角波は音量を持たないので 0 か全開）。</summary>
         float HardwareLevel(int v) => voice.kind == ChannelKind.Triangle ? (v > 0 ? 1f : 0f)
             : voice.kind == ChannelKind.Pulse ? NesApu.PulseLevel(v) : NesApu.NoiseLevel(v);
-
-        /// <summary>周期レジスタに丸めた周波数（実機で鳴らない短い周期は 0 = 無音）。</summary>
-        double HardwareHz(double hz)
-        {
-            if (voice.kind == ChannelKind.Triangle)
-            {
-                int t = NesApu.TrianglePeriod(hz);
-                return t < NesApu.TriangleMinPeriod ? 0 : NesApu.TriangleHz(t);
-            }
-            int p = NesApu.PulsePeriod(hz);
-            return p < NesApu.PulseMinPeriod ? 0 : NesApu.PulseHz(p);
-        }
     }
 }
