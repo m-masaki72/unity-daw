@@ -210,6 +210,79 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void StartPosition_UndoKeepsTheSameEntry_AmongRepeatedPatterns()
+        {
+            var song = MakeSong(32);
+            try
+            {
+                song.order.Clear();
+                song.orderTranspose.Clear();
+                song.order.AddRange(new[] { 0, 0, 0 });
+                var host = new TestHost();
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, host), DawPlatform.Current);
+                session.SetSong(song);
+                var order = new OrderCommands(session);
+                CollectionAssert.AllItemsAreUnique(song.orderIds);
+                Assert.AreEqual(3, song.orderIds.Count);
+
+                session.SetStartAt(1, 4);
+                var before = new System.Collections.Generic.List<int>(song.orderIds);
+                order.InsertPattern(0, 0);
+                Assert.AreEqual(2, state.startOrder);
+                CollectionAssert.AllItemsAreUnique(song.orderIds);
+
+                // Undo で挿入前の順序表に戻る（同じパターンが並ぶので番号だけでは区別できない）
+                song.order.RemoveAt(0);
+                song.orderTranspose.RemoveAt(0);
+                song.orderIds = before;
+                session.OnUndoRedo();
+                Assert.AreEqual(1, state.startOrder, "隣の同じパターンへずれない");
+                Assert.AreEqual(4, state.startRow);
+
+                // Redo 側：前のエントリが消えた状態に戻っても同じエントリ
+                song.order.RemoveAt(0);
+                song.orderTranspose.RemoveAt(0);
+                song.orderIds.RemoveAt(0);
+                session.OnUndoRedo();
+                Assert.AreEqual(0, state.startOrder);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
+        public void OrderIds_StayUniqueAndInStep()
+        {
+            var song = MakeSong(16);
+            try
+            {
+                song.order.Clear();
+                song.order.AddRange(new[] { 0, 0, 0 });
+                song.orderIds = new System.Collections.Generic.List<int> { 5, 5 };
+                song.Validate();
+                Assert.AreEqual(3, song.orderIds.Count);
+                CollectionAssert.AllItemsAreUnique(song.orderIds);
+                Assert.AreEqual(5, song.orderIds[0], "使える ID はそのまま");
+                int id1 = song.OrderId(1);
+                song.SwapOrder(0, 1);
+                Assert.AreEqual(0, song.OrderIndexOfId(id1));
+                song.InsertOrder(0, 0);
+                Assert.AreEqual(1, song.OrderIndexOfId(id1));
+                CollectionAssert.AllItemsAreUnique(song.orderIds);
+                song.RemoveOrder(1);
+                Assert.AreEqual(-1, song.OrderIndexOfId(id1));
+                Assert.AreEqual(song.order.Count, song.orderIds.Count);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void StartPosition_StaysOnItsEntry_WhenOrderIsEdited()
         {
             var song = MakeSong(32);
@@ -264,11 +337,20 @@ namespace UniDAW.Tests
                 Assert.AreEqual(1, state.startOrder);
                 Assert.AreEqual(3, state.startRow);
 
-                // Undo などで番号がずれたら同じパターンの近いエントリへ
+                // Undo などで番号がずれたら ID で同じエントリを探し直す
                 song.order.Insert(0, 0);
+                song.orderTranspose.Insert(0, 0);
+                song.orderIds.Insert(0, 999);
                 session.OnUndoRedo();
                 Assert.AreEqual(2, state.startOrder);
                 Assert.True(state.StartInSong);
+                // エントリ自体が無くなったら同じパターンの近いエントリへ
+                int id = state.startOrderId;
+                song.orderIds[2] = 1000;
+                session.OnUndoRedo();
+                Assert.AreEqual(2, state.startOrder);
+                Assert.AreEqual(1000, state.startOrderId);
+                Assert.AreNotEqual(id, state.startOrderId);
 
                 // アレンジ帯のルーラー：エントリ＋行を指定して開始位置を置き、そのエントリを選ぶ
                 session.SetStartAt(3, 999);

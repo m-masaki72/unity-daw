@@ -36,8 +36,21 @@ namespace UniDAW.Composer
         /// startOrder が -1 なら曲に並べていないパターン上の位置。順序表を編集してエントリのパターンが変わったら無効（曲は選択位置の頭から）。
         /// </summary>
         public int startRow;
-        public int startOrder;
         public int startPattern;
+        int startOrderIndex = -1;
+        /// <summary>開始位置のエントリの ID（<see cref="Song.orderIds"/>）。Undo で順序表が戻っても同じエントリを探し直せる。</summary>
+        public int startOrderId = -1;
+
+        /// <summary>開始位置のエントリの位置（曲に並べていないなら -1）。代入すると ID も付け直す。</summary>
+        public int startOrder
+        {
+            get => startOrderIndex;
+            set
+            {
+                startOrderIndex = value;
+                startOrderId = value >= 0 && song != null ? song.OrderId(value) : -1;
+            }
+        }
 
         /// <summary>開始位置を置く。</summary>
         public void SetStart(int order, int pattern, int row)
@@ -87,10 +100,26 @@ namespace UniDAW.Composer
             if (p == null || startRow >= p.length) startRow = 0;
         }
 
-        /// <summary>Undo などで順序表が変わって印がずれたら、同じパターンのいちばん近いエントリへ付け直す。</summary>
+        /// <summary>
+        /// Undo などで順序表が変わったら、印を置いたエントリを ID で探し直す（パターンが戻っていれば付いて行く）。
+        /// エントリ自体が無くなったときだけ、同じパターンのいちばん近いエントリへ付け直す。
+        /// </summary>
         public void ReanchorStart()
         {
-            if (song == null || startOrder < 0 || StartInSong) return;
+            if (song == null || startOrder < 0) return;
+            int at = song.OrderIndexOfId(startOrderId);
+            if (at >= 0)
+            {
+                startOrderIndex = at;
+                if (song.order[at] != startPattern)
+                {
+                    startPattern = song.order[at];
+                    var p = song.GetPattern(startPattern);
+                    if (p == null || startRow >= p.length) startRow = 0;
+                }
+                return;
+            }
+            if (StartInSong) { startOrder = startOrder; return; }
             int best = -1;
             for (int i = 0; i < song.order.Count; i++)
                 if (song.order[i] == startPattern && (best < 0 || Math.Abs(i - startOrder) < Math.Abs(best - startOrder))) best = i;

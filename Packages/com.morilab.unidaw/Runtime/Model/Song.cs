@@ -40,6 +40,8 @@ namespace UniDAW
         public List<int> order = new List<int>();
         /// <summary>順序表の各エントリのトランスポーズ（半音、order と同じ長さ。ノイズには効かない）。LSDj のチェイン移調に相当。</summary>
         public List<int> orderTranspose = new List<int>();
+        /// <summary>順序表の各エントリの ID（order と同じ長さ・曲の中で一意）。並べ替えや Undo を挟んでも同じエントリを指すために使う。</summary>
+        public List<int> orderIds = new List<int>();
         /// <summary>チャンネルごとのミキサー設定（ChannelCount 個）。</summary>
         public List<ChannelMix> mixer = new List<ChannelMix>();
         /// <summary>マスター音量（dB）。</summary>
@@ -125,6 +127,7 @@ namespace UniDAW
             index = Math.Max(0, Math.Min(order.Count, index));
             order.Insert(index, pattern);
             orderTranspose.Insert(index, transpose);
+            orderIds.Insert(index, NewOrderId());
         }
 
         public void RemoveOrder(int index)
@@ -133,6 +136,7 @@ namespace UniDAW
             if (index < 0 || index >= order.Count) return;
             order.RemoveAt(index);
             orderTranspose.RemoveAt(index);
+            orderIds.RemoveAt(index);
         }
 
         public void SetOrderTranspose(int index, int transpose)
@@ -147,14 +151,49 @@ namespace UniDAW
             SyncOrderTranspose();
             (order[a], order[b]) = (order[b], order[a]);
             (orderTranspose[a], orderTranspose[b]) = (orderTranspose[b], orderTranspose[a]);
+            (orderIds[a], orderIds[b]) = (orderIds[b], orderIds[a]);
         }
 
-        /// <summary>トランスポーズ表を順序表と同じ長さに揃える（order を直接編集するインポート等に備える）。</summary>
+        /// <summary>エントリ <paramref name="index"/> の ID（範囲外なら -1）。</summary>
+        public int OrderId(int index)
+        {
+            SyncOrderTranspose();
+            return index >= 0 && index < orderIds.Count ? orderIds[index] : -1;
+        }
+
+        /// <summary>ID が <paramref name="id"/> のエントリの位置（無ければ -1）。</summary>
+        public int OrderIndexOfId(int id)
+        {
+            if (id < 0) return -1;
+            SyncOrderTranspose();
+            return orderIds.IndexOf(id);
+        }
+
+        int NewOrderId()
+        {
+            int max = 0;
+            foreach (var id in orderIds) if (id > max) max = id;
+            return max + 1;
+        }
+
+        /// <summary>トランスポーズ表と ID 列を順序表と同じ長さに揃える（order を直接編集するインポート等に備える）。ID の重複・欠けは振り直す。</summary>
         void SyncOrderTranspose()
         {
+            if (order == null) order = new List<int>();
             if (orderTranspose == null) orderTranspose = new List<int>();
             while (orderTranspose.Count < order.Count) orderTranspose.Add(0);
             if (orderTranspose.Count > order.Count) orderTranspose.RemoveRange(order.Count, orderTranspose.Count - order.Count);
+            if (orderIds == null) orderIds = new List<int>();
+            if (orderIds.Count > order.Count) orderIds.RemoveRange(order.Count, orderIds.Count - order.Count);
+            HashSet<int> seen = null;
+            for (int i = 0; i < orderIds.Count; i++)
+            {
+                if (orderIds[i] > 0 && (seen ??= new HashSet<int>()).Add(orderIds[i])) continue;
+                orderIds[i] = -1;
+            }
+            for (int i = 0; i < orderIds.Count; i++)
+                if (orderIds[i] < 0) orderIds[i] = NewOrderId();
+            while (orderIds.Count < order.Count) orderIds.Add(NewOrderId());
         }
 
         /// <summary>シリアライズ後やインポート後に形を整える。</summary>

@@ -35,7 +35,7 @@ namespace UniDAW.Composer
         string originalChords;
         // 曲構成の依頼前の状態（パターン数・順序表）
         int originalPatternCount;
-        List<int> originalOrder, originalTranspose;
+        List<int> originalOrder, originalTranspose, originalIds;
         // ミックスの依頼前のミキサー
         List<ChannelMix> originalMixer;
         SongEffects originalEffects;
@@ -254,6 +254,7 @@ namespace UniDAW.Composer
                     originalPatternCount = song.patterns.Count;
                     originalOrder = new List<int>(song.order);
                     originalTranspose = new List<int>(song.orderTranspose);
+                    originalIds = new List<int>(song.orderIds);
                 },
                 written: written);
 
@@ -723,6 +724,7 @@ namespace UniDAW.Composer
                 song.patterns.RemoveRange(originalPatternCount, song.patterns.Count - originalPatternCount);
                 song.order = new List<int>(originalOrder);
                 song.orderTranspose = new List<int>(originalTranspose);
+                song.orderIds = new List<int>(originalIds);
                 if (i >= 0) order = ClaudeStructure.Build(song, candidates[i].sections, originalPatternCount);
             });
             // 順序表が組み直されたので開始位置は曲の頭へ
