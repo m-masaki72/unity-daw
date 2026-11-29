@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
@@ -91,10 +92,12 @@ namespace UniDAW.Composer
             aiPrompt.RegisterValueChangedCallback(e => C.SetPrompt(e.newValue));
             ai.Add(aiPrompt);
             var aiRow = Row(ai);
-            aiTargetChip = new MenuChip(a => ShowMenu(a, ClaudePrompt.TargetLabels(ctx.State.cursorCh), (int)ctx.State.aiTarget, i => C.SetTarget((AiTarget)i)), Loc.T("頼む内容（メロディ／ベース／ドラムはカーソルのチャンネルで決まる。選択があればその範囲・なければカーソルから Rows 行。曲構成は曲全体のセクションと順序表。ミックスは全チャンネルの音量・パン・EQ・DUCK・送り。マスタリングは曲を解析してマスターチェーンを 3 案、それぞれ目標ラウドネスにそろえて。", "What to ask for (melody / bass / drums follow the cursor channel: the selection, or Rows rows from the cursor. Structure covers the sections and order of the whole song. Mix covers volume, pan, EQ, DUCK and sends of every channel. Mastering analyses the song and makes 3 master chains, each matched to the target loudness. ") +
+            aiTargetChip = new MenuChip(a => ShowMenu(a, ClaudePrompt.TaskNames, ClaudePrompt.TaskIndex(ctx.State.aiTarget, ctx.State.cursorCh), C.SetTask), Loc.T("頼む内容（メロディ・ハモリ・ベース・ドラムを書く項目は、選ぶとそのチャンネルへカーソルが移る。選択があればその範囲・なければカーソルから Rows 行。曲構成は曲全体のセクションと順序表。ミックスは全チャンネルの音量・パン・EQ・DUCK・送り。マスタリングは曲を解析してマスターチェーンを 3 案、それぞれ目標ラウドネスにそろえて。", "What to ask for (picking a write-melody / harmony / bass / drums item moves the cursor to that channel. It covers the selection, or Rows rows from the cursor. Structure covers the sections and order of the whole song. Mix covers volume, pan, EQ, DUCK and sends of every channel. Mastering analyses the song and makes 3 master chains, each matched to the target loudness. ") +
                 Loc.T("曲の下書きは依頼欄の概要から 曲構成 → セクションごとに各チャンネル の順に作る。音色はカーソルのチャンネルの楽器のマクロを 3 案。講評は曲全体を見て指摘と次の一手）", "Song draft builds structure → each channel per section from the outline in the request box. Sound gives 3 macro sets for the cursor channel's instrument. Critique reviews the whole song with notes and next steps)"));
             aiModelChip = new MenuChip(a => ShowMenu(a, ClaudePrompt.ModelNames, ctx.State.aiModel, C.SetModel), Loc.T("使うモデル", "Model"));
             aiRow.Add(aiTargetChip);
+            aiRow.Add(new MenuChip(a => ShowMenu(a, ClaudePrompt.DraftPresets.Select(p => p.name).ToArray(), -1, i => { C.UseDraftPreset(i); aiPrompt.SetValueWithoutNotify(ctx.State.aiPrompt); }),
+                Loc.T("曲の下書きのひな形（ボス戦・フィールドなど）。選ぶと依頼欄に入り、頼む内容が「曲を下書き」になる。依頼欄は書き足してよい", "Song draft templates (boss battle, overworld, ...). Picking one fills the request box and sets the task to \"Draft a song\". Edit the text freely")) { Text = Loc.T("ひな形", "Template") });
             aiRow.Add(aiModelChip);
             aiBackendChip = new MenuChip(a => ShowMenu(a, ClaudeClient.BackendNames, (int)ClaudeClient.Backend, i => { ClaudeClient.Backend = (ClaudeBackend)i; Refresh(); }),
                 Loc.T("接続方法：自動（API キーがあれば API、なければローカルの Claude Code）/ Claude Code（claude -p、ログイン済みのアカウントを使う）/ API キー", "Connection: Auto (API if a key is set, otherwise local Claude Code) / Claude Code (claude -p, uses the logged-in account) / API key"));
@@ -242,7 +245,7 @@ namespace UniDAW.Composer
             rowsBox.SetValueWithoutNotify(st.assistRows);
             tempBox.SetValueWithoutNotify(st.assistTemperature);
             rerollButton.SetEnabled(A.CanReroll);
-            aiTargetChip.Text = ClaudePrompt.TargetLabel(st.aiTarget, st.cursorCh);
+            aiTargetChip.Text = ClaudePrompt.TaskLabel(st.aiTarget, st.cursorCh);
             aiModelChip.Text = ClaudePrompt.ModelNames[System.Math.Max(0, System.Math.Min(ClaudePrompt.ModelNames.Length - 1, st.aiModel))];
             aiPrompt.SyncValue(st.aiPrompt);
             aiSend.SetEnabled(!C.Busy);

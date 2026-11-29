@@ -131,6 +131,30 @@ namespace UniDAW.Composer
         ComposerState State => s.State;
 
         public void SetTarget(AiTarget t) => SetOption(() => State.aiTarget = t);
+
+        /// <summary>メニューの項目を選ぶ：パートを名指しする項目ならカーソルもそのチャンネルへ。</summary>
+        public void SetTask(int index)
+        {
+            if (index < 0 || index >= ClaudePrompt.Tasks.Length) return;
+            var (target, ch) = ClaudePrompt.Tasks[index];
+            SetOption(() =>
+            {
+                State.aiTarget = target;
+                if (ch >= 0) { State.cursorCh = ch; State.Clamp(); }
+            });
+        }
+
+        /// <summary>下書きのひな形を選ぶ：対象を「曲の下書き」にして依頼欄にひな形を入れる。</summary>
+        public void UseDraftPreset(int index)
+        {
+            var presets = ClaudePrompt.DraftPresets;
+            if (index < 0 || index >= presets.Length) return;
+            SetOption(() =>
+            {
+                State.aiTarget = AiTarget.Draft;
+                State.aiPrompt = presets[index].brief;
+            });
+        }
         public void SetModel(int i) => SetOption(() => State.aiModel = Math.Max(0, Math.Min(ClaudePrompt.ModelIds.Length - 1, i)));
         public void SetPrompt(string text) => State.aiPrompt = text ?? "";
         public void SetLockBars(string text) => SetOption(() => State.aiLockBars = text ?? "");

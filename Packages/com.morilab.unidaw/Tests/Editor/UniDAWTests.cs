@@ -370,7 +370,7 @@ namespace UniDAW.Tests
         [Test]
         public void MoreDemoSongs_RenderAndReachTarget()
         {
-            foreach (var s in new[] { DemoSongs.BuildLofiSong(), DemoSongs.BuildFortressSong() })
+            foreach (var s in new[] { DemoSongs.BuildLofiSong(), DemoSongs.BuildFortressSong(), DemoSongs.BuildDuelSong() })
             {
                 var mono = ChipEngine.RenderSong(s, Rate);
                 Assert.Greater(mono.Length, Rate * 30, s.title);

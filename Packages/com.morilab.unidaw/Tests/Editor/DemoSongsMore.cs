@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace UniDAW
 {
     /// <summary>
-    /// 追加のデモ曲（オリジナル）：雰囲気の違う 2 曲。どちらもマスターチェーンの見本を兼ねる。
+    /// 追加のデモ曲（オリジナル）：雰囲気の違う 2 曲（Crimson Duel は DemoSongsDuel.cs）。どちらもマスターチェーンの見本を兼ねる。
     /// <list type="bullet">
     /// <item>Sunset Lo-Fi：84 BPM・ヘ長調のゆったりした曲。セブンスの分散和音、ノートディレイ（Gxx）のスウィング、
     /// レコードのノイズ風の確率トリガー、最後はテンポを落とすリタルダンド。</item>
@@ -438,7 +438,7 @@ namespace UniDAW
             int code = 0;
             try
             {
-                foreach (var (song, file) in new[] { (BuildLofiSong(), "SunsetLoFi"), (BuildFortressSong(), "IronFortress") })
+                foreach (var (song, file) in new[] { (BuildLofiSong(), "SunsetLoFi"), (BuildFortressSong(), "IronFortress"), (BuildDuelSong(), "CrimsonDuel") })
                 {
                     var matched = MasterAnalysis.MatchLoudness(song, song.master, out var st);
                     if (matched != null) song.master.gainDb = matched.gainDb;

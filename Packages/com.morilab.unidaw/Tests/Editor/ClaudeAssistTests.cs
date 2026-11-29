@@ -144,6 +144,20 @@ namespace UniDAW.Tests
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("bass line", sent);
                 Assert.AreEqual("ベース＋コード", ClaudePrompt.TargetLabel(AiTarget.MelodyAndChords, 2));
+
+                // メニュー：パートを名指しする項目はカーソルもそのチャンネルへ
+                Assert.AreEqual(ClaudePrompt.Tasks.Length, ClaudePrompt.TaskNames.Length);
+                c.SetTask(1);
+                Assert.AreEqual((AiTarget.Melody, 1), (w.State.aiTarget, w.State.cursorCh));
+                Assert.AreEqual("ハモリを書く（Pulse2）", ClaudePrompt.TaskLabel(w.State.aiTarget, w.State.cursorCh));
+                Assert.AreEqual(1, ClaudePrompt.TaskIndex(w.State.aiTarget, w.State.cursorCh));
+                c.SetTask(4);
+                Assert.AreEqual((AiTarget.Chords, 1), (w.State.aiTarget, w.State.cursorCh), "曲全体・カーソル基準の項目はカーソルを動かさない");
+                Assert.AreEqual("コード進行を直す", ClaudePrompt.TaskLabel(w.State.aiTarget, 1));
+                c.UseDraftPreset(0);
+                Assert.AreEqual(AiTarget.Draft, w.State.aiTarget);
+                StringAssert.Contains("ボス戦", w.State.aiPrompt);
+                Assert.AreEqual(ClaudePrompt.Tasks.Length, System.Enum.GetValues(typeof(AiTarget)).Length + 3, "どの対象もメニューに出る");
             }
             finally
             {

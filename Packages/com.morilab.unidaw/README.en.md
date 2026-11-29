@@ -185,6 +185,8 @@ Sends words like "make it chorus-like" or "sad and slow" together with the song 
 and gets a **melody** (on the cursor's channel; the selection if any, otherwise Rows rows from the cursor), a **chord progression** or **both**.
 With the cursor on Triangle it asks for a **bass** (built around the chord roots, rhythm locked to the kick); on Noise, **drums** (kick, snare, hi-hat, toms and crash come back as GM drum numbers and are mapped to noise sounds and instruments).
 The channel with the cursor is the target, in the tracker and the piano roll alike.
+Pick the kind of request straight from the target chip: "Write melody (Pulse1)", "Write harmony (Pulse2)", "Write bass (Triangle)", "Write drums (Noise)", "Fix chords", "Write melody + chords", "Draft a song", "Build structure", "Make a sound", "Balance the mix", "Mastering", "Critique & next steps". Picking a part item moves the cursor to that channel.
+The "Template" chip fills the song-draft request box with a brief for a boss battle, field, town, dungeon, title screen, victory fanfare or game over (edit it before sending if you like).
 **Structure** looks at the existing patterns and proposes sections such as Intro, Verse, Pre-chorus, Chorus, Interlude and Outro, plus an order (with key changes).
 New sections copy the closest existing pattern and get their bar count and chord progression; existing patterns are reused as they are.
 Switch between ideas and the state before the request with the candidate buttons or Ctrl+Alt+←→, then fill the sections with melody / bass / drum suggestions.
@@ -281,6 +283,7 @@ Demos are not part of the package itself; they ship as a UPM sample. Select UniD
 - `PixelParade.asset`: the feature tour "Pixel Parade" (instrument macros, effects, probability / conditional triggers, track lengths, mixer automation and key changes)
 - `SunsetLoFi.asset`: a laid-back 84 BPM song (broken seventh chords, Gxx swing, record noise played by probability, an ending that slows down with Fxx, a muffled mix and a -16 LUFS master)
 - `IronFortress.asset`: a 168 BPM boss battle in 7/8 (14 rows per bar) (2+2+3 bass and drums, 0xy chords, a polymeter break cycling every 10 rows, semitone key changes in the order, a dense -11 LUFS master)
+- `CrimsonDuel.asset`: a driving 120 BPM boss battle in D minor (16th-note octave-jumping bass, offbeat 0xy chords, a relentless lead, a Neapolitan chord, a whole-step key change via the order in the second half, a -11 LUFS master)
 - `UniDAWDemo.unity`: a scene that plays and visualizes with `UniDAWPlayer` + `UniDAWVisualizer`
 
 ## CLI

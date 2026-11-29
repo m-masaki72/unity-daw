@@ -51,8 +51,83 @@ namespace UniDAW.Composer
             return t == AiTarget.Melody ? part : t == AiTarget.MelodyAndChords ? part + Loc.T("＋コード", " + Chords") : TargetNames[(int)t];
         }
 
-        public static string[] TargetLabels(int ch) =>
-            ((AiTarget[])Enum.GetValues(typeof(AiTarget))).Select(t => TargetLabel(t, ch)).ToArray();
+        /// <summary>Assist の「頼む内容」メニューの項目（チャンネルを名指しする項目は channel ≥ 0。-1 はカーソルのチャンネル・曲全体）。</summary>
+        public static readonly (AiTarget target, int channel)[] Tasks =
+        {
+            (AiTarget.Melody, 0), (AiTarget.Melody, 1), (AiTarget.Melody, 2), (AiTarget.Melody, 3),
+            (AiTarget.Chords, -1), (AiTarget.MelodyAndChords, 0),
+            (AiTarget.Draft, -1), (AiTarget.Structure, -1),
+            (AiTarget.Instrument, -1), (AiTarget.Mix, -1), (AiTarget.Master, -1), (AiTarget.Critique, -1),
+        };
+
+        static readonly string[] TaskNamesJa =
+        {
+            "メロディを書く（Pulse1）", "ハモリを書く（Pulse2）", "ベースを書く（Triangle）", "ドラムを書く（Noise）",
+            "コード進行を直す", "メロディ＋コードを書く（Pulse1）",
+            "曲を下書き（構成と全パート）", "曲構成を組む",
+            "音色を作る（カーソルの楽器）", "ミックスを整える", "マスタリング", "講評と次の一手",
+        };
+        static readonly string[] TaskNamesEn =
+        {
+            "Write melody (Pulse1)", "Write harmony (Pulse2)", "Write bass (Triangle)", "Write drums (Noise)",
+            "Fix chords", "Write melody + chords (Pulse1)",
+            "Draft a song (structure + all parts)", "Build structure",
+            "Make a sound (cursor's instrument)", "Balance the mix", "Mastering", "Critique & next steps",
+        };
+        public static string[] TaskNames => Loc.English ? TaskNamesEn : TaskNamesJa;
+
+        /// <summary>今の対象・カーソルのチャンネルに当たるメニュー項目（パート名指しはチャンネルも合うもの）。</summary>
+        public static int TaskIndex(AiTarget target, int cursorCh)
+        {
+            int loose = -1;
+            for (int i = 0; i < Tasks.Length; i++)
+            {
+                if (Tasks[i].target != target) continue;
+                if (Tasks[i].channel < 0 || Tasks[i].channel == cursorCh) return i;
+                if (loose < 0) loose = i;
+            }
+            return loose;
+        }
+
+        /// <summary>メニューの見出し。パートを書く依頼はカーソルのチャンネルのパート名で言い切る。</summary>
+        public static string TaskLabel(AiTarget target, int cursorCh)
+        {
+            for (int k = 0; k < Tasks.Length; k++)
+                if (Tasks[k].target == target && (Tasks[k].channel < 0 || Tasks[k].channel == cursorCh)) return TaskNames[k];
+            if (target == AiTarget.Melody || target == AiTarget.MelodyAndChords)
+            {
+                string ch = cursorCh >= 0 && cursorCh < Song.ChannelCount ? ChannelNames[cursorCh] : "";
+                string part = TargetLabel(target, cursorCh);
+                return Loc.T($"{part}を書く（{ch}）", $"Write {part.ToLowerInvariant()} ({ch})");
+            }
+            int i = TaskIndex(target, cursorCh);
+            return i >= 0 ? TaskNames[i] : TargetLabel(target, cursorCh);
+        }
+
+        static readonly string[] ChannelNames = { "Pulse1", "Pulse2", "Triangle", "Noise" };
+
+        /// <summary>曲の下書きの依頼文のひな形（名前, 依頼文）。</summary>
+        public static (string name, string brief)[] DraftPresets => Loc.English ? DraftPresetsEn : DraftPresetsJa;
+        static readonly (string, string)[] DraftPresetsJa =
+        {
+            ("ボス戦（速い・激しい）", "ボス戦の曲。BPM 160 前後、ニ短調。ベースは 16 分で刻み、リードは速いフレーズで畳みかける。ドラムはキックとスネアを強く、フィルを多めに。イントロ短め → A → B（転調して盛り上げ）→ A に戻ってループ"),
+            ("フィールド（明るい）", "冒険のフィールド曲。BPM 140、ト長調。前向きで覚えやすいメロディ、ハモリは 3 度下、ベースはルートと 5 度で跳ねる。イントロ・A・B・サビでループ"),
+            ("町（のどか）", "のどかな町の曲。BPM 110、ヘ長調。ゆったりした 3 拍子っぽい揺れ、ハモリはアルペジオ、ドラムは控えめ。A・B の繰り返しでループ"),
+            ("ダンジョン（不穏）", "地下ダンジョンの曲。BPM 100、ホ短調。半音の動きと減和音で不穏に、ベースは低くうねる。メロディは少なめ、ドラムは間を空けて。A・B でループ"),
+            ("タイトル画面", "ゲームのタイトル画面の曲。BPM 120、ハ長調。壮大で期待感のある主題、終盤に盛り上げ。イントロ・主題・展開でループ"),
+            ("勝利ファンファーレ", "戦闘勝利のファンファーレ。BPM 150、変ロ長調。短く華やかに 4 小節、最後は主和音で伸ばして終わる（ループしない）"),
+            ("ゲームオーバー", "ゲームオーバーの曲。BPM 80、イ短調。下降するメロディで切なく、4〜8 小節で静かに終わる（ループしない）"),
+        };
+        static readonly (string, string)[] DraftPresetsEn =
+        {
+            ("Boss battle (fast, fierce)", "Boss battle theme. About BPM 160, D minor. 16th-note driving bass, fast relentless lead phrases. Strong kick and snare with plenty of fills. Short intro → A → B (modulate up to build) → back to A and loop"),
+            ("Overworld (bright)", "Adventure overworld theme. BPM 140, G major. Upbeat, catchy melody, harmony a third below, bass bouncing on root and fifth. Intro, verse, bridge, chorus, then loop"),
+            ("Town (peaceful)", "Peaceful town theme. BPM 110, F major. Relaxed lilting feel, arpeggiated harmony, light drums. Repeat A and B and loop"),
+            ("Dungeon (ominous)", "Underground dungeon theme. BPM 100, E minor. Chromatic motion and diminished chords, low rolling bass. Sparse melody, drums with space. A and B, then loop"),
+            ("Title screen", "Game title screen theme. BPM 120, C major. Grand, hopeful main theme building toward the end. Intro, theme, development, then loop"),
+            ("Victory fanfare", "Battle victory fanfare. BPM 150, B-flat major. Short and bright, 4 bars, ending on a held tonic chord (no loop)"),
+            ("Game over", "Game over theme. BPM 80, A minor. Sad descending melody, ends quietly in 4-8 bars (no loop)"),
+        };
         public static readonly string[] ModelIds = { "claude-opus-5-5", "claude-sonnet-5-5" };
         public static string[] ModelNames => Loc.English ? ModelNamesEn : ModelNamesJa;
         static readonly string[] ModelNamesJa = { "Opus 5.5（高品質）", "Sonnet 5.5（速い）" };
