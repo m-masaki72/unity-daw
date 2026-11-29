@@ -4,6 +4,8 @@
 
 A Unity project for developing "UniDAW", a chiptune DAW that runs inside the Unity Editor.
 
+![Demo playing (tracker → piano roll)](Packages/com.morilab.unidaw/Documentation~/images/demo.gif)
+
 ![UniDAW tracker view](Packages/com.morilab.unidaw/Documentation~/images/tracker.png)
 
 | Piano roll | Step | Instrument editor |

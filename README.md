@@ -4,6 +4,8 @@
 
 Unity エディタ内で動くチップチューン DAW「UniDAW」の開発用 Unity プロジェクトです。
 
+![再生中のデモ（トラッカー → ピアノロール）](Packages/com.morilab.unidaw/Documentation~/images/demo.gif)
+
 ![UniDAW のトラッカー表示](Packages/com.morilab.unidaw/Documentation~/images/tracker.png)
 
 | ピアノロール | ステップ | 楽器エディタ |

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.52.2] - 2026-11-29
+
+### Added
+- README に再生中のデモの GIF（`Documentation~/images/demo.gif`。IronFortress をトラッカー → ピアノロールで 12 秒）
+
 ## [0.52.1] - 2026-11-29
 
 ### Added

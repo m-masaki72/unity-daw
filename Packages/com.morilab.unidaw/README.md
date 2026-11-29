@@ -2,13 +2,15 @@
 
 **日本語** | [English](README.en.md)
 
+![再生中のデモ（トラッカー → ピアノロール）](Documentation~/images/demo.gif)
+
 ![トラッカー表示（再生中）](Documentation~/images/tracker.png)
 
 | ピアノロール | ステップ | 楽器エディタ |
 |---|---|---|
 | ![ピアノロール](Documentation~/images/pianoroll.png) | ![ステップ](Documentation~/images/step.png) | ![楽器エディタ](Documentation~/images/instrument.png) |
 
-スクリーンショットはデモ曲 IronFortress（Samples~/Demo）。
+スクリーンショットと GIF はデモ曲 IronFortress（Samples~/Demo）。
 
 ## インストール
 Package Manager の「Add package from git URL」で次を指定します：

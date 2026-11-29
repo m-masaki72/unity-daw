@@ -2,13 +2,15 @@
 
 [日本語](README.md) | **English**
 
+![Demo playing (tracker → piano roll)](Documentation~/images/demo.gif)
+
 ![Tracker view (playing)](Documentation~/images/tracker.png)
 
 | Piano roll | Step | Instrument editor |
 |---|---|---|
 | ![Piano roll](Documentation~/images/pianoroll.png) | ![Step](Documentation~/images/step.png) | ![Instrument editor](Documentation~/images/instrument.png) |
 
-Screenshots show the demo song IronFortress (Samples~/Demo).
+Screenshots and the GIF show the demo song IronFortress (Samples~/Demo).
 
 ## Installation
 In the Package Manager, choose "Add package from git URL" and enter:
