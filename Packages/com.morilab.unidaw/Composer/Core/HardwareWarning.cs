@@ -26,7 +26,12 @@ namespace UniDAW.Composer
             switch (NoteRange(song, ch, cell))
             {
                 case -1:
-                    s = song.Kind(ch) == ChannelKind.Triangle
+                    var kind = song.Kind(ch);
+                    s = kind == ChannelKind.VrcPulse
+                        ? Loc.T("⚠ 実機では低すぎます（VRC6 の矩形波は A0 = 27.5 Hz くらいまで）。音程が頭打ちになります", "⚠ Too low for hardware (VRC6 pulse goes down to about A0 = 27.5 Hz). The pitch is clamped")
+                        : kind == ChannelKind.Saw
+                        ? Loc.T("⚠ 実機では低すぎます（ノコギリ波は C1 = 32.7 Hz くらいまで）。音程が頭打ちになります", "⚠ Too low for hardware (sawtooth goes down to about C1 = 32.7 Hz). The pitch is clamped")
+                        : kind == ChannelKind.Triangle
                         ? Loc.T("⚠ 実機では低すぎます（三角波は A0 = 27.5 Hz くらいまで）。音程が頭打ちになります", "⚠ Too low for hardware (triangle goes down to about A0 = 27.5 Hz). The pitch is clamped")
                         : Loc.T("⚠ 実機では低すぎます（矩形波は A1 = 55 Hz くらいまで）。音程が頭打ちになります", "⚠ Too low for hardware (pulse goes down to about A1 = 55 Hz). The pitch is clamped");
                     break;

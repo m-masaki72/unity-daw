@@ -164,7 +164,7 @@ namespace UniDAW
                     volSlide = fx.X - fx.Y;
                     break;
                 case FxType.Duty:
-                    dutyOverride = fx.param & 3;
+                    dutyOverride = voice.kind == ChannelKind.VrcPulse ? fx.param & 7 : fx.param & 3;
                     break;
                 case FxType.NoteCut:
                     cutTick = fx.param;
@@ -271,13 +271,13 @@ namespace UniDAW
             else
             {
                 double hz = NoteText.MidiToHz(p);
-                bool nes = voice.kind == ChannelKind.Pulse || voice.kind == ChannelKind.Triangle;
-                bool tri = voice.kind == ChannelKind.Triangle;
+                bool tri = voice.kind == ChannelKind.Triangle, saw = voice.kind == ChannelKind.Saw;
+                bool nes = voice.kind == ChannelKind.Pulse || tri || voice.kind == ChannelKind.VrcPulse || saw;
                 int t = tri ? NesApu.TrianglePeriod(hz) : voice.kind == ChannelKind.VrcPulse ? NesApu.Vrc6PulsePeriod(hz)
                     : voice.kind == ChannelKind.Saw ? NesApu.SawPeriod(hz) : NesApu.PulsePeriod(hz);
-                bool audible = !nes || t >= (tri ? NesApu.TriangleMinPeriod : NesApu.PulseMinPeriod);
+                bool audible = !nes || t >= (tri ? NesApu.TriangleMinPeriod : voice.kind == ChannelKind.Pulse ? NesApu.PulseMinPeriod : 1);
                 // 実機準拠なら周期レジスタに丸めた音程（実機で鳴らない短い周期は無音）
-                voice.freq = !hardware || !nes ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : NesApu.PulseHz(t);
+                voice.freq = !hardware || !nes ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : saw ? NesApu.SawHz(t) : NesApu.PulseHz(t);
                 voice.duty = voice.kind == ChannelKind.VrcPulse ? duty & 7 : duty & 3;
                 if (voice.kind == ChannelKind.Wave) voice.wave = (inst?.WaveOrDefault) ?? UniDAW.Instrument.DefaultWave;
                 HwPeriod = t;

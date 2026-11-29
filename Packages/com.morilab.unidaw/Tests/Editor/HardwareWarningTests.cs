@@ -17,6 +17,25 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void NoteRange_Vrc6GoesLower()
+        {
+            Assert.AreEqual(0, NesApu.NoteRange(ChannelKind.VrcPulse, 21), "VRC6 の矩形波は 12 ビットで A0 まで");
+            Assert.AreEqual(-1, NesApu.NoteRange(ChannelKind.VrcPulse, 20));
+            Assert.AreEqual(0, NesApu.NoteRange(ChannelKind.Saw, 24), "ノコギリ波は C1 まで");
+            Assert.AreEqual(-1, NesApu.NoteRange(ChannelKind.Saw, 23));
+            Assert.AreEqual(0, NesApu.NoteRange(ChannelKind.VrcPulse, 127));
+
+            var s = Song.CreateDefault(16);
+            s.SetChips(ChipBase.Famicom, false, ChipExpansion.Vrc6, 4);
+            s.hardwareAccurate = true;
+            var low = Cell.NoteCell(20, 0);
+            Assert.AreEqual(-1, HardwareWarning.NoteRange(s, 4, low));
+            Assert.AreEqual(-1, HardwareWarning.NoteRange(s, 6, Cell.NoteCell(23, 0)));
+            StringAssert.Contains("VRC6", CellDescription.Describe(s, 4, low));
+            UnityEngine.Object.DestroyImmediate(s);
+        }
+
+        [Test]
         public void Warnings_OnlyInHardwareMode()
         {
             var s = Song.CreateDefault(16);

@@ -28,18 +28,27 @@ namespace UniDAW
         public static int SawPeriod(double hz) => Period(hz, 14, Vrc6MaxPeriod);
         public static double PulseHz(int period) => CpuClock / (16.0 * (period + 1));
         public static double TriangleHz(int period) => CpuClock / (32.0 * (period + 1));
+        public static double SawHz(int period) => CpuClock / (14.0 * (period + 1));
 
         /// <summary>
         /// その音が実機の周期レジスタに収まるか：-1 = 低すぎる（11 ビットに入らず頭打ち）、1 = 高すぎる（鳴らない）、0 = 鳴る。
-        /// 矩形波は約 54.6 Hz〜12.4 kHz、三角波は約 27.3 Hz〜18.6 kHz。ノイズはいつも 0。
+        /// 矩形波は約 54.6 Hz〜12.4 kHz、三角波は約 27.3 Hz〜18.6 kHz。VRC6 は 12 ビットで、矩形波は約 27.3 Hz、ノコギリ波は約 31.2 Hz まで下がる。
+        /// ノイズ・DPCM・波形メモリはいつも 0。
         /// </summary>
         public static int NoteRange(ChannelKind kind, double midi)
         {
-            if (kind != ChannelKind.Pulse && kind != ChannelKind.Triangle) return 0;
-            int div = kind == ChannelKind.Pulse ? 16 : 32;
+            int div, max, min;
+            switch (kind)
+            {
+                case ChannelKind.Pulse: div = 16; max = MaxPeriod; min = PulseMinPeriod; break;
+                case ChannelKind.Triangle: div = 32; max = MaxPeriod; min = TriangleMinPeriod; break;
+                case ChannelKind.VrcPulse: div = 16; max = Vrc6MaxPeriod; min = 1; break;
+                case ChannelKind.Saw: div = 14; max = Vrc6MaxPeriod; min = 1; break;
+                default: return 0;
+            }
             double raw = Math.Round(CpuClock / (div * NoteText.MidiToHz(midi))) - 1;
-            if (raw > MaxPeriod) return -1;
-            return raw < (kind == ChannelKind.Pulse ? PulseMinPeriod : TriangleMinPeriod) ? 1 : 0;
+            if (raw > max) return -1;
+            return raw < min ? 1 : 0;
         }
 
         /// <summary>
