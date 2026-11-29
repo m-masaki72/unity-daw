@@ -138,6 +138,8 @@ namespace UniDAW.Composer
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
                     Set(ui.f[c, 1], cell.instrument >= 0 ? cell.instrument.ToString("X2") : "..", cell.instrument < 0, ghost);
                     Set(ui.f[c, 2], cell.volume >= 0 ? cell.volume.ToString("X") : ".", cell.volume < 0, ghost);
+                    ui.f[c, 0].EnableInClassList("hw-warn", HardwareWarning.NoteRange(song, c, cell) != 0);
+                    ui.f[c, 2].EnableInClassList("hw-warn", HardwareWarning.IgnoredVolume(song, c, cell));
                     SetFx(ui.f[c, 3], ui.f[c, 4], cell.fx1, ghost);
                     SetFx(ui.f[c, 5], ui.f[c, 6], cell.fx2, ghost);
                     string flag = cell.HasCondition ? "?" : (cell.probability < 100 ? "%" : "");

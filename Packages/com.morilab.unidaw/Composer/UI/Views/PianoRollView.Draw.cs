@@ -167,12 +167,12 @@ namespace UniDAW.Composer
                     int from = n.start + offset;
                     if (from >= len) continue;
                     int to = Math.Min(len, n.End + offset);
-                    DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start));
+                    DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start), HardwareWarning.Any(song, ch, n.cell));
                 }
             }
         }
 
-        void DrawNote(Painter2D p, int from, int to, RollNote n, Color col, bool ghost, bool selected)
+        void DrawNote(Painter2D p, int from, int to, RollNote n, Color col, bool ghost, bool selected, bool warn)
         {
             if (n.pitch < lo || n.pitch > hi) return;
             float y = YOf(n.pitch) + 1;
@@ -186,6 +186,13 @@ namespace UniDAW.Composer
             p.FillRect(x, y, wd, ht, c);
             p.FillRect(x, y, 3, ht, new Color(1f, 1f, 1f, 0.6f)); // 発音位置
             if (!n.cell.fx1.IsEmpty || !n.cell.fx2.IsEmpty) p.FillRect(x + wd - 4, y + 1, 3, 3, new Color(1f, 1f, 1f, 0.9f)); // エフェクト付き
+            if (warn) // 実機で思った通りに鳴らない：橙の枠
+            {
+                var w = new Color(1f, 0.55f, 0.2f, ghost ? 0.5f : 1f);
+                p.FillRect(x, y, wd, 1, w);
+                p.FillRect(x, y + ht - 1, wd, 1, w);
+                p.FillRect(x + wd - 1, y, 1, ht, w);
+            }
         }
     }
 }

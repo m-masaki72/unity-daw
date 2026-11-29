@@ -30,6 +30,8 @@ namespace UniDAW.Composer
             if (cell.probability < 100) sb.Append(Loc.T("発音確率 ", "Chance ")).Append(cell.probability).Append("%\n");
             if (cell.HasCondition) sb.Append(Loc.T("条件 ", "Condition ")).Append(cell.condA).Append(':').Append(cell.condB)
                 .Append(Loc.T("（", " (")).Append(cell.condB).Append(Loc.T(" 回に 1 回、", ": once every ")).Append(cell.condA).Append(Loc.T(" 回目だけ鳴らす）\n", " passes, on pass "));
+            string hw = HardwareWarning.Describe(song, ch, cell);
+            if (hw != null) sb.Append(hw).Append('\n');
             return sb.Length == 0 ? null : sb.ToString().TrimEnd('\n');
         }
 

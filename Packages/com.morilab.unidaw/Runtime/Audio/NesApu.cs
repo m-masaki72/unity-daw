@@ -23,6 +23,19 @@ namespace UniDAW
         public static double PulseHz(int period) => CpuClock / (16.0 * (period + 1));
         public static double TriangleHz(int period) => CpuClock / (32.0 * (period + 1));
 
+        /// <summary>
+        /// その音が実機の周期レジスタに収まるか：-1 = 低すぎる（11 ビットに入らず頭打ち）、1 = 高すぎる（鳴らない）、0 = 鳴る。
+        /// 矩形波は約 54.6 Hz〜12.4 kHz、三角波は約 27.3 Hz〜18.6 kHz。ノイズはいつも 0。
+        /// </summary>
+        public static int NoteRange(ChannelKind kind, double midi)
+        {
+            if (kind != ChannelKind.Pulse && kind != ChannelKind.Triangle) return 0;
+            int div = kind == ChannelKind.Pulse ? 16 : 32;
+            double raw = Math.Round(CpuClock / (div * NoteText.MidiToHz(midi))) - 1;
+            if (raw > MaxPeriod) return -1;
+            return raw < (kind == ChannelKind.Pulse ? PulseMinPeriod : TriangleMinPeriod) ? 1 : 0;
+        }
+
         static int Period(double hz, int div) =>
             hz <= 0 ? MaxPeriod : (int)Math.Max(0, Math.Min(MaxPeriod, Math.Round(CpuClock / (div * hz)) - 1));
 
