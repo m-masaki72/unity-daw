@@ -130,8 +130,8 @@ namespace UniDAW
                         cur = new Track { name = Quoted(rest) };
                         if (h.Length >= 3)
                         {
-                            cur.rows = Clamp(h[0], 1, Pattern.MaxRows);
-                            cur.speed = Clamp(h[1], 1, 31);
+                            cur.rows = Math.Clamp(h[0], 1, Pattern.MaxRows);
+                            cur.speed = Math.Clamp(h[1], 1, 31);
                             cur.tempo = Math.Max(1, h[2]);
                         }
                         tracks.Add(cur);
@@ -296,7 +296,7 @@ namespace UniDAW
             if (!changed) return -1;
             int bpm = (int)Math.Round(head.tempo * 24.0 / head.speed / head.rowsPerBeat);
             if (bpm < 0x20 || bpm > 0xFF) report.clampedTempo++;
-            return Clamp(bpm, 0x20, 0xFF);
+            return Math.Clamp(bpm, 0x20, 0xFF);
         }
 
         /// <summary>FamiTracker がチャンネルに持ち越す音量・エフェクト・楽器を、UniDAW のセルに書き足す。</summary>
@@ -360,7 +360,7 @@ namespace UniDAW
                 cell.note = kind == ChannelKind.Triangle ? Math.Max(NoteText.MinNote, note - 12) : note;
             if (tok.Length > 1 && TryHex(tok[1], out int ins))
                 cell.instrument = instMap != null && instMap.TryGetValue(ins, out int mapped) ? mapped : -1;
-            if (tok.Length > 2 && TryHex(tok[2], out int vol)) cell.volume = Clamp(vol, 0, 15);
+            if (tok.Length > 2 && TryHex(tok[2], out int vol)) cell.volume = Math.Clamp(vol, 0, 15);
             if (n == "---") AddFx(ref cell, new Fx(FxType.NoteCut, 0), ref report); // リリースの尾を鳴らさず即止める
             foreach (var f in FxTokens(text))
             {
@@ -391,7 +391,7 @@ namespace UniDAW
             }
             if (setting == 2)
                 for (int i = 1; i < seq.values.Length; i++) seq.values[i] += seq.values[i - 1];
-            for (int i = 0; i < seq.values.Length; i++) seq.values[i] = Clamp(seq.values[i], -24, 24);
+            for (int i = 0; i < seq.values.Length; i++) seq.values[i] = Math.Clamp(seq.values[i], -24, 24);
             return seq;
         }
 
@@ -405,7 +405,7 @@ namespace UniDAW
             var v = seq.values;
             if (setting == 1)
                 for (int i = v.Length - 1; i > 0; i--) v[i] -= v[i - 1];
-            for (int i = 0; i < v.Length; i++) v[i] = Clamp(-v[i], -32, 32);
+            for (int i = 0; i < v.Length; i++) v[i] = Math.Clamp(-v[i], -32, 32);
             return seq;
         }
 
@@ -433,7 +433,6 @@ namespace UniDAW
             return a >= 0 && b > a ? s.Substring(a + 1, b - a - 1).Replace("\"\"", "\"").Replace("\\\"", "\"") : "";
         }
 
-        static int Clamp(int v, int lo, int hi) => Math.Max(lo, Math.Min(hi, v));
         static int Int(string s) => int.TryParse(s.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) ? v : 0;
         static int Hex(string s) => TryHex(s.Trim(), out int v) ? v : -1;
         static bool TryHex(string s, out int v) => int.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v);

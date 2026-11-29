@@ -63,10 +63,10 @@ namespace UniDAW
             for (int i = 0; i < instCount; i++)
             {
                 var inst = song.instruments[i] ?? new Instrument();
-                int vol = WriteMacro(macros, 0, i, inst.volume, v => Clamp(v, 0, 15));
+                int vol = WriteMacro(macros, 0, i, inst.volume, v => Math.Clamp(v, 0, 15));
                 int arp = WriteMacro(macros, 1, i, inst.arpeggio, v => v);
                 int pitch = WriteMacro(macros, 2, i, inst.pitch, v => -v); // FamiTracker は周期の増減（+ で下がる）
-                int duty = WriteMacro(macros, 4, i, inst.duty, v => Clamp(v, 0, 3));
+                int duty = WriteMacro(macros, 4, i, inst.duty, v => Math.Clamp(v, 0, 3));
                 insts.Append(F("INST2A03 {0,3} {1,5} {2,3} {3,3} {4,3} {5,3} ", i, vol, arp, pitch, -1, duty)).Append(Quote(inst.name)).Append('\n');
             }
             sb.Append("# Macros\n").Append(macros).Append("\n# DPCM samples\n\n# Instruments\n").Append(insts).Append('\n');
@@ -198,7 +198,7 @@ namespace UniDAW
                 {
                     if (kind == ChannelKind.Triangle) n += 12; // FamiTracker の三角波は書いた音名より 1 オクターブ低く鳴る
                     if (n < MinFtNote || n > MaxFtNote) report.clampedNotes++;
-                    note = NoteText.Format(Clamp(n, MinFtNote, MaxFtNote), kind);
+                    note = NoteText.Format(Math.Clamp(n, MinFtNote, MaxFtNote), kind);
                 }
             }
             else if (cell.IsOff)
@@ -258,7 +258,7 @@ namespace UniDAW
             }
 
             string inst2 = cell.instrument >= 0 ? cell.instrument.ToString("X2", CultureInfo.InvariantCulture) : "..";
-            string vol = volume >= 0 ? Clamp(volume, 0, 15).ToString("X", CultureInfo.InvariantCulture) : ".";
+            string vol = volume >= 0 ? Math.Clamp(volume, 0, 15).ToString("X", CultureInfo.InvariantCulture) : ".";
             return Column(note, inst2, vol, fx, FxColumns);
         }
 
@@ -323,11 +323,10 @@ namespace UniDAW
         {
             int t = (int)Math.Round(bpm * rpb * speed / 24.0);
             if (t < 32 || t > 255) report.clampedTempo++;
-            return Clamp(t, 32, 255);
+            return Math.Clamp(t, 32, 255);
         }
 
         static string Quote(string s) => "\"" + (s ?? "").Replace("\"", "\"\"").Replace("\n", " ") + "\"";
         static string F(string format, params object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
-        static int Clamp(int v, int lo, int hi) => Math.Max(lo, Math.Min(hi, v));
     }
 }

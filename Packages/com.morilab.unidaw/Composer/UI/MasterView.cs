@@ -60,8 +60,8 @@ namespace UniDAW.Composer
             chain.Add(row);
             for (int i = 0; i < Params.Length; i++)
             {
-                if (i == 0) chain.Add(Caption("EQ / Width"));
-                if (i == 4) chain.Add(Caption("Comp / Limiter"));
+                if (i == 0) chain.Add(ComposerContext.Caption("EQ / Width"));
+                if (i == 4) chain.Add(ComposerContext.Caption("Comp / Limiter"));
                 AddFader(chain, i);
             }
             reduction = new Label { tooltip = Loc.T("ゲインリダクション：コンプ・リミッターが下げている量（再生中）", "Gain reduction: how much the compressor and limiter pull down (while playing)") };
@@ -98,7 +98,7 @@ namespace UniDAW.Composer
             an.Add(at);
             var arow = new VisualElement();
             arow.AddToClassList("cd-btnrow");
-            target = new MenuChip(ShowTargetMenu, Loc.T("目標ラウドネス（統合 LUFS）。配信サービスは -14 前後で再生音量をそろえる", "Target loudness (integrated LUFS). Streaming services normalise to about -14"));
+            target = new MenuChip(a => ctx.ShowChoiceMenu(a, SongMaster.TargetNames, System.Array.FindIndex(SongMaster.TargetChoices, v => Mathf.Approximately(M.TargetLufs, v)), i => M.SetTarget(SongMaster.TargetChoices[i])), Loc.T("目標ラウドネス（統合 LUFS）。配信サービスは -14 前後で再生音量をそろえる", "Target loudness (integrated LUFS). Streaming services normalise to about -14"));
             analyze = new Button(() => M.Analyze()) { text = Loc.T("解析", "Analyze"), tooltip = Loc.T("曲を 1 周レンダリングして、ラウドネス・ピーク・帯域・チャンネルごとの音量を測る", "Render the song once and measure loudness, peak, bands and per-channel level") };
             match = new Button(() => M.MatchLoudness()) { text = Loc.T("ラウドネスを合わせる", "Match Loudness"), tooltip = Loc.T("目標ラウドネスになるようにマスターのゲインを決める（マスターとリミッターも ON になる）", "Set the master gain to reach the target loudness (turns master and limiter on)") };
             arow.Add(target);
@@ -119,13 +119,6 @@ namespace UniDAW.Composer
             report.AddToClassList("cd-master-report");
             an.Add(report);
             Add(an);
-        }
-
-        static Label Caption(string text)
-        {
-            var l = new Label(text);
-            l.AddToClassList("cd-fx-caption");
-            return l;
         }
 
         void AddFader(VisualElement parent, int i)
@@ -149,17 +142,6 @@ namespace UniDAW.Composer
             parent.Add(row);
             faders[i] = f;
             values[i] = val;
-        }
-
-        void ShowTargetMenu(VisualElement anchor)
-        {
-            var menu = ctx.NewMenu();
-            for (int i = 0; i < SongMaster.TargetChoices.Length; i++)
-            {
-                float v = SongMaster.TargetChoices[i];
-                menu.AddItem(SongMaster.TargetNames[i], Mathf.Approximately(M.TargetLufs, v), () => M.SetTarget(v));
-            }
-            menu.DropDown(anchor.worldBound);
         }
 
         public void Refresh()

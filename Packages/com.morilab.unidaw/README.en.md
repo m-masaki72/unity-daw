@@ -73,6 +73,7 @@ Dependencies only go from top to bottom. `Runtime/`, `Composer/` and `Editor/` a
 - Add new editing commands to Composer and only call them from the UI (`ComposerSession` handles Undo and read-only checks in one place)
 - A new view implements `IPatternView` (returning its own `PatternViewKind` from `Kind`), is added in `ComposerRoot.BuildCenter`, and **appends** a value to `PatternViewKind`
 - Hosts are per screen: use `ComposerSession.Platform` (Undo, dirty, read-only, clock, menus, audio), and use `DawPlatform.Current` only for global settings such as key bindings and the API key. `ComposerSession.SongModified` fires when the song changes (subscribe to it for auto-save etc.)
+- Shared UI helpers live in `ComposerContext` (`ShowChoiceMenu`: pick-one menu, `Title` / `Caption` / `StyledLabel`: headings). Do not re-create them per panel
 - Song files are read and written by `SongIO` (Runtime); the import / export / duplicate flows are in `SongFilesBase`. A new host only implements how files are picked and where they go (`PickImportFile` / `Store` / `PickExportPath` / `PickExportFolder`). Hosts that need snapshot Undo use `SnapshotUndo`
 - Only one screen receives MIDI input (the one where the cursor last moved; `ComposerSession.ClaimMidiInput`)
 - Audio / Midi / Model don't use UnityEngine runtime APIs (they run on the audio thread, in tests and from the CLI)

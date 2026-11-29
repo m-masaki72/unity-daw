@@ -36,8 +36,9 @@ EditMode テストのみ（`Packages/com.morilab.unidaw/Tests/Editor`、asmdef `
 | Theory | `Runtime/Theory` | スケール・コード・伴奏・メロディ生成（Assist 用） |
 | Unity | `Runtime/Unity` | `UniDAWPlayer` / `UniDAWVisualizer`（ゲーム組み込み用コンポーネント） |
 | Composer Services | `Composer/Services` | Claude クライアント・楽器プリセット・MIDI 入力の橋渡し |
-| Composer | `Composer/Core` | 作曲画面の状態と編集操作。UIElements 非依存。ホスト機能は `Platform/` の `IDawPlatform` / `ISongFiles` 越し |
+| Composer | `Composer/Core` | 作曲画面の状態と編集操作。UIElements 非依存。ホスト機能は `Composer/Core/Platform/` の `IDawPlatform` / `ISongFiles` 越し |
 | UI | `Composer/UI` | パネル、`Views/`、`Controls/`、`UniDAW.uss` |
+| Runtime Host | `Composer/Runtime` | `UniDAWComposer`（ゲーム内 DAW）・`RuntimeDawPlatform` / `RuntimeSongFiles` |
 | Editor Services | `Editor/Services` | アセット入出力・MIDI インポーター・CLI・プレビュー音声 |
 | Editor Host | `Editor/UI` | `UniDAWWindow`（配置と配線のみ）、`Host/`（`IDawPlatform` / `ISongFiles` のエディタ実装） |
 

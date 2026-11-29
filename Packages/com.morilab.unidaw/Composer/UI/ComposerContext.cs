@@ -29,6 +29,18 @@ namespace UniDAW.Composer
         /// <summary>この画面のホストに出すメニュー。</summary>
         public DawMenu NewMenu() => new DawMenu(Platform);
 
+        /// <summary>names から 1 つ選ぶメニューを anchor の下に出す（current に印、選ぶと pick(番号)）。</summary>
+        public void ShowChoiceMenu(VisualElement anchor, string[] names, int current, Action<int> pick)
+        {
+            var m = NewMenu();
+            for (int i = 0; i < names.Length; i++)
+            {
+                int k = i;
+                m.AddItem(names[i], i == current, () => pick(k));
+            }
+            m.DropDown(anchor.worldBound);
+        }
+
         /// <summary>キー入力をパターン編集エリアへ戻す。</summary>
         public void FocusMain() => root.FocusMain();
 
@@ -50,10 +62,15 @@ namespace UniDAW.Composer
             return row;
         }
 
-        public static Label Title(string text)
+        public static Label Title(string text) => StyledLabel(text, "cd-panel-title");
+
+        /// <summary>ミキサー・マスターの区切り見出し。</summary>
+        public static Label Caption(string text) => StyledLabel(text, "cd-fx-caption");
+
+        public static Label StyledLabel(string text, string className)
         {
             var l = new Label(text);
-            l.AddToClassList("cd-panel-title");
+            l.AddToClassList(className);
             return l;
         }
     }

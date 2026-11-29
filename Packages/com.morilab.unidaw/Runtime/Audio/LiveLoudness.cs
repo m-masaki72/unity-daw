@@ -33,7 +33,7 @@ namespace UniDAW
             {
                 if (dirty)
                 {
-                    integrated = Gate(blocks);
+                    integrated = LoudnessMeter.Gate(blocks);
                     dirty = false;
                 }
                 return integrated;
@@ -64,8 +64,8 @@ namespace UniDAW
             if (peak > 0f) PeakDb = Math.Max(PeakDb, 20f * (float)Math.Log10(peak));
             int n = sub.Count;
             double m = Mean(n, 4);
-            MomentaryLufs = Lufs(m);
-            ShortTermLufs = Lufs(Mean(n, 30));
+            MomentaryLufs = LoudnessMeter.Lufs(m);
+            ShortTermLufs = LoudnessMeter.Lufs(Mean(n, 30));
             history.Add(ShortTermLufs);
             if (n >= 4)
             {
@@ -80,27 +80,6 @@ namespace UniDAW
             double s = 0;
             for (int i = n - k; i < n; i++) s += sub[i];
             return s / k;
-        }
-
-        static float Lufs(double meanSquare) => meanSquare > 1e-20 ? -0.691f + 10f * (float)Math.Log10(meanSquare) : float.NegativeInfinity;
-
-        /// <summary>BS.1770 のゲート（-70 LUFS の絶対ゲートと -10 LU の相対ゲート）。</summary>
-        static float Gate(List<double> z)
-        {
-            double sum = 0;
-            int cnt = 0;
-            foreach (var b in z)
-                if (Lufs(b) > -70f) { sum += b; cnt++; }
-            if (cnt == 0) return float.NegativeInfinity;
-            float rel = Lufs(sum / cnt) - 10f;
-            sum = 0;
-            cnt = 0;
-            foreach (var b in z)
-            {
-                float l = Lufs(b);
-                if (l > -70f && l > rel) { sum += b; cnt++; }
-            }
-            return cnt > 0 ? Lufs(sum / cnt) : float.NegativeInfinity;
         }
     }
 

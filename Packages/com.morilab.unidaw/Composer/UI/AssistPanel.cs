@@ -68,15 +68,14 @@ namespace UniDAW.Composer
             taskHelp.AddToClassList("cd-assist-help");
             ai.Add(taskHelp);
             scopeRow = Row(ai);
-            scopeInfo = new Label();
-            scopeInfo.AddToClassList("cd-assist-info");
+            scopeInfo = Info();
             scopeRow.Add(scopeInfo);
             aiRowsBox = new NumberBox(Loc.T("長さ（行）", "Rows"), 1, Pattern.MaxRows, 1, "0", v => A.SetRows((int)v), Loc.T("選択がないときに書く長さ（カーソル行から）", "Length to write from the cursor row when nothing is selected"));
             scopeRow.Add(aiRowsBox);
 
             var promptHead = Row(ai);
             promptHead.Add(Step(Loc.T("② どんな感じに？", "② How should it sound?")));
-            templateChip = new MenuChip(a => ShowMenu(a, ClaudePrompt.DraftPresets.Select(p => p.name).ToArray(), -1, i => { C.UseDraftPreset(i); aiPrompt.SetValueWithoutNotify(ctx.State.aiPrompt); Refresh(); }),
+            templateChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ClaudePrompt.DraftPresets.Select(p => p.name).ToArray(), -1, i => { C.UseDraftPreset(i); aiPrompt.SetValueWithoutNotify(ctx.State.aiPrompt); Refresh(); }),
                 Loc.T("曲の下書きのひな形（ボス戦・フィールドなど）。選ぶと依頼欄に入る。書き足してから頼んでよい", "Song draft templates (boss battle, overworld, ...). Picking one fills the request box; edit it before sending if you like")) { Text = Loc.T("ひな形から選ぶ", "Pick a template") };
             promptHead.Add(templateChip);
             aiPrompt = new TextField { multiline = true, tooltip = Loc.T("頼みたいことを自由に書く。空欄でも頼めます", "Describe what you want in your own words. It can be left empty") };
@@ -92,8 +91,7 @@ namespace UniDAW.Composer
             var sendRow = Row(ai);
             sendRow.Add(aiSend);
             sendRow.Add(aiCancel);
-            aiStatus = new Label();
-            aiStatus.AddToClassList("cd-assist-info");
+            aiStatus = Info();
             ai.Add(aiStatus);
 
             // 曲の下書きの進行
@@ -104,8 +102,7 @@ namespace UniDAW.Composer
             draftRow.Add(draftNextButton);
             draftRow.Add(draftAutoChip);
             draftRow.Add(draftFinishChip);
-            draftInfo = new Label();
-            draftInfo.AddToClassList("cd-assist-info");
+            draftInfo = Info();
             ai.Add(draftInfo);
 
             // 結果：候補の切り替え（元 / 案1..）と試聴・手直し
@@ -133,15 +130,13 @@ namespace UniDAW.Composer
                 tooltip = Loc.T("いま書き込まれている案を、依頼欄の言葉（例：後半をもっと跳ねて / 最後は主音で終わって）で直した 3 案をもらう。「元に戻す」は最初の依頼の前に戻る", "Get 3 revisions of the current option, following the request box (e.g. more bounce in the second half / end on the tonic). Original returns to before the first request"),
             };
             candRow2.Add(refineButton);
-            var candHint = new Label(Loc.T("案を押すと書き込まれます。直したいことを ② に書いて「この案を直す」も使えますわ。", "Pressing an option writes it in. Write what to change in ② and press Refine This to tweak it."));
-            candHint.AddToClassList("cd-assist-info");
+            var candHint = Info(Loc.T("案を押すと書き込まれます。直したいことを ② に書いて「この案を直す」も使えますわ。", "Pressing an option writes it in. Write what to change in ② and press Refine This to tweak it."));
             candBox.Add(candHint);
 
             // 講評と次の一手
             critiqueBox = new VisualElement();
             ai.Add(critiqueBox);
-            critiqueText = new Label();
-            critiqueText.AddToClassList("cd-assist-info");
+            critiqueText = Info();
             critiqueBox.Add(critiqueText);
             nextRow = Row(critiqueBox);
 
@@ -150,8 +145,7 @@ namespace UniDAW.Composer
             more.AddToClassList("cd-assist-more");
             ai.Add(more);
             var lockRow = Row(more);
-            var lockLabel = new Label(Loc.T("書き換えないチャンネル", "Keep channels"));
-            lockLabel.AddToClassList("cd-assist-info");
+            var lockLabel = Info(Loc.T("書き換えないチャンネル", "Keep channels"));
             lockRow.Add(lockLabel);
             for (int ch = 0; ch < lockChips.Length; ch++)
             {
@@ -160,16 +154,15 @@ namespace UniDAW.Composer
                 lockRow.Add(lockChips[ch]);
             }
             var barRow = Row(more);
-            var barLabel = new Label(Loc.T("書き換えない小節", "Keep bars"));
-            barLabel.AddToClassList("cd-assist-info");
+            var barLabel = Info(Loc.T("書き換えない小節", "Keep bars"));
             barRow.Add(barLabel);
             lockBars = new TextField { isDelayed = true, tooltip = Loc.T("書き換えさせない小節（パターン内の 1 始まり）。例: 1, 3-4。そこにある音は残し、提案はつながるように書かせます", "Bars to keep (1-based within the pattern). e.g. 1, 3-4. Notes there stay and the suggestion is written to connect with them") };
             lockBars.AddToClassList("cd-assist-bars");
             lockBars.RegisterValueChangedCallback(e => C.SetLockBars(e.newValue));
             barRow.Add(lockBars);
             var setRow = Row(more);
-            aiModelChip = new MenuChip(a => ShowMenu(a, ClaudePrompt.ModelNames, ctx.State.aiModel, C.SetModel), Loc.T("使うモデル", "Model"));
-            aiBackendChip = new MenuChip(a => ShowMenu(a, ClaudeClient.BackendNames, (int)ClaudeClient.Backend, i => { ClaudeClient.Backend = (ClaudeBackend)i; Refresh(); }),
+            aiModelChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ClaudePrompt.ModelNames, ctx.State.aiModel, C.SetModel), Loc.T("使うモデル", "Model"));
+            aiBackendChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ClaudeClient.BackendNames, (int)ClaudeClient.Backend, i => { ClaudeClient.Backend = (ClaudeBackend)i; Refresh(); }),
                 Loc.T("接続方法：自動（API キーがあれば API、なければローカルの Claude Code）/ Claude Code（claude -p、ログイン済みのアカウントを使う）/ API キー", "Connection: Auto (API if a key is set, otherwise local Claude Code) / Claude Code (claude -p, uses the logged-in account) / API key"));
             setRow.Add(aiModelChip);
             setRow.Add(aiBackendChip);
@@ -181,14 +174,12 @@ namespace UniDAW.Composer
             keyRow.Add(keyField);
             keyRow.Add(new Button(() => { ClaudeClient.StoredKey = keyField.value; keyField.SetValueWithoutNotify(""); keyRow.style.display = DisplayStyle.None; Refresh(); }) { text = Loc.T("保存", "Save"), tooltip = Loc.T("API キーをこの PC に保存", "Save the API key on this PC") });
             keyRow.Add(new Button(() => { ClaudeClient.StoredKey = ""; Refresh(); }) { text = Loc.T("消去", "Clear"), tooltip = Loc.T("保存した API キーを消す", "Remove the saved API key") });
-            keyInfo = new Label();
-            keyInfo.AddToClassList("cd-assist-info");
+            keyInfo = Info();
             more.Add(keyInfo);
 
             // ---- スケール補正（キーは Inspector タブの Song で選ぶ）
             var key = Section("Scale");
-            scaleInfo = new Label();
-            scaleInfo.AddToClassList("cd-assist-info");
+            scaleInfo = Info();
             key.Add(scaleInfo);
             key.Add(ComposerContext.ButtonRow(
                 new Button(() => { A.ConformToScale(false); ctx.FocusMain(); }) { text = "Conform", tooltip = Loc.T("ピアノロールの選択（なければカーソルのチャンネル）のスケール外の音を最寄りの音へ", "Move out-of-scale notes in the piano roll selection (or the cursor channel) to the nearest scale note") },
@@ -201,9 +192,9 @@ namespace UniDAW.Composer
             chordField.RegisterValueChangedCallback(e => A.SetChords(e.newValue));
             acc.Add(chordField);
             var partRow = Row(acc);
-            bassChip = new MenuChip(a => ShowMenu(a, Accompaniment.BassNames, (int)ctx.State.assistBass, i => A.SetBassStyle((BassStyle)i)), Loc.T("ベース（Triangle）", "Bass (Triangle)"));
-            chordChip = new MenuChip(a => ShowMenu(a, Accompaniment.ChordNames, (int)ctx.State.assistChord, i => A.SetChordStyle((ChordStyle)i)), Loc.T("和音（Pulse 2）", "Chords (Pulse 2)"));
-            drumChip = new MenuChip(a => ShowMenu(a, Accompaniment.DrumNames, (int)ctx.State.assistDrums, i => A.SetDrumStyle((DrumStyle)i)), Loc.T("ドラム（Noise）", "Drums (Noise)"));
+            bassChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.BassNames, (int)ctx.State.assistBass, i => A.SetBassStyle((BassStyle)i)), Loc.T("ベース（Triangle）", "Bass (Triangle)"));
+            chordChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.ChordNames, (int)ctx.State.assistChord, i => A.SetChordStyle((ChordStyle)i)), Loc.T("和音（Pulse 2）", "Chords (Pulse 2)"));
+            drumChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.DrumNames, (int)ctx.State.assistDrums, i => A.SetDrumStyle((DrumStyle)i)), Loc.T("ドラム（Noise）", "Drums (Noise)"));
             fillChip = new ToggleChip("Fill", A.SetFill, Loc.T("最後の 1 拍をスネアのフィルに", "Turn the last beat into a snare fill"));
             partRow.Add(bassChip);
             partRow.Add(chordChip);
@@ -211,8 +202,7 @@ namespace UniDAW.Composer
             partRow.Add(fillChip);
             acc.Add(ComposerContext.ButtonRow(
                 new Button(() => { A.GenerateAccompaniment(); ctx.FocusMain(); }) { text = Loc.T("伴奏を生成", "Generate Backing"), tooltip = Loc.T("Pulse 2 / Triangle / Noise を作り直す（「なし」のパートはそのまま。Ctrl+Z で戻せます）", "Rewrite Pulse 2 / Triangle / Noise (parts set to None are kept; Ctrl+Z undoes)") }));
-            chordInfo = new Label();
-            chordInfo.AddToClassList("cd-assist-info");
+            chordInfo = Info();
             acc.Add(chordInfo);
 
             // ---- メロディ
@@ -226,8 +216,7 @@ namespace UniDAW.Composer
             mel.Add(ComposerContext.ButtonRow(
                 new Button(() => { A.ContinueMelody(false); ctx.FocusMain(); }) { text = Loc.T("続きを提案", "Continue"), tooltip = Loc.T("カーソルのチャンネルで、選択の直後（なければカーソル行）からメロディを提案。曲中のフレーズから学習します", "Suggest a melody on the cursor channel, after the selection (or from the cursor row). Learns from phrases in the song") },
                 rerollButton));
-            var hint = new Label(Loc.T("曲の中のフレーズから音の動きとリズムを学びます。キーとコードを入れると、より音楽的になりますわ。", "Learns note movement and rhythm from phrases in the song. Setting a key and chords makes it more musical."));
-            hint.AddToClassList("cd-assist-info");
+            var hint = Info(Loc.T("曲の中のフレーズから音の動きとリズムを学びます。キーとコードを入れると、より音楽的になりますわ。", "Learns note movement and rhythm from phrases in the song. Setting a key and chords makes it more musical."));
             mel.Add(hint);
 
         }
@@ -243,18 +232,14 @@ namespace UniDAW.Composer
             return sec;
         }
 
-        static Label Step(string text)
-        {
-            var l = new Label(text);
-            l.AddToClassList("cd-assist-step");
-            return l;
-        }
+        static Label Step(string text) => ComposerContext.StyledLabel(text, "cd-assist-step");
+        static Label Info(string text = "") => ComposerContext.StyledLabel(text, "cd-assist-info");
 
         /// <summary>依頼がどこを書き換えるかを一行で示す。音符を書く依頼は範囲（選択 / カーソルから Rows 行）まで。</summary>
         void RefreshScope(ComposerState st)
         {
             var t = st.aiTarget;
-            bool notes = t == AiTarget.Melody || t == AiTarget.MelodyAndChords || t == AiTarget.Chords;
+            bool notes = ClaudePrompt.IsNoteTarget(t);
             bool selected = false;
             string ch = st.cursorCh >= 0 && st.cursorCh < Song.ChannelCount ? Song.ChannelNames[st.cursorCh] : "";
             if (notes && st.CurrentPattern != null)
@@ -278,17 +263,6 @@ namespace UniDAW.Composer
             row.AddToClassList("cd-assist-row");
             parent.Add(row);
             return row;
-        }
-
-        void ShowMenu(VisualElement anchor, string[] names, int current, Action<int> pick)
-        {
-            var m = ctx.NewMenu();
-            for (int i = 0; i < names.Length; i++)
-            {
-                int k = i;
-                m.AddItem(names[i], i == current, () => pick(k));
-            }
-            m.DropDown(anchor.worldBound);
         }
 
         /// <summary>講評を表示し、次の一手をボタンにする（講評が変わったときだけ作り直す）。</summary>

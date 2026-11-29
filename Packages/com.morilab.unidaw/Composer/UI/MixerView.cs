@@ -93,24 +93,24 @@ namespace UniDAW.Composer
             var fxTitle = new Label("Send FX");
             fxTitle.AddToClassList("cd-strip-name");
             fx.Add(fxTitle);
-            fx.Add(Caption("Delay"));
+            fx.Add(ComposerContext.Caption("Delay"));
             var dRow = new VisualElement();
             dRow.AddToClassList("cd-btnrow");
-            delayTime = new MenuChip(ShowDelayMenu, Loc.T("ディレイタイム（拍、テンポに同期）", "Delay time (beats, tempo-synced)"));
+            delayTime = new MenuChip(a => ctx.ShowChoiceMenu(a, SongEffects.DelayBeatNames, ctx.Mixer.DelayChoice, ctx.Mixer.SetDelayChoice), Loc.T("ディレイタイム（拍、テンポに同期）", "Delay time (beats, tempo-synced)"));
             dRow.Add(delayTime);
             pingPong = new ToggleChip("PING", v => m.SetPingPong(v), Loc.T("左右に交互に跳ねる", "Bounce left and right"));
             dRow.Add(pingPong);
             fx.Add(dRow);
             FxFader(fx, "FB", FxParam.DelayFeedback);
             FxFader(fx, "RET", FxParam.DelayReturn);
-            fx.Add(Caption("Reverb"));
+            fx.Add(ComposerContext.Caption("Reverb"));
             FxFader(fx, "SIZE", FxParam.ReverbSize);
             FxFader(fx, "DAMP", FxParam.ReverbDamp);
             FxFader(fx, "RET", FxParam.ReverbReturn);
-            fx.Add(Caption("Sidechain"));
+            fx.Add(ComposerContext.Caption("Sidechain"));
             var scRow = new VisualElement();
             scRow.AddToClassList("cd-btnrow");
-            scSource = new MenuChip(ShowSourceMenu, Loc.T("サイドチェインのトリガー元（フェーダー前の音で検出、ミュートしても効く）\n各チャンネルの DUCK で下げる深さを決める", "Sidechain trigger (detected pre-fader, works even when muted)\nEach channel's DUCK sets how far it ducks"));
+            scSource = new MenuChip(a => ctx.ShowChoiceMenu(a, Song.ChannelNames, ctx.Mixer.SidechainSource, ctx.Mixer.SetSidechainSource), Loc.T("サイドチェインのトリガー元（フェーダー前の音で検出、ミュートしても効く）\n各チャンネルの DUCK で下げる深さを決める", "Sidechain trigger (detected pre-fader, works even when muted)\nEach channel's DUCK sets how far it ducks"));
             scRow.Add(scSource);
             fx.Add(scRow);
             FxFader(fx, "REL", FxParam.DuckRelease);
@@ -141,13 +141,6 @@ namespace UniDAW.Composer
             mr.Add(row);
             masterDb = SmallLabel(mr, "cd-strip-db");
             Add(mr);
-        }
-
-        static Label Caption(string text)
-        {
-            var l = new Label(text);
-            l.AddToClassList("cd-fx-caption");
-            return l;
         }
 
         Fader SendFader(VisualElement parent, string caption, int ch, SendKind kind)
@@ -193,18 +186,6 @@ namespace UniDAW.Composer
         static string ParamText(MixParam p, float v) =>
             p == MixParam.Duck ? Mathf.RoundToInt(v * 100) + "%" : v.ToString("+0.#;-0.#;0", System.Globalization.CultureInfo.InvariantCulture);
 
-        void ShowSourceMenu(VisualElement anchor)
-        {
-            var m = ctx.Mixer;
-            var menu = ctx.NewMenu();
-            for (int c = 0; c < Song.ChannelCount; c++)
-            {
-                int ch = c;
-                menu.AddItem(Song.ChannelNames[c], m.SidechainSource == c, () => m.SetSidechainSource(ch));
-            }
-            menu.DropDown(anchor.worldBound);
-        }
-
         void FxFader(VisualElement parent, string caption, FxParam p)
         {
             var m = ctx.Mixer;
@@ -225,18 +206,6 @@ namespace UniDAW.Composer
             parent.Add(row);
             fxFaders[(int)p] = f;
             fxLabels[(int)p] = val;
-        }
-
-        void ShowDelayMenu(VisualElement anchor)
-        {
-            var m = ctx.Mixer;
-            var menu = ctx.NewMenu();
-            for (int i = 0; i < SongEffects.DelayBeatNames.Length; i++)
-            {
-                int idx = i;
-                menu.AddItem(SongEffects.DelayBeatNames[i], m.DelayChoice == i, () => m.SetDelayChoice(idx));
-            }
-            menu.DropDown(anchor.worldBound);
         }
 
         static string FxText(FxParam p, float v) =>

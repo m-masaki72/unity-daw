@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.54.1] - 2026-11-29
+
+### Changed
+- コードの整理（動作は変わらない）：選択メニュー・見出しラベルを `ComposerContext` に共通化、ラウドネスの BS.1770 ゲートを `LoudnessMeter` に一本化、自作の Clamp を `Math.Clamp` に、`ClaudeAssist` の曲の下書きを `ClaudeAssist.Draft.cs` に分け、候補の報告文と「曲が変わった」判定をまとめた
+
 ## [0.54.0] - 2026-11-29
 
 ### Changed

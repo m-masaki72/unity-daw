@@ -35,22 +35,11 @@ namespace UniDAW.Composer
             cap.AddToClassList("cd-songpanel-cap");
             keyRow.Add(cap);
             var A = ctx.Assist;
-            rootChip = new MenuChip(a => ShowMenu(a, Scale.RootNames, A.Key.root, i => A.SetKey(i, A.Key.IsChromatic ? ScaleMode.Major : A.Key.mode)), Loc.T("主音", "Key root"));
-            modeChip = new MenuChip(a => ShowMenu(a, Scale.ModeNames, (int)A.Key.mode, i => A.SetKey(A.Key.root, (ScaleMode)i)), Loc.T("スケール（Chromatic = 指定なし）", "Scale (Chromatic = none)"));
+            rootChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Scale.RootNames, A.Key.root, i => A.SetKey(i, A.Key.IsChromatic ? ScaleMode.Major : A.Key.mode)), Loc.T("主音", "Key root"));
+            modeChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Scale.ModeNames, (int)A.Key.mode, i => A.SetKey(A.Key.root, (ScaleMode)i)), Loc.T("スケール（Chromatic = 指定なし）", "Scale (Chromatic = none)"));
             keyRow.Add(rootChip);
             keyRow.Add(modeChip);
             Add(keyRow);
-        }
-
-        void ShowMenu(VisualElement anchor, string[] names, int current, Action<int> pick)
-        {
-            var m = ctx.NewMenu();
-            for (int i = 0; i < names.Length; i++)
-            {
-                int idx = i;
-                m.AddItem(names[i], i == current, () => pick(idx));
-            }
-            m.DropDown(anchor.worldBound);
         }
 
         public void Refresh()

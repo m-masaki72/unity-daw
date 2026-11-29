@@ -92,28 +92,32 @@ namespace UniDAW
             foreach (var z in blocks) st.momentaryMaxLufs = Math.Max(st.momentaryMaxLufs, Lufs(z));
             foreach (var z in Windows(sub, 30, hop)) st.shortTermMaxLufs = Math.Max(st.shortTermMaxLufs, Lufs(z));
 
-            // ゲート
-            double sum = 0;
-            int cnt = 0;
-            foreach (var z in blocks)
-                if (Lufs(z) > -70f) { sum += z; cnt++; }
-            if (cnt > 0)
-            {
-                float rel = Lufs(sum / cnt) - 10f;
-                sum = 0;
-                cnt = 0;
-                foreach (var z in blocks)
-                {
-                    float lz = Lufs(z);
-                    if (lz > -70f && lz > rel) { sum += z; cnt++; }
-                }
-                if (cnt > 0) st.integratedLufs = Lufs(sum / cnt);
-            }
+            st.integratedLufs = Gate(blocks);
             if (sub.Count < 30) st.shortTermMaxLufs = st.momentaryMaxLufs;
             return st;
         }
 
-        static float Lufs(double meanSquare) => meanSquare > 1e-20 ? -0.691f + 10f * (float)Math.Log10(meanSquare) : float.NegativeInfinity;
+        /// <summary>K 特性を掛けた平均二乗 → LUFS（無音は -∞）。</summary>
+        internal static float Lufs(double meanSquare) => meanSquare > 1e-20 ? -0.691f + 10f * (float)Math.Log10(meanSquare) : float.NegativeInfinity;
+
+        /// <summary>BS.1770 のゲート（-70 LUFS の絶対ゲートと -10 LU の相対ゲート）を掛けた統合ラウドネス。</summary>
+        internal static float Gate(List<double> blocks)
+        {
+            double sum = 0;
+            int cnt = 0;
+            foreach (var b in blocks)
+                if (Lufs(b) > -70f) { sum += b; cnt++; }
+            if (cnt == 0) return float.NegativeInfinity;
+            float rel = Lufs(sum / cnt) - 10f;
+            sum = 0;
+            cnt = 0;
+            foreach (var b in blocks)
+            {
+                float l = Lufs(b);
+                if (l > -70f && l > rel) { sum += b; cnt++; }
+            }
+            return cnt > 0 ? Lufs(sum / cnt) : float.NegativeInfinity;
+        }
 
         /// <summary>100 ms の小区間 <paramref name="len"/> 個ぶんの平均二乗を 1 区間ずつずらして並べる。</summary>
         static List<double> Windows(List<double> sub, int len, int hop)
