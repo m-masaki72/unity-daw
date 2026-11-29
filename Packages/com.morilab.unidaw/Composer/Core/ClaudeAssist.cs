@@ -72,7 +72,7 @@ namespace UniDAW.Composer
             send = sender ?? ((model, msg, done) =>
             {
                 var (system, schema) = PromptFor(sendingTarget);
-                return ClaudeClient.Send(model, system, schema, msg, done, session.Platform);
+                return ClaudeClient.Send(model, new[] { ClaudeKnowledge.Text, system }, schema, msg, done, session.Platform);
             });
         }
 

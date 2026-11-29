@@ -73,6 +73,13 @@ namespace UniDAW.Tests
                 StringAssert.Contains("\"json_schema\"", body);
                 StringAssert.DoesNotContain("x-api-key", body);
                 Assert.IsFalse(body.Contains("\n"), "改行はエスケープ済み");
+
+                string cached = ClaudeClient.BuildApiBody("claude-opus-5-5", new[] { ClaudeKnowledge.Text, ClaudePrompt.SystemPrompt }, ClaudePrompt.Schema, msg);
+                Assert.AreEqual(2, System.Text.RegularExpressions.Regex.Matches(cached, "\"cache_control\":\\{\"type\":\"ephemeral\",\"ttl\":\"1h\"\\}").Count, "共通の知識と依頼ごとのプロンプトの 2 か所で区切る");
+                Assert.Less(cached.IndexOf("Chiptune craft reference"), cached.IndexOf("composition assistant"), "共通の知識が先（依頼の種類をまたいでキャッシュを共有）");
+                Assert.Greater(ClaudeKnowledge.Text.Length, 4000, "最小キャッシュ長（512 トークン）を十分超える");
+                Assert.AreEqual("input 12, cache read 3400, cache write 0, output 50",
+                    ClaudeClient.UsageLine("{\"usage\":{\"input_tokens\":12,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":3400,\"output_tokens\":50}}"));
             }
             finally
             {

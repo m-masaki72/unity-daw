@@ -71,15 +71,27 @@ namespace UniDAW.Composer
         /// （API の HTTP エラーも本文を返す）。戻り値を呼ぶと中止（done は呼ばれない）。
         /// </summary>
         public static Action Send(string model, string system, string schema, string userMessage, Action<string, string> done, IDawPlatform platform = null) =>
+            Send(model, new[] { system }, schema, userMessage, done, platform);
+
+        /// <summary>システムプロンプトを固定の塊ごとに分けて送る（API では塊ごとにキャッシュの区切りを付ける。共通のものを先に）。</summary>
+        public static Action Send(string model, string[] system, string schema, string userMessage, Action<string, string> done, IDawPlatform platform = null) =>
             Effective == ClaudeBackend.ClaudeCode
-                ? ClaudeCodeClient.Send(model, system, schema, userMessage, done, platform)
+                ? ClaudeCodeClient.Send(model, string.Join("\n\n", system), schema, userMessage, done, platform)
                 : SendApi(BuildApiBody(model, system, schema, userMessage), done, platform ?? DawPlatform.Current);
 
         /// <summary>Messages API へのリクエスト本文（構造化出力・effort high・サーバー側フォールバック）。</summary>
         public static string BuildApiBody(string model, string system, string schema, string userMessage) =>
+            BuildApiBody(model, new[] { system }, schema, userMessage);
+
+        /// <summary>
+        /// system の塊それぞれに 1 時間のキャッシュの区切りを付ける（頼む間隔は人の考える時間で数分空くので 5 分では切れやすい）。
+        /// 依頼ごとに変わる曲の内容は messages 側なので、区切りより前は毎回同じ文面になる。
+        /// </summary>
+        public static string BuildApiBody(string model, string[] system, string schema, string userMessage) =>
             "{\"model\":" + JsonString(model) +
             ",\"max_tokens\":" + MaxTokens +
-            ",\"system\":" + JsonString(system) +
+            ",\"system\":[" + string.Join(",", System.Linq.Enumerable.Select(system, t =>
+                "{\"type\":\"text\",\"text\":" + JsonString(t) + ",\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}}")) + "]" +
             ",\"messages\":[{\"role\":\"user\",\"content\":" + JsonString(userMessage) + "}]" +
             ",\"output_config\":{\"effort\":\"high\",\"format\":{\"type\":\"json_schema\",\"schema\":" + schema + "}}" +
             ",\"fallbacks\":\"default\"}";
@@ -105,6 +117,19 @@ namespace UniDAW.Composer
                 }
             }
             return sb.Append('"').ToString();
+        }
+
+        /// <summary>返答の usage を 1 行に（キャッシュが効いているかの確認用）。無ければ null。</summary>
+        public static string UsageLine(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            string Num(string name)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + name + "\"\\s*:\\s*(\\d+)");
+                return m.Success ? m.Groups[1].Value : "0";
+            }
+            if (!json.Contains("\"input_tokens\"")) return null;
+            return $"input {Num("input_tokens")}, cache read {Num("cache_read_input_tokens")}, cache write {Num("cache_creation_input_tokens")}, output {Num("output_tokens")}";
         }
 
         static Action SendApi(string body, Action<string, string> done, IDawPlatform host)
@@ -151,6 +176,7 @@ namespace UniDAW.Composer
                 if (!req.isDone) return;
                 string text = req.downloadHandler?.text;
                 string error = string.IsNullOrEmpty(text) ? (req.error ?? Loc.T("通信に失敗しました", "The request failed")) : null;
+                if (error == null && UsageLine(text) is string usage) UnityEngine.Debug.Log("[UniDAW] Claude " + usage);
                 Finish();
                 done(text, error);
             }
