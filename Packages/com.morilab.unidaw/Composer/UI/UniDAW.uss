@@ -598,6 +598,13 @@
 .cd-assist-key { flex-grow: 1; min-width: 120px; margin: 0; }
 .cd-assist-bars { width: 70px; margin: 0; }
 .cd-assist-next { white-space: normal; }
+.cd-assist-step { font-size: 12px; -unity-font-style: bold; color: rgb(220, 220, 235); margin: 6px 0 3px 0; }
+.cd-assist-group { width: 64px; font-size: 10px; color: rgb(150, 150, 165); }
+.cd-assist-task { min-width: 52px; }
+.cd-assist-task.on { background-color: rgb(62, 86, 150); border-color: rgb(90, 124, 210); color: rgb(255, 255, 255); }
+.cd-assist-help { white-space: normal; font-size: 11px; color: rgb(205, 205, 220); margin: 2px 0; }
+.cd-assist-send { flex-grow: 1; height: 26px; font-size: 12px; -unity-font-style: bold; background-color: rgb(52, 112, 82); border-color: rgb(80, 160, 115); color: rgb(255, 255, 255); white-space: normal; }
+.cd-assist-more { margin-top: 6px; }
 
 /* ---- センドエフェクト（ミキサー） */
 .cd-send { flex-direction: row; align-items: center; flex-shrink: 0; height: 16px; }

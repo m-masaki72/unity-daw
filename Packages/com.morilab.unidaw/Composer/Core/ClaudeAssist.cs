@@ -199,10 +199,19 @@ namespace UniDAW.Composer
                 case AiTarget.Critique: return RequestCritique(song);
             }
 
-            int tl = p.TrackLength(ch), from, to;
+            NoteScope(out int from, out int to, out _);
+            return RequestNotes(song, target, ch, from, to, State.aiPrompt, null, null);
+        }
+
+        /// <summary>音符を書く依頼で書き換える行の範囲（ピアノロールの選択があればその範囲、なければカーソル行から Rows 行）。</summary>
+        public void NoteScope(out int from, out int to, out bool fromSelection)
+        {
+            var p = State.CurrentPattern;
+            int tl = p != null ? p.TrackLength(State.cursorCh) : 0;
             var sel = roll.Selection;
             var picked = sel.Count > 0 ? roll.Notes().Where(n => sel.Contains(n.start)).ToList() : null;
-            if (picked != null && picked.Count > 0)
+            fromSelection = picked != null && picked.Count > 0;
+            if (fromSelection)
             {
                 from = picked.Min(n => n.start);
                 to = picked.Max(n => n.End);
@@ -212,7 +221,7 @@ namespace UniDAW.Composer
                 from = State.cursorRow % Math.Max(1, tl);
                 to = from + State.assistRows;
             }
-            return RequestNotes(song, target, ch, from, Math.Min(to, tl), State.aiPrompt, null, null);
+            to = Math.Min(to, tl);
         }
 
         int RowsPerBar => Math.Max(1, s.Song.rowsPerBeat) * 4;

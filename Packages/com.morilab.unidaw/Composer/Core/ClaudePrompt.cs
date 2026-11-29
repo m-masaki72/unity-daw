@@ -76,6 +76,85 @@ namespace UniDAW.Composer
         };
         public static string[] TaskNames => Loc.English ? TaskNamesEn : TaskNamesJa;
 
+        /// <summary>Assist のボタン用の短い名前（<see cref="Tasks"/> と同じ並び）。</summary>
+        public static string[] TaskShortNames => Loc.English ? TaskShortEn : TaskShortJa;
+        static readonly string[] TaskShortJa = { "メロディ", "ハモリ", "ベース", "ドラム", "コード", "メロ＋コード", "曲を下書き", "曲構成", "音色", "ミックス", "マスタリング", "講評" };
+        static readonly string[] TaskShortEn = { "Melody", "Harmony", "Bass", "Drums", "Chords", "Melody+Chords", "Draft song", "Structure", "Sound", "Mix", "Master", "Critique" };
+
+        /// <summary>ボタンの並び（見出し, Tasks の添字）。</summary>
+        public static (string title, int[] tasks)[] TaskGroups => new[]
+        {
+            (Loc.T("パートを書く", "Write a part"), new[] { 0, 1, 2, 3, 4, 5 }),
+            (Loc.T("曲全体", "Whole song"), new[] { 6, 7 }),
+            (Loc.T("仕上げ", "Finishing"), new[] { 8, 9, 10, 11 }),
+        };
+
+        /// <summary>選んだ依頼で何が起きるか（1〜2 文）。</summary>
+        public static string[] TaskHelp => Loc.English ? TaskHelpEn : TaskHelpJa;
+        static readonly string[] TaskHelpJa =
+        {
+            "Pulse1 にメロディを書きます。",
+            "Pulse2 に、Pulse1 のメロディに合うハモリを書きます。",
+            "Triangle に、コードのルートを軸にキックとリズムを揃えたベースを書きます。",
+            "Noise にキック・スネア・ハイハット・タム・クラッシュのドラムを書きます。",
+            "パターンのコード進行を書き直します（音符は書き換えません）。",
+            "Pulse1 のメロディとコード進行を一緒に書きます。",
+            "依頼欄の概要から、曲構成 → セクションごとに各パート の順で曲を丸ごと作ります。「ひな形」から選ぶと楽ですわ。",
+            "Intro・A・B・サビなどのセクションと順序表（転調つき）を組みます。",
+            "カーソルのチャンネルで使う楽器の音色（音量・アルペジオ・デューティ・ピッチ）を作ります。",
+            "全チャンネルの音量・パン・EQ・DUCK・ディレイ / リバーブの送りを整えます。",
+            "曲を解析して、マスターチェーン（EQ・幅・コンプ・リミッター）を作ります。",
+            "曲全体の良い点・直す点と、次に頼めることを返します（曲は書き換えません）。",
+        };
+        static readonly string[] TaskHelpEn =
+        {
+            "Writes a melody on Pulse1.",
+            "Writes a harmony on Pulse2 that fits the Pulse1 melody.",
+            "Writes a bass on Triangle, built on the chord roots and locked to the kick.",
+            "Writes drums on Noise: kick, snare, hi-hat, toms and crash.",
+            "Rewrites the pattern's chord progression (notes are left alone).",
+            "Writes a Pulse1 melody together with a chord progression.",
+            "Builds a whole song from the outline in the request box: structure first, then every part per section. Pick a Template to get started.",
+            "Lays out sections (intro, verse, chorus, ...) and the order, with key changes.",
+            "Designs the sound (volume, arpeggio, duty, pitch) of the instrument on the cursor's channel.",
+            "Balances volume, pan, EQ, DUCK and delay / reverb sends of every channel.",
+            "Analyses the song and builds a master chain (EQ, width, compressor, limiter).",
+            "Returns what works, what to fix and what to ask next (the song is not changed).",
+        };
+
+        /// <summary>依頼欄の例（空のときに薄く出す）。</summary>
+        public static string[] TaskExamples => Loc.English ? TaskExamplesEn : TaskExamplesJa;
+        static readonly string[] TaskExamplesJa =
+        {
+            "例：サビっぽく盛り上げて / 切なく、ゆったり",
+            "例：3 度下でハモって / 対旋律っぽく動いて",
+            "例：オクターブで跳ねて / 8 分で刻んで",
+            "例：四つ打ちで / 最後の小節にフィル",
+            "例：もっと切なく / セブンスでおしゃれに",
+            "例：明るいサビ、王道進行で",
+            "例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ",
+            "例：2 分くらい、最後に転調して盛り上げて",
+            "例：柔らかいリード / 歯切れのいいベース",
+            "例：ベースを太く、リードを前に",
+            "例：ラウドに、でも潰しすぎず",
+            "空欄で OK（気になる点を書いてもよい）",
+        };
+        static readonly string[] TaskExamplesEn =
+        {
+            "e.g. build it up like a chorus / wistful and slow",
+            "e.g. a third below / move like a countermelody",
+            "e.g. bounce in octaves / steady eighth notes",
+            "e.g. four on the floor / fill in the last bar",
+            "e.g. sadder / jazzy sevenths",
+            "e.g. a bright chorus with a classic progression",
+            "e.g. bright overworld theme, BPM 150, intro, verse, bridge, chorus",
+            "e.g. about 2 minutes, modulate up near the end",
+            "e.g. soft lead / punchy bass",
+            "e.g. fatter bass, lead upfront",
+            "e.g. loud but not squashed",
+            "Can be empty (or mention what bothers you)",
+        };
+
         /// <summary>今の対象・カーソルのチャンネルに当たるメニュー項目（パート名指しはチャンネルも合うもの）。</summary>
         public static int TaskIndex(AiTarget target, int cursorCh)
         {
