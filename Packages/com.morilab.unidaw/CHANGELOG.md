@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.61.0] - 2026-11-29
+
+### Added
+- 拡張音源の選択（Song 欄、Famicom のとき）：なし / VRC6（矩形波 2・ノコギリ波）/ N163（波形メモリ 1〜8 本）。`ComposerSession.SetExpansion`
+- NSF 書き出しが VRC6 に対応（ヘッダの拡張音源ビット、ドライバが $9000-$B002 にも書く）。VRC6 の周期は 12 ビット（`NesApu.Vrc6PulsePeriod` / `SawPeriod`）
+
 ## [0.60.0] - 2026-11-29
 
 ### Added

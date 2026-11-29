@@ -20,6 +20,12 @@ namespace UniDAW
         public static int PulsePeriod(double hz) => Period(hz, 16);
         /// <summary>三角波の周期レジスタ（f = CPU / (32 (t + 1))）。</summary>
         public static int TrianglePeriod(double hz) => Period(hz, 32);
+        /// <summary>VRC6 の周期レジスタは 12 ビット。</summary>
+        public const int Vrc6MaxPeriod = 0xFFF;
+        /// <summary>VRC6 の矩形波（f = CPU / (16 (t + 1))）。</summary>
+        public static int Vrc6PulsePeriod(double hz) => Period(hz, 16, Vrc6MaxPeriod);
+        /// <summary>VRC6 のノコギリ波（f = CPU / (14 (t + 1))）。</summary>
+        public static int SawPeriod(double hz) => Period(hz, 14, Vrc6MaxPeriod);
         public static double PulseHz(int period) => CpuClock / (16.0 * (period + 1));
         public static double TriangleHz(int period) => CpuClock / (32.0 * (period + 1));
 
@@ -48,8 +54,8 @@ namespace UniDAW
             return (float)(perStep * 2.0 / (Math.Clamp(speed, 0, 7) + 1));
         }
 
-        static int Period(double hz, int div) =>
-            hz <= 0 ? MaxPeriod : (int)Math.Max(0, Math.Min(MaxPeriod, Math.Round(CpuClock / (div * hz)) - 1));
+        static int Period(double hz, int div, int max = MaxPeriod) =>
+            hz <= 0 ? max : (int)Math.Max(0, Math.Min(max, Math.Round(CpuClock / (div * hz)) - 1));
 
         /// <summary>
         /// 実機に書く音量：チャンネル音量 × 音色の音量（各 0-15）を 4 ビットに丸める。

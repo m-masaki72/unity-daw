@@ -18,9 +18,9 @@ namespace UniDAW.Composer
             "音量 0〜15。tick ごとに 1 つ進む",
             "半音オフセット（-24〜24）。| 0 4 7 で和音アルペジオ",
             "音程の微調整（1/16 半音、tick ごとに積み上がる）。正で上昇、負で下降",
-            "デューティ 0〜3（12.5 / 25 / 50 / 75%）。ノイズは 1 で短周期、三角波は無効",
+            "デューティ 0〜3（12.5 / 25 / 50 / 75%）。VRC6 の矩形波は 0〜7（1/16〜8/16）。ノイズは 1 で短周期、三角波・波形メモリ・ノコギリ波は無効",
         };
-        static readonly string[] MacroHelpEn = { "Volume 0-15, one step per tick", "Semitone offset (-24 to 24). | 0 4 7 makes a chord arpeggio", "Fine pitch (1/16 semitone, accumulates each tick). Positive rises, negative falls", "Duty 0-3 (12.5 / 25 / 50 / 75%). Noise: 1 = short period; ignored on triangle" };
+        static readonly string[] MacroHelpEn = { "Volume 0-15, one step per tick", "Semitone offset (-24 to 24). | 0 4 7 makes a chord arpeggio", "Fine pitch (1/16 semitone, accumulates each tick). Positive rises, negative falls", "Duty 0-3 (12.5 / 25 / 50 / 75%). VRC6 pulse: 0-7 (1/16-8/16). Noise: 1 = short period; ignored on triangle, wave RAM and saw" };
         static readonly Color[] MacroColors =
         {
             new Color(0.45f, 0.65f, 1f), new Color(1f, 0.75f, 0.35f), new Color(0.5f, 0.9f, 0.6f), new Color(0.85f, 0.55f, 1f),

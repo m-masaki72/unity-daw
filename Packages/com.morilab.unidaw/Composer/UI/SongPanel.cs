@@ -10,12 +10,14 @@ namespace UniDAW.Composer
         readonly ComposerContext ctx;
         readonly FloatField bpmField;
         readonly IntegerField rpbField, speedField;
-        readonly MenuChip rootChip, modeChip, chipChip;
+        readonly MenuChip rootChip, modeChip, chipChip, expChip, n163Chip;
         readonly ToggleChip hardwareChip, dpcmChip;
         readonly VisualElement samplesBox;
         string samplesBuilt;
 
         static readonly string[] ChipNames = { "Famicom", "Game Boy" };
+        static readonly string[] ExpansionNames = { "No expansion", "VRC6", "N163" };
+        static readonly string[] N163Names = { "1 ch", "2 ch", "3 ch", "4 ch", "5 ch", "6 ch", "7 ch", "8 ch" };
 
         public SongPanel(ComposerContext ctx)
         {
@@ -56,6 +58,12 @@ namespace UniDAW.Composer
             chipChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ChipNames, (int)(ctx.State.song?.chip ?? ChipBase.Famicom), i => s.SetChip((ChipBase)i)),
                 Loc.T("音源。Famicom = 矩形波 2・三角波・ノイズ、Game Boy = 矩形波 2・波形メモリ（Wave）・ノイズ。切り替えてもトラックはそのまま", "Sound chip. Famicom = 2 pulse, triangle, noise; Game Boy = 2 pulse, wave RAM, noise. Tracks are kept when switching"));
             chipRow.Add(chipChip);
+            expChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ExpansionNames, (int)(ctx.State.song?.expansion ?? ChipExpansion.None), i => s.SetExpansion((ChipExpansion)i, ctx.State.song?.n163Channels ?? 4)),
+                Loc.T("FC の拡張音源。VRC6 = 矩形波 2（デューティ 0〜7）＋ノコギリ波、N163 = 波形メモリ 1〜8 本（楽器エディタの Wave 欄で描く）。NSF 書き出しは VRC6 まで", "FC expansion chip. VRC6 = 2 pulse (duty 0-7) + saw; N163 = 1-8 wave RAM channels (draw them in the instrument editor's Wave section). NSF export covers VRC6"));
+            chipRow.Add(expChip);
+            n163Chip = new MenuChip(a => ctx.ShowChoiceMenu(a, N163Names, (ctx.State.song?.n163Channels ?? 4) - 1, i => s.SetExpansion(ChipExpansion.N163, i + 1)),
+                Loc.T("N163 のチャンネル数（実機は本数が多いほど 1 本あたりの音が粗くなる）", "Number of N163 channels (on hardware, more channels means a coarser sound for each)"));
+            chipRow.Add(n163Chip);
             Add(chipRow);
 
             hardwareChip = new ToggleChip(Loc.T("FC 実機準拠", "FC hardware"), s.SetHardwareAccurate,
@@ -86,6 +94,10 @@ namespace UniDAW.Composer
             bool fc = song.chip == ChipBase.Famicom;
             hardwareChip.style.display = fc ? DisplayStyle.Flex : DisplayStyle.None;
             dpcmChip.style.display = fc ? DisplayStyle.Flex : DisplayStyle.None;
+            expChip.style.display = fc ? DisplayStyle.Flex : DisplayStyle.None;
+            expChip.Text = ExpansionNames[(int)song.expansion];
+            n163Chip.style.display = fc && song.expansion == ChipExpansion.N163 ? DisplayStyle.Flex : DisplayStyle.None;
+            n163Chip.Text = $"{song.n163Channels} ch";
             hardwareChip.Value = song.hardwareAccurate;
             dpcmChip.Value = song.dpcm;
             RefreshSamples(song);

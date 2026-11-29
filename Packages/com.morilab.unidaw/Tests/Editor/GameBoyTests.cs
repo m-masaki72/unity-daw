@@ -67,5 +67,17 @@ namespace UniDAW.Tests
             Assert.AreEqual(0, HardwareWarning.NoteRange(s, 0, low), "GB では FC の警告を出さない");
             Assert.IsTrue(s.HasWaveChannel);
         }
+
+        [Test]
+        public void N163_UsesWaveChannelsAndVrc6PeriodsAre12Bit()
+        {
+            var s = Song.CreateDefault(16);
+            Assert.IsFalse(s.HasWaveChannel);
+            s.SetChips(ChipBase.Famicom, false, ChipExpansion.N163, 3);
+            Assert.AreEqual(7, s.Channels);
+            Assert.IsTrue(s.HasWaveChannel, "N163 も楽器の波形で鳴る");
+            Assert.Greater(NesApu.Vrc6PulsePeriod(30), NesApu.MaxPeriod, "VRC6 は 2A03 より低い音まで出る");
+            Assert.LessOrEqual(NesApu.SawPeriod(1), NesApu.Vrc6MaxPeriod);
+        }
     }
 }

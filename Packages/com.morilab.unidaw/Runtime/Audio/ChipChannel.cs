@@ -273,8 +273,9 @@ namespace UniDAW
                 double hz = NoteText.MidiToHz(p);
                 bool nes = voice.kind == ChannelKind.Pulse || voice.kind == ChannelKind.Triangle;
                 bool tri = voice.kind == ChannelKind.Triangle;
-                int t = tri ? NesApu.TrianglePeriod(hz) : NesApu.PulsePeriod(hz);
-                bool audible = t >= (tri ? NesApu.TriangleMinPeriod : NesApu.PulseMinPeriod);
+                int t = tri ? NesApu.TrianglePeriod(hz) : voice.kind == ChannelKind.VrcPulse ? NesApu.Vrc6PulsePeriod(hz)
+                    : voice.kind == ChannelKind.Saw ? NesApu.SawPeriod(hz) : NesApu.PulsePeriod(hz);
+                bool audible = !nes || t >= (tri ? NesApu.TriangleMinPeriod : NesApu.PulseMinPeriod);
                 // 実機準拠なら周期レジスタに丸めた音程（実機で鳴らない短い周期は無音）
                 voice.freq = !hardware || !nes ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : NesApu.PulseHz(t);
                 voice.duty = voice.kind == ChannelKind.VrcPulse ? duty & 7 : duty & 3;

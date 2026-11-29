@@ -471,6 +471,8 @@ namespace UniDAW.Composer
 
         public void SetChip(ChipBase chip) { if (Song != null) SetChips(chip, Song.dpcm, Song.expansion, Song.n163Channels); }
 
+        public void SetExpansion(ChipExpansion expansion, int n163Channels) { if (Song != null) SetChips(Song.chip, Song.dpcm, expansion, n163Channels); }
+
         /// <summary>編集中の楽器の波形メモリを差し替える（GB の Wave・N163 用。長さ違いは 32 段に揃える）。</summary>
         public void SetWave(int[] values) => ModifyInstrument("Edit Wave", i => i.wave = Instrument.FitWave(values));
 
