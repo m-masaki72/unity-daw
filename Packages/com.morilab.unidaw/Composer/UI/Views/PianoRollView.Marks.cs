@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace UniDAW.Composer
+{
+    /// <summary>ピアノロールの小節の印：固定した小節・コメント・Claude の直しの差分（足した音＝緑、消した音＝赤枠）。</summary>
+    public partial class PianoRollView
+    {
+        static readonly Color LockTint = new Color(0.55f, 0.6f, 0.75f, 0.10f);
+        static readonly Color LockStripe = new Color(0.65f, 0.7f, 0.85f, 0.16f);
+        static readonly Color CommentColor = new Color(1f, 0.82f, 0.3f);
+        static readonly Color ReviewTint = new Color(0.3f, 0.9f, 0.45f, 0.07f);
+        static readonly Color AddedColor = new Color(0.35f, 1f, 0.5f);
+        static readonly Color RemovedColor = new Color(1f, 0.35f, 0.35f);
+
+        ClaudeAssist Claude => ctx.Assist.Claude;
+
+        /// <summary>ルーラー：固定した小節に下線と錠の四角、未対応コメントのある小節に旗。</summary>
+        void DrawBarMarks(MeshGenerationContext mgc, Painter2D p, Pattern pat, int rpBar, float h)
+        {
+            int ch = ctx.State.cursorCh;
+            for (int b = 0; b * rpBar < pat.length; b++)
+            {
+                float x = b * rpBar * CellW;
+                float w = Math.Min(rpBar, pat.length - b * rpBar) * CellW;
+                if (Claude.IsBarLocked(b))
+                {
+                    p.FillRect(x, h - 3f, w, 3f, new Color(0.65f, 0.7f, 0.85f, 0.6f));
+                    p.FillRect(x + w - 11f, 2f, 8f, 7f, new Color(0.75f, 0.8f, 0.95f, 0.9f));
+                }
+                bool here = false, other = false;
+                foreach (var c in pat.comments)
+                {
+                    if (c == null || c.resolved || c.bar != b) continue;
+                    if (c.channel == ch) here = true; else other = true;
+                }
+                if (here || other)
+                {
+                    var col = here ? CommentColor : new Color(CommentColor.r, CommentColor.g, CommentColor.b, 0.45f);
+                    float fx = x + 16f;
+                    p.FillRect(fx, 2f, 1.5f, h - 4f, col);
+                    p.FillRect(fx + 1.5f, 2f, 7f, 5f, col);
+                }
+            }
+        }
+
+        /// <summary>キャンバス：固定した小節に斜線、レビュー中の小節を薄い緑、コメントのある小節の上端に帯。</summary>
+        void DrawBarTints(Painter2D p, Pattern pat, int ch, int rpBar, float height)
+        {
+            for (int b = 0; b * rpBar < pat.length; b++)
+            {
+                float x = b * rpBar * CellW;
+                float w = Math.Min(rpBar, pat.length - b * rpBar) * CellW;
+                if (Claude.IsBarLocked(b))
+                {
+                    p.FillRect(x, 0, w, height, LockTint);
+                    // 斜線（小節の中だけ）：左下から右上へ 14px 間隔
+                    for (float s = -height; s < w; s += 14f)
+                    {
+                        float x0 = x + Math.Max(0f, s), y0 = s < 0 ? -s : 0f;
+                        float len = Math.Min(w - Math.Max(0f, s), height - y0);
+                        if (len <= 0) continue;
+                        p.Line(new Vector2(x0, height - y0), new Vector2(x0 + len, height - y0 - len), LockStripe);
+                    }
+                }
+                if (Claude.InReview(b, ch)) p.FillRect(x, 0, w, height, ReviewTint);
+                if (pat.comments.Any(c => c != null && !c.resolved && c.bar == b && c.channel == ch))
+                    p.FillRect(x, 0, w, 2f, CommentColor);
+            }
+        }
+
+        /// <summary>レビュー中の小節で、直す前に無かった音を緑枠、消えた音を赤枠の影で描く。</summary>
+        void DrawReviewDiff(Painter2D p, Pattern pat, int ch, int rpBar, IEnumerable<RollNote> notes)
+        {
+            var before = Claude.ReviewBase;
+            if (before == null || ch >= before.tracks.Length) return;
+            bool InBar(RollNote n) => n.start < pat.length && Claude.InReview(n.start / rpBar, ch);
+            var old = RollNotes.Extract(before, ch).Where(InBar).ToList();
+            var now = notes.Where(InBar).ToList();
+            bool Same(RollNote a, RollNote b) => a.start == b.start && a.pitch == b.pitch && a.length == b.length;
+            foreach (var n in old)
+                if (!now.Any(m => Same(m, n))) Outline(p, n, RemovedColor, true);
+            foreach (var n in now)
+                if (!old.Any(m => Same(m, n))) Outline(p, n, AddedColor, false);
+        }
+
+        void Outline(Painter2D p, RollNote n, Color c, bool removed)
+        {
+            if (n.pitch < lo || n.pitch > hi) return;
+            float x = n.start * CellW + 1, y = YOf(n.pitch) + 1;
+            float w = n.length * CellW - 2, h = RowH - 2;
+            if (removed) p.FillRect(x, y, w, h, new Color(c.r, c.g, c.b, 0.18f));
+            p.FillRect(x, y, w, 1, c);
+            p.FillRect(x, y + h - 1, w, 1, c);
+            p.FillRect(x, y, 1, h, c);
+            p.FillRect(x + w - 1, y, 1, h, c);
+        }
+
+        /// <summary>ルーラーの右クリック：その小節のメニュー（固定・コメント・Claude に頼む）。</summary>
+        void ShowRulerMenu(PointerDownEvent e)
+        {
+            var song = ctx.State.song;
+            if (song == null) return;
+            int bar = Mathf.FloorToInt(e.localPosition.x / CellW) / CommentCommands.RowsPerBar(song);
+            BarMenu.Show(ctx, bar, ctx.State.cursorCh, new Rect(ruler.LocalToWorld(e.localPosition), Vector2.zero));
+        }
+    }
+}

@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UniDAW.Composer;
+using UniDAW.Editor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace UniDAW.Tests
+{
+    public class BarCommentTests
+    {
+        static string Reply(string innerJson) =>
+            "{\"type\":\"message\",\"stop_reason\":\"end_turn\",\"usage\":{\"input_tokens\":12,\"output_tokens\":34},\"content\":[{\"type\":\"text\",\"text\":" + ClaudeClient.JsonString(innerJson) + "}]}";
+
+        static string Notes(string comment, params (int start, int len, int pitch)[] notes)
+        {
+            var parts = new List<string>();
+            foreach (var n in notes) parts.Add($"{{\"start\":{n.start},\"length\":{n.len},\"pitch\":{n.pitch}}}");
+            return "{\"comment\":\"" + comment + "\",\"chords\":\"\",\"notes\":[" + string.Join(",", parts) + "]}";
+        }
+
+        static string Cands(params string[] c) => "{\"candidates\":[" + string.Join(",", c) + "]}";
+
+        [Test]
+        public void Pattern_CloneCopiesComments()
+        {
+            var p = new Pattern();
+            p.EnsureShape(4);
+            p.comments.Add(new BarComment { bar = 1, channel = 2, text = "a" });
+            var q = p.Clone();
+            Assert.AreEqual(1, q.comments.Count);
+            q.comments[0].text = "b";
+            Assert.AreEqual("a", p.comments[0].text, "深いコピー");
+        }
+
+        [Test]
+        public void FormatBars_JoinsRuns()
+        {
+            Assert.AreEqual("1, 3-4, 7", ClaudeAssist.FormatBars(new[] { 3, 0, 2, 6, 2 }));
+            Assert.AreEqual("", ClaudeAssist.FormatBars(new int[0]));
+        }
+
+        [Test]
+        public void Comments_AddResolveRemoveAndLockToggle()
+        {
+            var song = Song.CreateDefault(64);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var cm = new CommentCommands(w.Session);
+                var c = new ClaudeAssist(w.Session, w.Roll, (m, msg, done) => () => { });
+                w.State.cursorRow = 20;
+                w.State.cursorCh = 1;
+                Assert.IsTrue(cm.Add("  もっと跳ねて "));
+                Assert.IsFalse(cm.Add("   "));
+                var list = song.patterns[0].comments;
+                Assert.AreEqual(1, list.Count);
+                Assert.AreEqual(1, list[0].bar, "行 20 は小節 2（0 始まりで 1）");
+                Assert.AreEqual(1, list[0].channel);
+                Assert.AreEqual("もっと跳ねて", list[0].text);
+                Assert.AreEqual(1, cm.OpenCount);
+                cm.SetResolved(0, true);
+                Assert.AreEqual(0, cm.OpenCount);
+                list[0].reply = "x";
+                cm.SetResolved(0, false);
+                Assert.AreEqual("", song.patterns[0].comments[0].reply, "未対応に戻すとひとことは消す");
+                cm.Remove(0);
+                Assert.AreEqual(0, song.patterns[0].comments.Count);
+
+                c.ToggleBarLock(2);
+                c.ToggleBarLock(0);
+                c.ToggleBarLock(1);
+                Assert.AreEqual("1-3", w.State.aiLockBars);
+                c.ToggleBarLock(1);
+                Assert.AreEqual("1, 3", w.State.aiLockBars);
+                Assert.IsTrue(c.IsBarLocked(2));
+                Assert.IsFalse(c.IsBarLocked(1));
+                c.ClearBarLocks();
+                Assert.AreEqual("", w.State.aiLockBars);
+
+                c.ScopeBars(1, 2, 3);
+                Assert.AreEqual(32, w.State.assistRows, "2 小節ぶん");
+                Assert.AreEqual(16, w.State.cursorRow);
+                Assert.AreEqual(3, w.State.cursorCh);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
+        public void AddressComments_FixesEachChannelThenReviewsBars()
+        {
+            var song = Song.CreateDefault(64);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var p = song.patterns[0];
+                p.tracks[0].cells[0].note = 60; // 小節 1（コメント無し＝固定）の音は残る
+                p.comments.Add(new BarComment { bar = 1, channel = 0, text = "more bounce" });
+                p.comments.Add(new BarComment { bar = 2, channel = 1, text = "resolve here" });
+                var sent = new List<string>();
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent.Add(msg); pending = done; return () => { }; });
+
+                Assert.IsTrue(c.AddressComments());
+                Assert.IsTrue(c.AddressingComments);
+                Assert.AreEqual(1, sent.Count);
+                StringAssert.Contains("Bar comments", sent[0]);
+                StringAssert.Contains("more bounce", sent[0]);
+                StringAssert.DoesNotContain("resolve here", sent[0], "チャンネルごとに頼む");
+                StringAssert.Contains("Locked bars", sent[0]);
+                pending(Reply(Cands(Notes("bouncier", (16, 2, 67), (20, 2, 69)))), null);
+
+                Assert.AreEqual(2, sent.Count, "次のチャンネルへ");
+                StringAssert.Contains("resolve here", sent[1]);
+                pending(Reply(Cands(Notes("resolved", (32, 4, 64)))), null);
+
+                Assert.IsFalse(c.AddressingComments);
+                p = song.patterns[0];
+                Assert.AreEqual(60, p.tracks[0].cells[0].note, "固定した小節は残る");
+                Assert.AreEqual(67, p.tracks[0].cells[16].note);
+                Assert.AreEqual(64, p.tracks[1].cells[32].note);
+                Assert.IsTrue(p.comments[0].resolved);
+                Assert.AreEqual("bouncier", p.comments[0].reply);
+                Assert.IsTrue(p.comments[1].resolved);
+
+                CollectionAssert.AreEquivalent(new[] { (1, 0), (2, 1) }, c.ReviewItems);
+                Assert.IsNotNull(c.ReviewBase);
+                Assert.IsTrue(c.RejectBar(1, 0));
+                Assert.IsFalse(song.patterns[0].tracks[0].cells[16].HasNote, "却下で直す前に戻す");
+                Assert.AreEqual(60, song.patterns[0].tracks[0].cells[0].note);
+                Assert.IsTrue(c.AcceptBar(2, 1));
+                Assert.AreEqual(64, song.patterns[0].tracks[1].cells[32].note, "採用はそのまま");
+                Assert.AreEqual(0, c.ReviewItems.Count);
+                Assert.IsNull(c.ReviewBase);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+    }
+}

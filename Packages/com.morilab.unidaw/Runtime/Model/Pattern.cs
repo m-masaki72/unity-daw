@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace UniDAW
 {
@@ -20,6 +21,20 @@ namespace UniDAW
         public Track Clone() => new Track { length = length, cells = (Cell[])cells.Clone() };
     }
 
+    /// <summary>小節へのコメント（作曲者のメモ・Claude への直してほしいこと）。小節はパターン内で 0 始まり。</summary>
+    [Serializable]
+    public class BarComment
+    {
+        public int bar;
+        public int channel;
+        public string text = "";
+        /// <summary>Claude が直したときのひとこと（空 = まだ）。</summary>
+        public string reply = "";
+        public bool resolved;
+
+        public BarComment Clone() => (BarComment)MemberwiseClone();
+    }
+
     [Serializable]
     public class Pattern
     {
@@ -30,6 +45,8 @@ namespace UniDAW
         /// <summary>コード進行（"C G Am F" / "I V vi IV"）。パターン全体に均等に割り付ける。空 = なし。</summary>
         public string chords = "";
         public Track[] tracks = Array.Empty<Track>();
+        /// <summary>小節コメント。再生には関わらない（ContentEquals でも比べない）。</summary>
+        public List<BarComment> comments = new List<BarComment>();
 
         public Pattern() { }
 
@@ -58,6 +75,7 @@ namespace UniDAW
 
         public void EnsureShape(int channels)
         {
+            if (comments == null) comments = new List<BarComment>();
             if (tracks == null || tracks.Length != channels)
             {
                 var old = tracks ?? Array.Empty<Track>();
@@ -88,6 +106,7 @@ namespace UniDAW
         {
             var p = new Pattern { name = name, length = length, chords = chords, tracks = new Track[tracks.Length] };
             for (int i = 0; i < tracks.Length; i++) p.tracks[i] = tracks[i].Clone();
+            if (comments != null) foreach (var c in comments) if (c != null) p.comments.Add(c.Clone());
             return p;
         }
 

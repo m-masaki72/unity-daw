@@ -220,6 +220,16 @@ Melodies of later sections get the first melody attached so the motifs match. Ch
 - **Lock**: turn on a channel chip (Pulse1 to Noise) and that channel won't be rewritten (drafts skip it too).
   Enter bars (1-based within the pattern, like `1, 3-4`) to keep the notes in those bars, cut notes that would run into them, and have the rest written to connect
 
+### Bar comments and fixing them in one go
+- **Right-click a bar**: right-click a tracker row number or cell, or the piano roll ruler, for the bar menu:
+  "Lock bar N" (Claude keeps it), "Comment on…", "Ask Claude from here" (sets 1 / 2 / 4 bars as the range and opens the Assist tab) and "Unlock all bars".
+  Locked bars are tinted blue in the tracker and hatched with a ruler mark in the piano roll (the same setting as the bars field under advanced options)
+- **Bar comments**: in the "Bar Comments" box on the Assist tab, attach a note ("make this bouncier", "resolve the ending"…) to the cursor's bar and channel.
+  Commented bars show a yellow line in the tracker and a yellow strip and flag in the piano roll; hover a cell to read them. ✓ marks one done, ↺ reopens it
+- **Have Claude address all**: sends the open comments channel by channel. Bars without comments are locked automatically, and addressed comments are marked done with Claude's note
+- **Reviewing the diff**: afterwards the changed bar × channel pairs are listed. The tracker highlights changed cells in green, the piano roll outlines added notes in green and removed ones in red, and the cell tooltip shows "Before Claude's fix".
+  Accept or reject per bar (also from the right-click menu) or all at once; rejecting restores that bar (Ctrl+Z undoes)
+
 ### Automatic check and comparing ideas
 - **Automatic check and re-ask**: melody, bass, drum and chord replies are checked before they are written (no notes, starts outside the row range, two notes on one row, pitch outside the channel range / drum keys, notes in locked bars, more than 30% out-of-key notes, unreadable chords, an idea identical to an earlier one).
   If anything is found, Claude is asked once to fix it, with its previous answer and the problems attached; if the problems don't go down, the first answer is used. A line "Automatic check: found N, re-asked → M left" appears under the result

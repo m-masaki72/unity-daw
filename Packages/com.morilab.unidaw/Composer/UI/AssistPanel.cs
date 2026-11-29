@@ -40,6 +40,7 @@ namespace UniDAW.Composer
         readonly TextField lockBars;
         readonly VisualElement draftRow, critiqueBox, nextRow, candRow;
         readonly Label draftInfo, critiqueText;
+        readonly CommentBox commentBox;
         ClaudeReply.Suggestion shownCritique;
 
         AssistCommands A => ctx.Assist;
@@ -213,6 +214,11 @@ namespace UniDAW.Composer
             keyInfo = Info();
             more.Add(keyInfo);
 
+            // ---- 小節コメント：メモを付けて、まとめて Claude に直してもらう
+            var com = Section(Loc.T("小節コメント", "Bar Comments"));
+            commentBox = new CommentBox(ctx);
+            com.Add(commentBox);
+
             // ---- スケール補正（キーは Inspector タブの Song で選ぶ）
             var key = Section("Scale");
             scaleInfo = Info();
@@ -352,6 +358,7 @@ namespace UniDAW.Composer
             var st = ctx.State;
             bool has = st.song != null && st.CurrentPattern != null;
             SetEnabled(has);
+            if (has) commentBox.Refresh();
             var key = A.Key;
             scaleInfo.text = key.IsChromatic
                 ? Loc.T("キー未指定（Chromatic）。Inspector タブの Song でキーを選ぶとスケール外の音を直せます", "No key (Chromatic). Pick a key under Song in the Inspector tab to fix out-of-scale notes")

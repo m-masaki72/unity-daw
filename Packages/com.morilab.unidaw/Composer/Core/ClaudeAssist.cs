@@ -152,6 +152,7 @@ namespace UniDAW.Composer
             if (!s.CanEdit()) return false;
             if (target == AiTarget.Draft) return StartDraft(song);
             // 下書きの途中でほかの依頼をしたら、下書きはそこで終える（ここまでの内容は残る）
+            if (AddressingComments) EndComments(null, false);
             if (Drafting) EndDraft(null, false);
             // 比べる設定なら、この依頼だけ知識あり / なしの 2 通りで送る（講評は比べない）
             compareNext = State.aiCompare && target != AiTarget.Critique;
@@ -194,17 +195,26 @@ namespace UniDAW.Composer
         }
 
         int RowsPerBar => Math.Max(1, s.Song.rowsPerBeat) * 4;
-        HashSet<int> LockedBars() => ClaudePrompt.ParseBars(State.aiLockBars);
+        /// <summary>固定した小節（設定の分に、この依頼だけの extra を足す）。</summary>
+        HashSet<int> LockedBars(HashSet<int> extra = null)
+        {
+            var set = new HashSet<int>(LockedBarsSetting());
+            if (extra != null) set.UnionWith(extra);
+            return set;
+        }
+
+        // 直近のノート依頼だけで固定した小節（コメント対応でコメントの無い小節）
+        HashSet<int> lastLockExtra;
 
         static string JoinExtra(string a, string b) =>
             string.IsNullOrWhiteSpace(a) ? b : string.IsNullOrWhiteSpace(b) ? a : a.TrimEnd() + "\n" + b;
 
         /// <summary>ノートの依頼文に添える文脈（固定した小節の注意は今の設定から作る）。</summary>
-        string NoteExtra(string baseExtra, AiTarget target, int from, int to) =>
-            JoinExtra(baseExtra, target == AiTarget.Chords ? null : ClaudePrompt.LockNote(LockedBars(), RowsPerBar, from, to));
+        string NoteExtra(string baseExtra, AiTarget target, int from, int to, HashSet<int> lockExtra = null) =>
+            JoinExtra(baseExtra, target == AiTarget.Chords ? null : ClaudePrompt.LockNote(LockedBars(lockExtra), RowsPerBar, from, to));
 
         /// <summary>今のパターンの ch・行 from..to-1 にノート（とコード）を頼む。written は書き込めた後に呼ぶ。</summary>
-        bool RequestNotes(Song song, AiTarget target, int ch, int from, int to, string text, string baseExtra, Action written)
+        bool RequestNotes(Song song, AiTarget target, int ch, int from, int to, string text, string baseExtra, Action written, HashSet<int> lockExtra = null)
         {
             if (target != AiTarget.Chords && IsChannelLocked(ch))
             {
@@ -228,7 +238,7 @@ namespace UniDAW.Composer
             var req = new ClaudePrompt.Request
             {
                 target = target, channel = ch, from = from, to = to, minPitch = min, maxPitch = max, text = text,
-                extra = NoteExtra(baseExtra, target, from, to),
+                extra = NoteExtra(baseExtra, target, from, to, lockExtra),
             };
             int pi = State.patternIndex;
             return Send(target, ClaudePrompt.BuildUserMessage(song, pi, State.orderIndex, req),
@@ -240,18 +250,19 @@ namespace UniDAW.Composer
                     lastSong = song;
                     lastPattern = pi;
                     lastBaseExtra = baseExtra;
+                    lastLockExtra = lockExtra;
                     originalNotes = target != AiTarget.Chords ? roll.Notes().Where(n => n.start >= req.from && n.start < req.to).ToList() : null;
                     originalChords = s.CurrentPattern.chords ?? "";
                 },
-                written: written, check: NoteCheck(req));
+                written: written, check: NoteCheck(req, lockExtra));
         }
 
         /// <summary>ノートの依頼の返答を調べる条件。</summary>
-        ClaudeCheck.Context NoteCheck(ClaudePrompt.Request req) => new ClaudeCheck.Context
+        ClaudeCheck.Context NoteCheck(ClaudePrompt.Request req, HashSet<int> lockExtra = null) => new ClaudeCheck.Context
         {
             target = req.target, from = req.from, to = req.to, minPitch = req.minPitch, maxPitch = req.maxPitch,
             drums = s.Song.Kind(req.channel) == ChannelKind.Noise, key = s.Song.Key, rowsPerBar = RowsPerBar,
-            lockedBars = req.target == AiTarget.Chords ? new HashSet<int>() : LockedBars(),
+            lockedBars = req.target == AiTarget.Chords ? new HashSet<int>() : LockedBars(lockExtra),
         };
 
         Func<string> NoteStale(Song song, int pi, ClaudePrompt.Request req) =>
@@ -348,10 +359,10 @@ namespace UniDAW.Composer
             else
             {
                 var req = lastReq;
-                req.extra = NoteExtra(lastBaseExtra, req.target, req.from, req.to);
+                req.extra = NoteExtra(lastBaseExtra, req.target, req.from, req.to, lastLockExtra);
                 message = ClaudePrompt.BuildUserMessage(song, lastPattern, State.orderIndex, req);
                 stale = NoteStale(song, lastPattern, req);
-                check = NoteCheck(req);
+                check = NoteCheck(req, lastLockExtra);
             }
             // 元の内容（Choose(-1) で戻す先）は最初の依頼のまま残す
             return Send(lastReq.target, message + ClaudePrompt.RefineSection(comment, feedback), Loc.T("直し", "refine"), stale, () => { }, check: check);
@@ -631,8 +642,8 @@ namespace UniDAW.Composer
         /// <summary>依頼を中止する。下書きの途中なら下書きも止める（ここまで書いた内容は残る）。</summary>
         public void Cancel()
         {
-            if (!Busy && !Drafting) return;
-            bool wasDrafting = Drafting;
+            if (!Busy && !Drafting && !AddressingComments) return;
+            bool wasDrafting = Drafting, wasComments = AddressingComments;
             if (Busy)
             {
                 requestId++;
@@ -641,7 +652,8 @@ namespace UniDAW.Composer
                 cancel = null;
                 c?.Invoke();
             }
-            if (wasDrafting) EndDraft(Loc.T("下書きを止めましたわ。ここまでの内容は残っています", "Draft stopped. What was written so far is kept"), false);
+            if (wasComments) EndComments(Loc.T("コメント対応を止めましたわ。ここまでの直しは差分で確かめられます", "Comment pass stopped. Review what was changed so far in the diff"), false);
+            else if (wasDrafting) EndDraft(Loc.T("下書きを止めましたわ。ここまでの内容は残っています", "Draft stopped. What was written so far is kept"), false);
             else SetStatus(Loc.T("中止しましたわ", "Cancelled"), false);
         }
 
@@ -822,7 +834,7 @@ namespace UniDAW.Composer
         List<RollNote> KeepLockedBars(List<RollNote> added, int from, int to, out int kept)
         {
             kept = 0;
-            var bars = LockedBars();
+            var bars = LockedBars(lastLockExtra);
             if (bars.Count == 0) return added;
             int rowsPerBar = RowsPerBar;
             bool Locked(int row) => bars.Contains(row / rowsPerBar);

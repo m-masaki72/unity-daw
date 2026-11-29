@@ -21,6 +21,7 @@ namespace UniDAW.Composer
         public MixerCommands Mixer => root.Mixer;
         public OrderCommands Order => root.Order;
         public AssistCommands Assist => root.Assist;
+        public CommentCommands Comments => root.Comments;
         public MasteringCommands Mastering => root.Mastering;
         public Transport Transport => Session.Transport;
         public ComposerState State => Session.State;

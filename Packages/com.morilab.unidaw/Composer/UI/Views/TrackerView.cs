@@ -17,6 +17,7 @@ namespace UniDAW.Composer
         {
             public VisualElement root;
             public Label num;
+            public VisualElement[] g = new VisualElement[Song.MaxChannels];
             public readonly Label[,] f = new Label[Song.MaxChannels, Cols + 1];
         }
 
@@ -79,10 +80,11 @@ namespace UniDAW.Composer
                 ui.num = new Label(r.ToString("X2"));
                 ui.num.AddToClassList("cd-cell");
                 ui.num.AddToClassList("cd-num");
-                ui.num.tooltip = Loc.T("クリックで再生開始位置にする（Shift+Space でカーソル行から再生）", "Click to set the play start (Shift+Space plays from the cursor row)");
+                ui.num.tooltip = Loc.T("クリックで再生開始位置にする（Shift+Space でカーソル行から再生）。右クリックで小節メニュー（固定・コメント・Claude に頼む）", "Click to set the play start (Shift+Space plays from the cursor row). Right-click for the bar menu (lock, comment, ask Claude)");
                 int startAt = r;
                 ui.num.RegisterCallback<PointerDownEvent>(e =>
                 {
+                    if (e.button == 1) { ShowBarMenu(startAt, ctx.State.cursorCh, ui.num, e.localPosition); e.StopPropagation(); return; }
                     if (e.button != 0) return;
                     ctx.Session.SetStartRow(startAt);
                     ctx.FocusMain();
@@ -102,12 +104,14 @@ namespace UniDAW.Composer
                         l.RegisterCallback<PointerDownEvent>(e =>
                         {
                             ctx.Session.SetCursor(row, ch, col);
+                            if (e.button == 1) ShowBarMenu(row, ch, l, e.localPosition);
                             ctx.FocusMain();
                             e.StopPropagation();
                         });
                         ui.f[c, k] = l;
                         group.Add(l);
                     }
+                    ui.g[c] = group;
                     ui.root.Add(group);
                 }
                 rows.Add(ui);
@@ -122,6 +126,9 @@ namespace UniDAW.Composer
             int n = p != null ? p.length : 0;
             EnsureRows(n);
             int rpb = song != null ? System.Math.Max(1, song.rowsPerBeat) : 4;
+            int rpBar = rpb * 4;
+            var claude = ctx.Assist.Claude;
+            var review0 = claude.ReviewBase;
             for (int r = 0; r < rows.Count; r++)
             {
                 var ui = rows[r];
@@ -132,11 +139,20 @@ namespace UniDAW.Composer
                 ui.root.EnableInClassList("bar", r % (rpb * 4) == 0);
                 ui.root.EnableInClassList("cursor-row", r == ctx.State.cursorRow);
                 ui.num.EnableInClassList("start", r == ctx.State.ShownStartRow);
+                int bar = r / rpBar;
+                bool locked = claude.IsBarLocked(bar);
+                ui.num.EnableInClassList("locked", locked);
+                ui.num.EnableInClassList("commented", r % rpBar == 0 && HasOpenComment(p, bar, -1));
                 for (int c = 0; c < mute.Length; c++)
                 {
                     int tl = p.TrackLength(c);
                     bool ghost = r >= tl;
                     var cell = p.tracks[c].cells[ghost ? r % tl : r];
+                    bool review = review0 != null && claude.InReview(bar, c);
+                    ui.g[c].EnableInClassList("locked", locked);
+                    ui.g[c].EnableInClassList("commented", HasOpenComment(p, bar, c));
+                    ui.g[c].EnableInClassList("review", review);
+                    ui.g[c].EnableInClassList("diff", review && !ghost && !cell.ContentEquals(review0.tracks[c].cells[r]));
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
                     Set(ui.f[c, 1], cell.instrument >= 0 ? cell.instrument.ToString("X2") : "..", cell.instrument < 0, ghost);
@@ -200,7 +216,30 @@ namespace UniDAW.Composer
                 text = text == null ? help : text + "\n\n" + help;
             }
             if (text != null && ghost) text += Loc.T($"\n（ポリメーター：行 {v.x % tl:X2} の繰り返し）", $"\n(polymeter: repeats row {v.x % tl:X2})");
-            return text;
+            int bar = v.x / CommentCommands.RowsPerBar(ctx.State.song);
+            var extra = new System.Text.StringBuilder();
+            foreach (var c in CommentCommands.At(p, bar, v.y))
+                extra.Append(c.resolved ? Loc.T("\n✓ コメント（済み）：", "\n✓ Comment (done): ") : Loc.T("\n💬 コメント：", "\n💬 Comment: ")).Append(c.text);
+            var before = ctx.Assist.Claude.ReviewBase;
+            if (before != null && !ghost && ctx.Assist.Claude.InReview(bar, v.y) && !cell.ContentEquals(before.tracks[v.y].cells[v.x]))
+                extra.Append(Loc.T("\nClaude の直し前：", "\nBefore Claude's fix: ")).Append(CellDescription.Describe(ctx.State.song, v.y, before.tracks[v.y].cells[v.x]) ?? Loc.T("（空）", "(empty)"));
+            if (ctx.Assist.Claude.IsBarLocked(bar)) extra.Append(Loc.T("\n🔒 固定した小節（Claude は書き換えません）", "\n🔒 Locked bar (Claude keeps it)"));
+            if (extra.Length > 0) text = (text ?? "").TrimEnd() + extra.ToString();
+            return string.IsNullOrEmpty(text) ? null : text.TrimStart('\n');
+        }
+
+        static bool HasOpenComment(Pattern p, int bar, int ch)
+        {
+            if (p?.comments == null) return false;
+            foreach (var c in p.comments)
+                if (c != null && !c.resolved && c.bar == bar && (ch < 0 || c.channel == ch)) return true;
+            return false;
+        }
+
+        void ShowBarMenu(int row, int ch, VisualElement el, Vector2 local)
+        {
+            if (ctx.State.song == null) return;
+            BarMenu.Show(ctx, row / CommentCommands.RowsPerBar(ctx.State.song), ch, new Rect(el.LocalToWorld(local), Vector2.zero));
         }
 
         public void UpdatePlayhead() => UpdatePlayhead(ctx.Transport.PlayheadRow);

@@ -392,6 +392,13 @@
     padding-left: 2px;
     padding-right: 2px;
 }
+/* 小節の印：固定（Claude に書き換えさせない）・未対応コメント・Claude の直しのレビュー */
+.cd-num.locked { color: rgb(170, 180, 215); background-color: rgba(140, 150, 200, 0.14); }
+.cd-num.commented { border-left-width: 3px; border-color: rgb(255, 210, 80); }
+.cd-tgroup.locked { background-color: rgba(140, 150, 200, 0.07); }
+.cd-tgroup.commented { border-left-color: rgb(255, 210, 80); border-left-width: 2px; padding-left: 1px; }
+.cd-tgroup.review { background-color: rgba(80, 230, 120, 0.06); }
+.cd-tgroup.diff { background-color: rgba(80, 230, 120, 0.2); }
 .cd-chhead-t {
     flex-direction: row;
     align-items: center;
@@ -696,3 +703,12 @@
 .cd-ibtn.cd-roll-ch.ch4.on { background-color: rgb(28, 74, 54); border-color: rgb(120, 240, 180); color: rgb(175, 250, 210); }
 .ch4 .cd-chname { color: rgb(140, 230, 180); }
 .ch4 .cd-step.on .cd-step-vol { background-color: rgba(130, 225, 170, 0.75); }
+/* 小節コメント（Assist タブ） */
+.cd-comment-where { font-size: 10px; color: rgb(255, 215, 120); }
+.cd-comment-field { flex-grow: 1; }
+.cd-comment { margin-top: 3px; padding: 2px 4px; border-left-width: 2px; border-color: rgb(255, 210, 80); background-color: rgba(255, 255, 255, 0.03); }
+.cd-comment.resolved { border-color: rgb(90, 170, 110); opacity: 0.65; }
+.cd-comment-jump { font-size: 10px; }
+.cd-comment-text { flex-grow: 1; flex-shrink: 1; white-space: normal; -unity-text-align: middle-left; }
+.cd-comment-reply { white-space: normal; font-size: 10px; color: rgb(160, 210, 255); margin-left: 6px; }
+.cd-comment-review { margin-top: 6px; padding: 4px; border-left-width: 2px; border-color: rgb(80, 230, 120); }

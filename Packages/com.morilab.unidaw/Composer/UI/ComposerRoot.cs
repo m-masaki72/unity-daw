@@ -37,6 +37,7 @@ namespace UniDAW.Composer
         public MixerCommands Mixer { get; }
         public OrderCommands Order { get; }
         public AssistCommands Assist { get; }
+        public CommentCommands Comments { get; }
         public MasteringCommands Mastering { get; }
         public ComposerContext Context { get; }
         readonly MidiRecorder recorder;
@@ -83,6 +84,7 @@ namespace UniDAW.Composer
             Mixer = new MixerCommands(Session);
             Order = new OrderCommands(Session);
             Assist = new AssistCommands(Session, Roll);
+            Comments = new CommentCommands(Session);
             Mastering = new MasteringCommands(Session);
             Keymap = new ComposerKeymap(Session, Cells, Roll, Order, Assist.Claude);
             Context = new ComposerContext(this);

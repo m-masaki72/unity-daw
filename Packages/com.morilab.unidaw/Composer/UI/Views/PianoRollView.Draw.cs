@@ -99,6 +99,7 @@ namespace UniDAW.Composer
                 p.Line(new Vector2(x, isBar ? 2f : h * 0.6f), new Vector2(x, h), new Color(1f, 1f, 1f, isBar ? 0.4f : 0.18f));
                 if (isBar && r < pat.length) mgc.DrawText((r / bar + 1).ToString(), new Vector2(x + 2f, 1f), 9f, new Color(0.75f, 0.75f, 0.82f));
             }
+            DrawBarMarks(mgc, p, pat, bar, h);
             int s = ctx.State.ShownStartRow;
             if (s < 0 || s >= pat.length) return;
             float sx = s * CellW;
@@ -156,6 +157,7 @@ namespace UniDAW.Composer
             for (int r = 0; r <= len; r++)
                 p.FillRect(r * CellW, 0, 1, height, r % rpb == 0 ? new Color(0.38f, 0.38f, 0.42f) : new Color(0.24f, 0.24f, 0.27f));
             if (tl < len) p.FillRect(tl * CellW, 0, (len - tl) * CellW, height, new Color(0f, 0f, 0f, 0.3f));
+            DrawBarTints(p, pat, ch, rpb * 4, height);
             if (tl <= 0) return;
 
             // ノート：ドラッグ中は移動・長さ変更後の姿を描く。折り返し部分は薄く繰り返す
@@ -172,6 +174,7 @@ namespace UniDAW.Composer
                     DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start), HardwareWarning.Any(song, ch, n.cell));
                 }
             }
+            DrawReviewDiff(p, pat, ch, rpb * 4, notes);
         }
 
         void DrawNote(Painter2D p, int from, int to, RollNote n, Color col, bool ghost, bool selected, bool warn)

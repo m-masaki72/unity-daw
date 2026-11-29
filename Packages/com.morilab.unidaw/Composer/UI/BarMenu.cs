@@ -1,0 +1,40 @@
+using UnityEngine;
+
+namespace UniDAW.Composer
+{
+    /// <summary>
+    /// 小節の右クリックメニュー（トラッカーの行番号・セル、ピアノロールのルーラーで共通）：
+    /// 固定 / コメント / その小節を Claude に頼む / 差分の採用・却下。
+    /// </summary>
+    public static class BarMenu
+    {
+        public static void Show(ComposerContext ctx, int bar, int ch, Rect worldRect)
+        {
+            var song = ctx.State.song;
+            if (song == null || bar < 0) return;
+            var c = ctx.Assist.Claude;
+            string where = CommentCommands.Where(song, bar, ch);
+            var m = ctx.NewMenu();
+            m.AddItem(Loc.T($"小節 {bar + 1} を固定（Claude に書き換えさせない）", $"Lock bar {bar + 1} (Claude keeps it)"), c.IsBarLocked(bar), () => c.ToggleBarLock(bar));
+            m.AddItem(Loc.T($"{where} にコメントを書く…", $"Comment on {where}…"), false, () => ctx.Comments.RequestWrite(bar, ch));
+            int[] spans = { 1, 2, 4 };
+            foreach (int n in spans)
+            {
+                int k = n;
+                m.AddItem(Loc.T($"ここから Claude に頼む（{song.ChannelName(ch)}）/{n} 小節", $"Ask Claude from here ({song.ChannelName(ch)})/{n} bar(s)"), false, () => c.ScopeBars(bar, bar + k - 1, ch));
+            }
+            if (c.InReview(bar, ch))
+            {
+                m.AddSeparator("");
+                m.AddItem(Loc.T($"{where} の直しを採用", $"Accept the fix in {where}"), false, () => c.AcceptBar(bar, ch));
+                m.AddItem(Loc.T($"{where} の直しを却下（元に戻す）", $"Reject the fix in {where} (restore)"), false, () => c.RejectBar(bar, ch));
+            }
+            if (ctx.State.aiLockBars.Trim().Length > 0)
+            {
+                m.AddSeparator("");
+                m.AddItem(Loc.T("小節の固定をすべて外す", "Unlock all bars"), false, c.ClearBarLocks);
+            }
+            m.DropDown(worldRect);
+        }
+    }
+}

@@ -102,7 +102,7 @@ namespace UniDAW.Composer
             rulerRow.Add(rulerPad);
             var rulerClip = new VisualElement();
             rulerClip.AddToClassList("cd-roll-ruler-clip");
-            ruler = new VisualElement { tooltip = Loc.T("クリック／ドラッグで再生開始位置を置く（再生中はそこへ飛ぶ）", "Click or drag to set the play start (jumps there while playing)") };
+            ruler = new VisualElement { tooltip = Loc.T("クリック／ドラッグで再生開始位置を置く（再生中はそこへ飛ぶ）。右クリックで小節メニュー（固定・コメント・Claude に頼む）", "Click or drag to set the play start (jumps there while playing). Right-click for the bar menu (lock, comment, ask Claude)") };
             ruler.AddToClassList("cd-roll-ruler");
             ruler.generateVisualContent += DrawRuler;
             ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);
@@ -264,6 +264,7 @@ namespace UniDAW.Composer
         {
             ctx.FocusMain();
             e.StopPropagation();
+            if (e.button == 1) { ShowRulerMenu(e); return; }
             if (e.button != 0) return;
             rulerPointer = e.pointerId;
             ruler.CapturePointer(rulerPointer);
