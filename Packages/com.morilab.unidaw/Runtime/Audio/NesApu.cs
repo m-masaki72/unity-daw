@@ -36,6 +36,18 @@ namespace UniDAW
             return raw < (kind == ChannelKind.Pulse ? PulseMinPeriod : TriangleMinPeriod) ? 1 : 0;
         }
 
+        /// <summary>
+        /// 矩形波のスイープ（半フレーム = 1/120 秒の (速さ+1) 回ごとに周期 t を t ± (t >> シフト) にする）を、
+        /// 1 tick（1/60 秒）あたりの音程の変化（半音、上が正）に直す。シフト 0 は実機でも動かないので 0。
+        /// </summary>
+        public static float SweepPerTick(int speed, int shift, bool up)
+        {
+            if (shift <= 0) return 0;
+            double r = Math.Pow(2, -Math.Min(7, shift));
+            double perStep = up ? -12 * Math.Log(1 - r, 2) : -12 * Math.Log(1 + r, 2);
+            return (float)(perStep * 2.0 / (Math.Clamp(speed, 0, 7) + 1));
+        }
+
         static int Period(double hz, int div) =>
             hz <= 0 ? MaxPeriod : (int)Math.Max(0, Math.Min(MaxPeriod, Math.Round(CpuClock / (div * hz)) - 1));
 

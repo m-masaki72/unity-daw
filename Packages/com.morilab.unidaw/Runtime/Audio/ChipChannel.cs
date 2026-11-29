@@ -20,6 +20,8 @@ namespace UniDAW
         float pitchMacro;
         int arpX, arpY, arpStep;
         int slide;
+        /// <summary>スイープで 1 tick に動く音程（半音、上が正）。</summary>
+        float sweep;
         int portaSpeed;
         float portaTarget = -1;
         int vibSpeed, vibDepth;
@@ -77,6 +79,7 @@ namespace UniDAW
             pitchMacro = 0;
             arpX = arpY = arpStep = 0;
             slide = 0;
+            sweep = 0;
             portaSpeed = 0;
             portaTarget = -1;
             vibSpeed = vibDepth = 0;
@@ -141,6 +144,10 @@ namespace UniDAW
                 case FxType.NoteCut:
                     cutTick = fx.param;
                     break;
+                case FxType.SweepUp:
+                case FxType.SweepDown:
+                    sweep = voice.kind == ChannelKind.Pulse ? NesApu.SweepPerTick(fx.X, fx.Y, fx.type == FxType.SweepUp) : 0;
+                    break;
                 case FxType.NoteSlideUp:
                 case FxType.NoteSlideDown:
                     if (!active || fx.Y == 0) break;
@@ -190,6 +197,11 @@ namespace UniDAW
                 else if (pitch > portaTarget) pitch = Math.Max(pitch - step, portaTarget);
             }
             if (slide != 0) pitch += slide / 16f;
+            if (sweep != 0)
+            {
+                pitch += sweep;
+                if (NesApu.NoteRange(ChannelKind.Pulse, pitch) != 0) { Cut(); return; } // 実機も範囲を出たら黙る
+            }
 
             float arpOff = 0f;
             if (arpX != 0 || arpY != 0)

@@ -227,7 +227,9 @@ namespace UniDAW
                     report.skippedFx++;
                     continue;
                 }
-                fx.Add(FxText.Format(f));
+                string t = FxText.Format(f);
+                if (f.type == FxType.SweepUp || f.type == FxType.SweepDown) t = (f.type == FxType.SweepUp ? "H" : "I") + t.Substring(1); // FamiTracker のスイープは H / I
+                fx.Add(t);
                 Remember(head, c, f);
             }
 

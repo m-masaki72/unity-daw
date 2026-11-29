@@ -22,6 +22,8 @@ namespace UniDAW
         EqMid,        // Mxx : EQ ミッド
         EqHigh,       // Hxx : EQ ハイ
         Duck,         // Dxx : サイドチェインの深さ（00-FF → 0..100%）
+        SweepUp,      // Ixy : ハードウェアスイープ（音程が上がる。x = 速さ 0-7、y = シフト 1-7。矩形波だけ）
+        SweepDown,    // Jxy : ハードウェアスイープ（音程が下がる）
     }
 
     [Serializable]

@@ -366,6 +366,12 @@ namespace UniDAW
             {
                 char ch = char.ToUpperInvariant(f[0]);
                 if (ch == 'F' || "BCD".IndexOf(ch) >= 0) continue; // F は BPM に、B / C / D はパターンの長さに直す
+                if (ch == 'H' || ch == 'I') // FamiTracker のスイープ（H = 上、I = 下）→ UniDAW の I / J
+                {
+                    if (FxText.TryParse((ch == 'H' ? "I" : "J") + f.Substring(1), out var sw)) AddFx(ref cell, sw, ref report);
+                    else report.skippedFx++;
+                    continue;
+                }
                 if (PassFx.IndexOf(ch) < 0 || !FxText.TryParse(f, out var fx))
                 {
                     report.skippedFx++;

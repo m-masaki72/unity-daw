@@ -91,6 +91,8 @@ namespace UniDAW
             new Info(FxType.EqMid, 'M', "EQ Mid", "Mxx EQ ミッド（1 kHz）: 00-18 → -12〜+12 dB（0C = 0 dB）", "Mxx EQ mid (1 kHz): 00-18 → -12 to +12 dB (0C = 0 dB)"),
             new Info(FxType.EqHigh, 'H', "EQ High", "Hxx EQ ハイ（6 kHz）: 00-18 → -12〜+12 dB（0C = 0 dB）", "Hxx EQ high (6 kHz): 00-18 → -12 to +12 dB (0C = 0 dB)"),
             new Info(FxType.Duck, 'D', "Sidechain Duck", "Dxx サイドチェインの深さ: 00-FF → 0〜100%（80 ≒ 50%）", "Dxx Sidechain depth: 00-FF → 0-100% (80 ≈ 50%)"),
+            new Info(FxType.SweepUp, 'I', "Sweep Up", "Ixy スイープアップ（矩形波）: 実機のスイープで音程が上がり続ける。x = 速さ（0 が最速〜7）、y = シフト（1 が急〜7）。範囲を超えると音が止まる。I00 で止める", "Ixy Sweep up (pulse): the hardware sweep keeps raising the pitch. x = speed (0 fastest to 7), y = shift (1 steep to 7). Silences when it leaves the range. I00 stops it"),
+            new Info(FxType.SweepDown, 'J', "Sweep Down", "Jxy スイープダウン（矩形波）: 実機のスイープで音程が下がり続ける（レーザー・落下音）。x = 速さ、y = シフト", "Jxy Sweep down (pulse): the hardware sweep keeps lowering the pitch (lasers, drops). x = speed, y = shift"),
         };
 
         /// <summary>入力できるエフェクト文字の一覧（例 "0 1 2 3 4 A V F S G Q R"）。</summary>

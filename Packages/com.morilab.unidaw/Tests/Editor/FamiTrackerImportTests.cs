@@ -143,8 +143,8 @@ ROW 02 : ... .. . ... ... : D#5 02 . A0F : ... .. . ... : ... .. . ... : ... .. 
                 Assert.AreEqual(0, c.instrument, "楽器番号 02 → Song の 0 番");
                 Assert.AreEqual(15, c.volume);
                 Assert.AreEqual(FxType.Vibrato, c.fx1.type);
-                Assert.AreEqual(FxType.None, c.fx2.type, "Hxx（スイープ）は落とす");
-                Assert.AreEqual(2, report.skippedFx, "作ったパターンごとに数える（ch0 の 00 は 2 パターンで使う）");
+                Assert.AreEqual(new Fx(FxType.SweepUp, 0x01), c.fx2, "FamiTracker の H01（スイープ上）→ I01");
+                Assert.AreEqual(0, report.skippedFx, "スイープも通すので落とすものは無い");
                 Assert.AreEqual(Cell.Off, song.patterns[0].tracks[0].cells[1].note);
                 Assert.AreEqual(FxType.NoteCut, song.patterns[0].tracks[0].cells[1].fx1.type, "--- は即カット");
                 Assert.AreEqual(33, song.patterns[0].tracks[2].cells[0].note, "三角波は 1 オクターブ下");

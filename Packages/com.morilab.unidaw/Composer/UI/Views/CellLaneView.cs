@@ -15,7 +15,7 @@ namespace UniDAW.Composer
         static readonly FxType[] FxChoices =
         {
             FxType.Duty, FxType.Vibrato, FxType.VolumeSlide, FxType.Arpeggio, FxType.NoteCut, FxType.NoteDelay,
-            FxType.SlideUp, FxType.SlideDown, FxType.Portamento,
+            FxType.SlideUp, FxType.SlideDown, FxType.Portamento, FxType.SweepUp, FxType.SweepDown,
             FxType.EqLow, FxType.EqMid, FxType.EqHigh, FxType.Duck,
         };
 
