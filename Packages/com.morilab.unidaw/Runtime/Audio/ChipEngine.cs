@@ -285,7 +285,7 @@ namespace UniDAW
                         if (cmd.a >= 0 && cmd.a < Channels)
                         {
                             if (cmd.d >= 0 || cmd.d == PreviewSlot) channels[cmd.a].Instrument = cmd.d;
-                            if (song != null) channels[cmd.a].SetKind(song.Kind(cmd.a));
+                            if (song != null) channels[cmd.a].SetKind(song.VoiceKind(cmd.a, InstrumentOf(song, channels[cmd.a].Instrument)));
                             Trigger(cmd.a, cmd.b, cmd.c, true, -1);
                             if (channels[cmd.a].Kind == ChannelKind.Dpcm) channels[cmd.a].StartSample(song?.GetSample(cmd.b));
                             UpdateChannel(cmd.a, song); // 即時に発音させてレイテンシを減らす
@@ -557,7 +557,7 @@ namespace UniDAW
             if ((cell.HasNote || cell.IsOff) && !TriggerConditions.Passes(cell, rngSeed, c, rc.cycle, rc.idx, rc.pi)) return;
 
             var ch = channels[c];
-            ch.SetKind(s.Kind(c));
+            ch.SetKind(s.VoiceKind(c, InstrumentOf(s, ch.Instrument)));
             // 楽器はノートを鳴らすときだけ、その位置の楽器を引く（持ち越さない。途中から再生しても同じ音）。
             // 楽器だけのセル（変化点）は鳴っている音を替えず、次のノートから効く。リリースは鳴っている音の楽器で。
 
@@ -578,6 +578,7 @@ namespace UniDAW
                 {
                     var p = s.GetPattern(rc.pi);
                     ch.Instrument = p != null && c < p.tracks.Length ? InstrumentPlace.SoundingAt(p.tracks[c], rc.idx) : -1;
+                    ch.SetKind(s.VoiceKind(c, InstrumentOf(s, ch.Instrument)));
                     Trigger(c, note, cell.volume >= 0 ? cell.volume : 15, false, row);
                     if (ch.Kind == ChannelKind.Dpcm) ch.StartSample(s.GetSample(note));
                 }
@@ -628,8 +629,9 @@ namespace UniDAW
         void UpdateChannel(int c, Song s)
         {
             var ch = channels[c];
-            if (s != null) ch.SetKind(s.Kind(c));
-            ch.Update(InstrumentOf(s, ch.Instrument), playing ? tickInRow : -1, s != null && s.NesHardware);
+            var inst = InstrumentOf(s, ch.Instrument);
+            if (s != null) ch.SetKind(s.VoiceKind(c, inst));
+            ch.Update(inst, playing ? tickInRow : -1, s != null && s.NesHardware);
         }
     }
 }

@@ -36,6 +36,7 @@ namespace UniDAW.Composer
         int presetSel = -1;
         readonly TextField nameField, seqField;
         readonly SegmentedControl macroSeg;
+        readonly MenuChip voiceChip;
         readonly MacroGraph graph;
         readonly Label info;
         readonly VisualElement waveBox;
@@ -86,6 +87,14 @@ namespace UniDAW.Composer
             head.Add(nameField);
             macroSeg = new SegmentedControl(MacroNames, i => s.SetMacro((MacroKind)i));
             head.Add(macroSeg);
+            voiceChip = new MenuChip(a =>
+            {
+                var cur = ctx.Session.CursorInstrument;
+                ctx.ShowChoiceMenu(a, InstrumentVoices.Names, cur != null ? (int)cur.voice : 0, i => s.SetVoice((InstrumentVoice)i));
+            }, Loc.T("この楽器が鳴らす波形（トラックに従う＝チャンネルの音源のまま。ノイズ・DPCM では無視）",
+                "Waveform this instrument plays (Follow track = the channel's own voice; ignored on noise / DPCM)"));
+            voiceChip.AddToClassList("cd-rolechip");
+            head.Add(voiceChip);
             var audition = new Button(s.Audition) { text = "▶ Audition", tooltip = Loc.T("楽器を試聴（曲で使っているチャンネル、無ければ楽器に合う音源で鳴らす）", "Preview the instrument (on a channel that uses it, otherwise a matching voice)") };
             head.Add(audition);
             right.Add(head);
@@ -151,13 +160,16 @@ namespace UniDAW.Composer
             var kind = ctx.State.macro;
             macroSeg.SetIndex((int)kind);
             nameField.SyncValue(inst?.name ?? "");
+            var voice = inst?.voice ?? InstrumentVoice.Track;
+            voiceChip.Text = InstrumentVoices.Name(voice);
+            voiceChip.EnableInClassList("auto", voice == InstrumentVoice.Track);
             var seq = inst?.GetMacro(kind) ?? new Sequence();
             Instrument.MacroRange(kind, out int min, out int max);
             graph.SetData(seq, min, max, MacroColors[(int)kind]);
             seqField.SyncValue(seq.ToString());
             info.text = Loc.T($"{ctx.State.ChannelName(ctx.State.cursorCh)} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{ctx.State.ChannelName(ctx.State.cursorCh)} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}");
 
-            bool wave = song.HasWaveChannel;
+            bool wave = song.HasWaveChannel || voice == InstrumentVoice.Wave;
             Show(waveBox, wave);
             if (wave && !waveGraph.IsDrawing)
             {

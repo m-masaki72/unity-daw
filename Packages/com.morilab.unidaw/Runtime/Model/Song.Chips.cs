@@ -159,6 +159,17 @@ namespace UniDAW
         /// <summary>ノートが音程か（ノイズ・DPCM は番号なので移調・スケール補正しない）。</summary>
         public bool IsPitched(int ch) => Kind(ch).IsPitched();
 
+        /// <summary>
+        /// その楽器でチャンネルが鳴らす波形の種類。音程のあるチャンネルで楽器が波形を指定していればそれ、
+        /// それ以外はチャンネルの種類。オーディオスレッドから読むのでアロケーションしない。
+        /// </summary>
+        public ChannelKind VoiceKind(int ch, Instrument inst)
+        {
+            var k = Kind(ch);
+            if (inst == null || inst.voice == InstrumentVoice.Track || !k.IsPitched()) return k;
+            return inst.voice.ToKind() ?? k;
+        }
+
         /// <summary>チャンネル ch のノートを移調（ノイズ・DPCM は番号なので移調しない）。再生と書き出しで共用。</summary>
         public int TransposeNote(int ch, int note, int transpose) =>
             transpose == 0 || !IsPitched(ch) ? note : Math.Max(0, Math.Min(127, note + transpose));

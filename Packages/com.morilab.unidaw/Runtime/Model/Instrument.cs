@@ -80,6 +80,42 @@ namespace UniDAW
     /// <summary>楽器のマクロの種類（int としてシリアライズされるので値は固定）。</summary>
     public enum MacroKind { Volume = 0, Arpeggio = 1, Pitch = 2, Duty = 3 }
 
+    /// <summary>
+    /// 楽器が鳴らす波形の種類。Track はチャンネルの種類に従う（既定）。
+    /// 音程のあるチャンネルでだけ効き、ノイズ・DPCM では無視する。値は保存されるので末尾に追記する。
+    /// </summary>
+    public enum InstrumentVoice { Track = 0, Pulse, VrcPulse, Triangle, Saw, Wave }
+
+    public static class InstrumentVoices
+    {
+        public static string[] Names => new[]
+        {
+            Loc.T("トラックに従う", "Follow track"), Loc.T("矩形波", "Pulse"), Loc.T("矩形波 VRC6", "Pulse VRC6"),
+            Loc.T("三角波", "Triangle"), Loc.T("ノコギリ波", "Sawtooth"), Loc.T("波形メモリ", "Wavetable"),
+        };
+
+        public static string Name(InstrumentVoice v)
+        {
+            var n = Names;
+            int i = (int)v;
+            return i >= 0 && i < n.Length ? n[i] : n[0];
+        }
+
+        /// <summary>チャンネルの種類に直す（Track は null）。</summary>
+        public static ChannelKind? ToKind(this InstrumentVoice v)
+        {
+            switch (v)
+            {
+                case InstrumentVoice.Pulse: return ChannelKind.Pulse;
+                case InstrumentVoice.VrcPulse: return ChannelKind.VrcPulse;
+                case InstrumentVoice.Triangle: return ChannelKind.Triangle;
+                case InstrumentVoice.Saw: return ChannelKind.Saw;
+                case InstrumentVoice.Wave: return ChannelKind.Wave;
+                default: return null;
+            }
+        }
+    }
+
     [Serializable]
     public class Instrument
     {
@@ -94,6 +130,8 @@ namespace UniDAW
         public Sequence pitch = new Sequence();
         /// <summary>波形メモリ（GB の Wave・N163）の 1 周期 <see cref="WaveLength"/> 段、各 0-15。空なら <see cref="DefaultWave"/>。</summary>
         public int[] wave = Array.Empty<int>();
+        /// <summary>鳴らす波形の種類（Track ならチャンネルに従う）。<see cref="Song.VoiceKind"/> で決まる。</summary>
+        public InstrumentVoice voice;
 
         public const int WaveLength = 32;
         /// <summary>波形を描いていない楽器の波形（4 ビットのサイン波）。</summary>
@@ -182,7 +220,7 @@ namespace UniDAW
 
         public Instrument Clone() => new Instrument
         {
-            name = name, volume = volume.Clone(), arpeggio = arpeggio.Clone(), duty = duty.Clone(), pitch = pitch.Clone(), wave = (int[])(wave ?? Array.Empty<int>()).Clone(),
+            name = name, volume = volume.Clone(), arpeggio = arpeggio.Clone(), duty = duty.Clone(), pitch = pitch.Clone(), wave = (int[])(wave ?? Array.Empty<int>()).Clone(), voice = voice,
         };
 
         public Sequence GetMacro(MacroKind kind)
