@@ -22,16 +22,22 @@ namespace UniDAW.Composer
 
         ComposerState State => s.State;
 
-        /// <summary>セルにノートを置き、チャンネルの楽器を設定して試聴する（全ビュー共通）。</summary>
+        /// <summary>
+        /// セルにノートを置いて試聴する（全ビュー共通）。楽器は場所に従う（セルの変化点はそのまま）。
+        /// ノイズだけはノートが楽器を持つので、チャンネルの楽器を書く。
+        /// </summary>
         public void PlaceNote(string undoName, int ch, int note, double previewSeconds)
         {
+            bool carry = InstrumentPlace.NotesCarry(s.Song.Kind(ch));
             int inst = s.ChannelInstrument(ch);
             s.ModifyCell(undoName, (ref Cell c) =>
             {
                 c.note = note;
+                if (!carry) return;
                 c.instrument = inst;
+                c.instrumentOnce = false;
             });
-            s.Transport.PreviewNote(ch, note, inst, previewSeconds);
+            s.Transport.PreviewNote(ch, note, carry ? inst : s.InstrumentAt(ch, State.cursorRow), previewSeconds);
         }
 
         /// <summary>カーソル位置へノート（またはオフ）を入力して進む。</summary>
@@ -61,7 +67,8 @@ namespace UniDAW.Composer
             var p = s.CurrentPattern;
             if (!toggle || row >= p.TrackLength(ch)) return;
             var cell = p.tracks[ch].cells[row];
-            if (cell.HasNote || cell.IsOff) s.ModifyCell("Toggle Step", (ref Cell c) => c = Cell.Blank);
+            var kind = s.Song.Kind(ch);
+            if (cell.HasNote || cell.IsOff) s.ModifyCell("Toggle Step", (ref Cell c) => InstrumentPlace.ClearNote(ref c, kind));
             else PlaceNote("Toggle Step", ch, LastNoteInTrack(p, ch, row), 0.15);
         }
 
@@ -79,12 +86,18 @@ namespace UniDAW.Composer
         public void Delete(int col)
         {
             if (!s.CanEdit()) return;
+            bool carry = InstrumentPlace.NotesCarry(s.Song.Kind(State.cursorCh));
             s.ModifyCell("Delete", (ref Cell c) =>
             {
                 switch (col)
                 {
-                    case 0: c.note = Cell.Empty; c.instrument = -1; c.volume = -1; break;
-                    case 1: c.instrument = -1; break;
+                    case 0:
+                        // 場所の楽器（変化点）は残す。ノートが持つ楽器（ノイズ・この音だけ）はノートと一緒に消す
+                        c.note = Cell.Empty;
+                        c.volume = -1;
+                        if (carry || !InstrumentPlace.IsChangePoint(c)) { c.instrument = -1; c.instrumentOnce = false; }
+                        break;
+                    case 1: c.instrument = -1; c.instrumentOnce = false; break;
                     case 2: c.volume = -1; break;
                     case 3: case 4: c.fx1 = Fx.None; break;
                     default: c.fx2 = Fx.None; break;
@@ -180,7 +193,7 @@ namespace UniDAW.Composer
                     : Mathf.Clamp(c.note + semis, NoteText.MinNote, NoteText.MaxNote);
             });
             var cell = State.CursorCell;
-            if (cell.HasNote) s.Transport.PreviewNote(ch, cell.note, s.ChannelInstrument(ch), 0.2);
+            if (cell.HasNote) s.Transport.PreviewNote(ch, cell.note, s.InstrumentAt(ch, State.cursorRow), 0.2);
         }
 
         public void CopyTrack()

@@ -42,7 +42,8 @@ namespace UniDAW.Composer
                 s.ModifyCellAt(pat, n.channel, row, live ? "Record MIDI" : "Step Input", (ref Cell c) =>
                 {
                     c.note = n.note;
-                    c.instrument = n.instrument;
+                    // 楽器は場所に従う（ノイズだけノートが楽器を持つ）
+                    if (InstrumentPlace.NotesCarry(s.Song.Kind(n.channel))) { c.instrument = n.instrument; c.instrumentOnce = false; }
                     c.volume = vol;
                 }, loop);
             }

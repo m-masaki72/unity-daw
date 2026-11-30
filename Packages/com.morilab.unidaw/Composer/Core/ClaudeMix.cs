@@ -60,8 +60,9 @@ namespace UniDAW.Composer
             var used = song.order.Where(i => i >= 0 && i < song.patterns.Count).Distinct().Select(i => song.patterns[i]).Where(p => p != null).ToList();
             var notes = used.SelectMany(p => MelodyModel.Extract(p, ch)).ToList();
             if (notes.Count == 0) return "silent";
-            var insts = used.SelectMany(p => p.tracks[ch].cells.Take(p.length)).Where(c => c.HasNote && c.instrument >= 0 && c.instrument < song.instruments.Count)
-                .Select(c => song.instruments[c.instrument]?.name).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(6);
+            var insts = used.SelectMany(p => Enumerable.Range(0, p.TrackLength(ch)).Where(r => p.tracks[ch].cells[r].HasNote).Select(r => InstrumentPlace.SoundingAt(p, ch, r)))
+                .Where(k => k >= 0 && k < song.instruments.Count)
+                .Select(k => song.instruments[k]?.name).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(6);
             string range = song.Kind(ch) == ChannelKind.Noise ? $"{notes.Count} hits"
                 : $"{notes.Count} notes {ClaudePrompt.NoteName(notes.Min(n => n.pitch))}-{ClaudePrompt.NoteName(notes.Max(n => n.pitch))}";
             return $"{range}, instruments {string.Join(", ", insts.DefaultIfEmpty("(default)"))}";

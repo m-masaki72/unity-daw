@@ -102,6 +102,7 @@ namespace UniDAW.Tests
                 w.SetSong(song);
                 var p = song.patterns[0];
                 p.tracks[0].cells[0].note = 60; // 小節 1（コメント無し＝固定）の音は残る
+                p.tracks[0].cells[0].instrument = 0; // パターン先頭の楽器（編集操作なら自動で入る）
                 p.comments.Add(new BarComment { bar = 1, channel = 0, text = "more bounce" });
                 p.comments.Add(new BarComment { bar = 2, channel = 1, text = "resolve here" });
                 var sent = new List<string>();

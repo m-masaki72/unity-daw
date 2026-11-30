@@ -558,7 +558,8 @@ namespace UniDAW
 
             var ch = channels[c];
             ch.SetKind(s.Kind(c));
-            if (cell.instrument >= 0) ch.Instrument = cell.instrument;
+            // 楽器はノートを鳴らすときだけ、その位置の楽器を引く（持ち越さない。途中から再生しても同じ音）。
+            // 楽器だけのセル（変化点）は鳴っている音を替えず、次のノートから効く。リリースは鳴っている音の楽器で。
 
             if (cell.IsOff)
             {
@@ -575,6 +576,8 @@ namespace UniDAW
                 }
                 else
                 {
+                    var p = s.GetPattern(rc.pi);
+                    ch.Instrument = p != null && c < p.tracks.Length ? InstrumentPlace.SoundingAt(p.tracks[c], rc.idx) : -1;
                     Trigger(c, note, cell.volume >= 0 ? cell.volume : 15, false, row);
                     if (ch.Kind == ChannelKind.Dpcm) ch.StartSample(s.GetSample(note));
                 }

@@ -275,13 +275,10 @@ namespace UniDAW.Composer
         static string DrumHits(Song song, Pattern p, int ch)
         {
             var parts = new List<string>();
-            int tl = p.TrackLength(ch), inst = -1;
+            int tl = p.TrackLength(ch);
             for (int r = 0; r < tl; r++)
-            {
-                var c = p.tracks[ch].cells[r];
-                if (c.instrument >= 0) inst = c.instrument;
-                if (c.HasNote) parts.Add($"{r} {song.GetInstrument(inst)?.name ?? "hit"}");
-            }
+                if (p.tracks[ch].cells[r].HasNote)
+                    parts.Add($"{r} {song.GetInstrument(InstrumentPlace.SoundingAt(p, ch, r))?.name ?? "hit"}");
             return parts.Count == 0 ? "(empty)" : string.Join(", ", parts);
         }
 

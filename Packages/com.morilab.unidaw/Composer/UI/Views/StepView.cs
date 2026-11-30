@@ -141,7 +141,10 @@ namespace UniDAW.Composer
                     s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";
                     float v = cell.HasNote ? (cell.volume >= 0 ? cell.volume : 15) / 15f : 0f;
                     s.vol.style.height = Length.Percent(v * 100f);
-                    bool locks = cell.instrument >= 0 && cell.HasNote && cell.instrument != ctx.Session.ChannelInstrument(c);
+                    // 楽器のロック＝このノートで楽器が替わる（変化点・この音だけ）。先頭行の楽器は数えない
+                    int ci = ghost ? i % tl : i;
+                    bool locks = cell.HasNote && cell.instrument >= 0 && ci > 0 &&
+                                 InstrumentPlace.SoundingAt(p.tracks[c], ci) != InstrumentPlace.PlaceAt(p.tracks[c], ci - 1);
                     locks |= cell.volume >= 0 || !cell.fx1.IsEmpty || !cell.fx2.IsEmpty || cell.probability < 100 || cell.HasCondition;
                     s.lockDot.style.display = locks ? DisplayStyle.Flex : DisplayStyle.None;
                     s.root.tooltip = $"{i:X2}  " + NoteText.Format(cell.note, ctx.State.Kind(c)) +

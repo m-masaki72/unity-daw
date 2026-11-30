@@ -84,6 +84,11 @@ namespace UniDAW
         public int note;
         /// <summary>-1=指定なし</summary>
         public int instrument;
+        /// <summary>
+        /// 「この音だけ」：楽器をこのノートだけに使う（次のノートからは場所の楽器に戻る）。false なら楽器は変化点
+        /// （<see cref="InstrumentPlace"/>）。
+        /// </summary>
+        public bool instrumentOnce;
         /// <summary>-1=指定なし, 0..15</summary>
         public int volume;
         public Fx fx1;
@@ -132,7 +137,7 @@ namespace UniDAW
         }
 
         public bool ContentEquals(in Cell o) =>
-            note == o.note && instrument == o.instrument && volume == o.volume &&
+            note == o.note && instrument == o.instrument && instrumentOnce == o.instrumentOnce && volume == o.volume &&
             fx1.type == o.fx1.type && fx1.param == o.fx1.param &&
             fx2.type == o.fx2.type && fx2.param == o.fx2.param &&
             probability == o.probability && condA == o.condA && condB == o.condB;

@@ -256,7 +256,7 @@ namespace UniDAW.Composer
             }
             if (!Roll.IsSelected(note.start)) Roll.Select(note.start, additive);
             ctx.Session.SetCursor(note.start, ctx.State.cursorCh, 0);
-            ctx.Transport.PreviewNote(ctx.State.cursorCh, note.pitch, ctx.Session.ChannelInstrument(ctx.State.cursorCh), 0.15);
+            ctx.Transport.PreviewNote(ctx.State.cursorCh, note.pitch, ctx.Session.InstrumentAt(ctx.State.cursorCh, note.start), 0.15);
             BeginDrag(edge ? Drag.Resize : Drag.Move, e, row, pitch);
         }
 

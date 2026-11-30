@@ -430,7 +430,10 @@ namespace UniDAW.Composer
         {
             if (!CanEdit()) return false;
             Platform.RecordUndo(Song, undoName);
+            var heads = InstrumentPlace.SnapshotHeads(Song);
             change();
+            // パターン先頭の楽器を補う（ノートは場所の楽器で鳴るので、先頭より前の音に楽器が要る）
+            if (Song != null) InstrumentPlace.FillHeads(Song, heads, ch => ch < channelInstrument.Length ? channelInstrument[ch] : -1);
             MarkModified();
             State.Clamp();
             Changed?.Invoke();
@@ -562,6 +565,14 @@ namespace UniDAW.Composer
 
         /// <summary>チャンネルで入力に使うインストゥルメント番号（MIDI 入力と共有）。</summary>
         public int ChannelInstrument(int ch) => channelInstrument[ch];
+
+        /// <summary>今のパターンの ch・row で鳴る楽器（場所の楽器・この音だけ。無ければチャンネルの入力用楽器）。</summary>
+        public int InstrumentAt(int ch, int row)
+        {
+            var p = CurrentPattern;
+            int k = p != null && row >= 0 && row < p.length ? InstrumentPlace.SoundingAt(p, ch, p.CellIndex(ch, row)) : -1;
+            return k >= 0 ? k : ChannelInstrument(ch);
+        }
 
         public Instrument CursorInstrument => Song != null ? Song.GetInstrument(ChannelInstrument(State.cursorCh)) : null;
 

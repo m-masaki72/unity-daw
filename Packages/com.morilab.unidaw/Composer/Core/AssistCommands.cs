@@ -146,16 +146,39 @@ namespace UniDAW.Composer
             int len = p.length, rpb = song.rowsPerBeat;
             s.ModifyPattern("Generate Accompaniment", pat =>
             {
-                if (st.assistChord != ChordStyle.None) Put(pat, ChordChannel, Accompaniment.Chords(chords, len, rpb, st.assistChord, Inst(song, Song.InstSoft)));
-                if (st.assistBass != BassStyle.None) Put(pat, BassChannel, Accompaniment.Bass(chords, len, rpb, st.assistBass, Inst(song, Song.InstBass)));
-                if (st.assistDrums != DrumStyle.None) Put(pat, DrumChannel, Accompaniment.Drums(len, rpb, st.assistDrums, st.assistFill));
+                if (st.assistChord != ChordStyle.None) Put(pat, ChordChannel, Accompaniment.Chords(chords, len, rpb, st.assistChord, Inst(song, Song.InstSoft)), song.Kind(ChordChannel));
+                if (st.assistBass != BassStyle.None) Put(pat, BassChannel, Accompaniment.Bass(chords, len, rpb, st.assistBass, Inst(song, Song.InstBass)), song.Kind(BassChannel));
+                if (st.assistDrums != DrumStyle.None) Put(pat, DrumChannel, Accompaniment.Drums(len, rpb, st.assistDrums, st.assistFill), song.Kind(DrumChannel));
             });
             s.Notify(error != null ? Loc.T($"伴奏を作りましたわ（{error}）", $"Generated the backing ({error})") : Loc.T($"伴奏を作りましたわ（{chords.Count} コード）", $"Generated the backing ({chords.Count} chords)"));
             return true;
         }
 
-        static void Put(Pattern p, int ch, Cell[] cells)
+        /// <summary>
+        /// 生成したトラックで置き換える。楽器は場所に従うので、元の変化点はそのまま残し、
+        /// 元に変化点が無いときだけ生成した楽器を先頭に置く（ノイズはノートごとの楽器のまま）。
+        /// </summary>
+        static void Put(Pattern p, int ch, Cell[] cells, ChannelKind kind)
         {
+            var old = p.tracks[ch].cells;
+            if (!InstrumentPlace.NotesCarry(kind) && !InstrumentPlace.Exempt(kind))
+            {
+                int generated = -1;
+                foreach (var c in cells)
+                    if (c.HasNote && c.instrument >= 0) { generated = c.instrument; break; }
+                bool hadPoints = false;
+                for (int i = 0; i < cells.Length; i++)
+                {
+                    cells[i].instrumentOnce = false;
+                    cells[i].instrument = -1;
+                    if (old != null && i < old.Length && InstrumentPlace.IsChangePoint(old[i]))
+                    {
+                        cells[i].instrument = old[i].instrument;
+                        hadPoints = true;
+                    }
+                }
+                if (!hadPoints && cells.Length > 0) cells[0].instrument = generated;
+            }
             p.tracks[ch].cells = cells;
             p.tracks[ch].length = 0;
         }

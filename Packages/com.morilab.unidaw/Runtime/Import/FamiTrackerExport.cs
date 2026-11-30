@@ -336,9 +336,11 @@ namespace UniDAW
                     int ch = layout.columns[c];
                     if (ch < 0 || ch >= p.tracks.Length) continue;
                     var track = p.tracks[ch];
-                    var cell = track.cells.Length > 0 ? track.cells[p.CellIndex(ch, r)] : Cell.Blank;
+                    int idx = p.CellIndex(ch, r);
+                    var cell = track.cells.Length > 0 ? track.cells[idx] : Cell.Blank;
+                    int sounding = cell.HasNote ? InstrumentPlace.SoundingAt(track, idx) : -1;
                     if (c == DpcmColumn) DpcmCell(song, table, cell, rpb, head, ref report, out dpcmNote, out dpcmInst);
-                    else cols[c][r] = Column(song, ch, c, layout.chips[c], table, cell, transpose, rpb, head, ref report);
+                    else cols[c][r] = Column(song, ch, c, layout.chips[c], table, cell, sounding, transpose, rpb, head, ref report);
                 }
                 var dpcm = new List<string>();
                 if (head.ftSpeed != oldSpeed) dpcm.Add(F("F{0:X2}", head.ftSpeed));
@@ -383,11 +385,13 @@ namespace UniDAW
             head.ftTempo = Tempo(head.bpm, rpb, head.ftSpeed, ref report);
         }
 
-        static string Column(Song song, int c, int column, FtChip chip, InstrumentTable table, Cell cell, int transpose, int rpb, Playhead head,
-            ref FamiTrackerExportReport report)
+        static string Column(Song song, int c, int column, FtChip chip, InstrumentTable table, Cell cell, int sounding, int transpose, int rpb,
+            Playhead head, ref FamiTrackerExportReport report)
         {
             var kind = song.Kind(c);
             if ((cell.HasNote || cell.IsOff) && (cell.probability < 100 || cell.condB > 1)) report.ignoredTriggers++;
+            // FamiTracker は楽器を持ち越す。鳴る楽器（場所・この音だけ）が持ち越しと違うノートには書き直す（この音だけの後は場所の楽器に戻す）
+            if (cell.HasNote && sounding >= 0 && sounding != head.instrument[c]) cell.instrument = sounding;
             if (cell.instrument >= song.instruments.Count) cell.instrument = -1;
             if (cell.instrument >= 0) head.instrument[c] = cell.instrument;
 

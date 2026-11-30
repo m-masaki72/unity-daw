@@ -47,8 +47,9 @@ namespace UniDAW.Midi
                 {
                     for (int c = 0; c < song.Channels; c++)
                     {
-                        var cell = p.tracks[c].cells[p.CellIndex(c, row)];
-                        if (cell.instrument >= 0) lastInst[c] = cell.instrument;
+                        int idx = p.CellIndex(c, row);
+                        var cell = p.tracks[c].cells[idx];
+                        if (cell.HasNote) lastInst[c] = InstrumentPlace.SoundingAt(p.tracks[c], idx); // 鳴る楽器は場所で決まる
                         if (!cell.HasNote && !cell.IsOff) continue;
                         int delay = cell.DelayTicks(speed);
                         if (delay < 0) continue;

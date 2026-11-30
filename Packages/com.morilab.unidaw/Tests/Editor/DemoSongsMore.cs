@@ -211,6 +211,7 @@ namespace UniDAW
             mc.targetLufs = -16f;
 
             s.Validate();
+            InstrumentPlace.ConvertCarried(s); // 楽器を「場所の変化点」に揃える
             return s;
         }
 
@@ -424,6 +425,7 @@ namespace UniDAW
             mc.targetLufs = -11f;
 
             s.Validate();
+            InstrumentPlace.ConvertCarried(s); // 楽器を「場所の変化点」に揃える
             return s;
         }
 

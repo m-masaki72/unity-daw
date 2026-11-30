@@ -33,12 +33,8 @@ namespace UniDAW.Composer
                     for (int ch = 0; ch < n && ch < p.tracks.Length; ch++)
                     {
                         var t = p.tracks[ch];
-                        int cur = -1; // 楽器番号の無いノートは直前の楽器を引き継ぐ（ChipEngine と同じ）
                         for (int r = 0, len = System.Math.Min(p.TrackLength(ch), t.cells.Length); r < len; r++)
-                        {
-                            if (t.cells[r].instrument >= 0) cur = t.cells[r].instrument;
-                            if (t.cells[r].HasNote && cur == instIndex) uses[ch]++;
-                        }
+                            if (t.cells[r].HasNote && InstrumentPlace.SoundingAt(t, r) == instIndex) uses[ch]++;
                     }
                 if (uses[cursorCh] > 0) return cursorCh;
                 int best = -1;

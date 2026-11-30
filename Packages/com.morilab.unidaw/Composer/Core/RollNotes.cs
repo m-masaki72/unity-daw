@@ -76,14 +76,15 @@ namespace UniDAW.Composer
         /// ノート一覧をセル列へ書き戻す。既存のノート／オフは消し（ノートだけのセルは丸ごと、
         /// オフはノート欄だけ）、エフェクトだけのセルは残す。
         /// </summary>
-        public static void Write(Pattern p, int ch, IEnumerable<RollNote> notes)
+        public static void Write(Pattern p, int ch, IEnumerable<RollNote> notes, ChannelKind kind = ChannelKind.Pulse)
         {
             var cells = p.tracks[ch].cells;
             int tl = p.TrackLength(ch);
             var list = Normalize(notes, tl);
             for (int r = 0; r < tl; r++)
             {
-                if (cells[r].HasNote) cells[r] = Cell.Blank;
+                // 楽器の変化点は場所に残す（ノートを動かしても・消しても、その行の楽器は変わらない）
+                if (cells[r].HasNote) InstrumentPlace.ClearNote(ref cells[r], kind);
                 else if (cells[r].IsOff) cells[r].note = Cell.Empty;
             }
             for (int i = 0; i < list.Count; i++)
@@ -96,7 +97,9 @@ namespace UniDAW.Composer
                 if (c.fx1.IsEmpty) c.fx1 = under.fx1;
                 if (c.fx2.IsEmpty) c.fx2 = under.fx2;
                 if (c.volume < 0) c.volume = under.volume;
-                if (c.instrument < 0) c.instrument = under.instrument;
+                // 楽器は置き先の場所に従う（この音だけ・ノイズはノートの楽器）
+                if (InstrumentPlace.NotesCarry(kind) && c.instrument < 0) c.instrument = under.instrument;
+                c = InstrumentPlace.Land(c, under, kind);
                 cells[n.start] = c;
                 int end = n.End;
                 bool nextStartsHere = i + 1 < list.Count && list[i + 1].start == end;

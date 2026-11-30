@@ -238,6 +238,7 @@ namespace UniDAW.Midi
                 }
             }
 
+            InstrumentPlace.ConvertCarried(song); // 楽器を「場所の変化点」へ
             report.patterns = song.patterns.Count;
             report.orderLength = song.order.Count;
             song.Validate();

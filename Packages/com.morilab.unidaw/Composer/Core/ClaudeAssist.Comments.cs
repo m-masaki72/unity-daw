@@ -221,10 +221,21 @@ namespace UniDAW.Composer
                     if (BarDiffers(reviewBefore, now, bar, ch, rpb)) reviewItems.Add((bar, ch));
         }
 
+        /// <summary>
+        /// 小節の鳴り方が変わったか。楽器はセルの値ではなく鳴る楽器で比べる（先頭の楽器の補完や、
+        /// 場所の変化点だけの違いで関係ない小節を並べない。後ろのノートの楽器が変われば、そのノートの小節で拾う）。
+        /// </summary>
         static bool BarDiffers(Pattern a, Pattern b, int bar, int ch, int rpb)
         {
             for (int r = bar * rpb; r < Math.Min(a.length, (bar + 1) * rpb); r++)
-                if (!a.tracks[ch].cells[r].ContentEquals(b.tracks[ch].cells[r])) return true;
+            {
+                var x = a.tracks[ch].cells[r];
+                var y = b.tracks[ch].cells[r];
+                if (x.HasNote && InstrumentPlace.SoundingAt(a.tracks[ch], r) != InstrumentPlace.SoundingAt(b.tracks[ch], r)) return true;
+                x.instrument = y.instrument;
+                x.instrumentOnce = y.instrumentOnce;
+                if (!x.ContentEquals(y)) return true;
+            }
             return false;
         }
 

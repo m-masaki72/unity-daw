@@ -341,6 +341,7 @@ namespace UniDAW
                 song.order.Add(0);
                 song.orderTranspose.Add(0);
             }
+            InstrumentPlace.ConvertCarried(song); // 楽器を「場所の変化点」へ（複数文脈のパターンは複製）
             report.patterns = song.patterns.Count;
             song.Validate();
             return song;

@@ -148,10 +148,11 @@ namespace UniDAW.Composer
             Sync();
             selected.Clear();
             if (newSelection != null) selected.UnionWith(newSelection);
-            s.ModifyPattern(undoName, p => RollNotes.Write(p, ch, notes));
+            var kind = s.Song.Kind(ch);
+            s.ModifyPattern(undoName, p => RollNotes.Write(p, ch, notes, kind));
         }
 
-        void Preview(int pitch) => s.Transport.PreviewNote(Channel, pitch, s.ChannelInstrument(Channel), 0.15);
+        void Preview(int pitch) => s.Transport.PreviewNote(Channel, pitch, s.InstrumentAt(Channel, s.State.cursorRow), 0.15);
 
         /// <summary>ノートを作る（長さは行数）。作ったノートだけを選択する。</summary>
         public void Create(int row, int pitch, int length)
