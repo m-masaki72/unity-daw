@@ -85,10 +85,13 @@ namespace UniDAW.Composer
             }
         }
 
-        public void Paint(int ch, int from, int to, int inst)
+        /// <summary>範囲に楽器を塗る（1 回の Undo）。変えたら true。</summary>
+        public bool Paint(int ch, int from, int to, int inst)
         {
-            if (!s.CanEdit() || s.Song == null) return;
-            s.ModifyPattern("Paint Instrument", p => PaintRange(s.Song, p, ch, from, to, inst));
+            if (!s.CanEdit() || s.Song == null) return false;
+            bool changed = false;
+            s.ModifyPattern("Paint Instrument", p => changed = PaintRange(s.Song, p, ch, from, to, inst));
+            return changed;
         }
 
         /// <summary>カーソルの位置に変化点を置く（ここから次の変化点までがこの楽器になる）。</summary>
@@ -134,7 +137,11 @@ namespace UniDAW.Composer
             if (cur < 0) cur = s.ChannelInstrument(ch);
             int n = song.instruments.Count;
             int next = ((cur + dir) % n + n) % n;
-            Paint(ch, from, to, next);
+            if (!Paint(ch, from, to, next))
+            {
+                s.Notify(Loc.T("ここには替えられる楽器が無い（DPCM・ノートの無いノイズ）", "Nothing to change here (DPCM, or noise without notes)"));
+                return;
+            }
             var inst = song.GetInstrument(next);
             s.Notify(Loc.T($"楽器 {next:X2} {inst?.name}", $"Instrument {next:X2} {inst?.name}"));
             if (!s.Transport.IsPlaying && from < p.length) s.Transport.PlayPatternFrom(from);
@@ -173,8 +180,8 @@ namespace UniDAW.Composer
         }
 
         /// <summary>変化点が直前の楽器と同じで、消しても音が変わらないか（表示で薄くする）。</summary>
-        public static bool IsRedundant(Track t, int idx) =>
-            t?.cells != null && idx > 0 && idx < t.cells.Length && InstrumentPlace.IsChangePoint(t.cells[idx])
+        public static bool IsRedundant(Track t, int idx, ChannelKind kind) =>
+            !InstrumentPlace.NotesCarry(kind) && !InstrumentPlace.Exempt(kind) && t?.cells != null && idx > 0 && idx < t.cells.Length && InstrumentPlace.IsChangePoint(t.cells[idx])
             && InstrumentPlace.PlaceAt(t, idx - 1) == t.cells[idx].instrument;
 
         public void Move(int ch, int from, int to)
@@ -300,6 +307,9 @@ namespace UniDAW.Composer
             {
                 if (!c.HasNote && !c.instrumentOnce) return false; // ノートの無い変化点は「この音だけ」にできない
                 c.instrumentOnce = !c.instrumentOnce;
+                // 前に場所の楽器が無い（パターン先頭など）なら、後ろのノートが楽器を失わないよう次のセルに変化点を移す
+                if (c.instrumentOnce && InstrumentPlace.PlaceAt(t, idx - 1) < 0)
+                    RestoreFrom(t, idx + 1, Math.Min(p.TrackLength(ch), t.cells.Length), c.instrument);
                 return true;
             }
             if (!c.HasNote || fallback < 0) return false;

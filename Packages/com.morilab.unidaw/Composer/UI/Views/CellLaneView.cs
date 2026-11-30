@@ -323,7 +323,7 @@ namespace UniDAW.Composer
                 int idx = pat.CellIndex(ch, r);
                 var c = t.cells[idx];
                 if (!InstrumentPlace.IsChangePoint(c) || (carry && !c.HasNote)) continue;
-                bool dim = r >= tl || InstrumentCommands.IsRedundant(t, idx);
+                bool dim = r >= tl || InstrumentCommands.IsRedundant(t, idx, kind);
                 var col = Fade(InstrumentColors.Of(song, ch, c.instrument), dim ? 0.45f : 1f);
                 float x = r * w;
                 if (!carry) DrawMarker(p, x, col, c.HasNote);

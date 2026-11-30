@@ -630,7 +630,8 @@ namespace UniDAW
         {
             var ch = channels[c];
             var inst = InstrumentOf(s, ch.Instrument);
-            if (s != null) ch.SetKind(s.VoiceKind(c, inst));
+            // 鳴っている音は切らない（楽器の波形を替えても次のノートから）。音源構成の変更は音が終わってから替わる
+            if (s != null && !ch.Sustaining) ch.SetKind(s.VoiceKind(c, inst));
             ch.Update(inst, playing ? tickInRow : -1, s != null && s.NesHardware);
         }
     }

@@ -81,6 +81,17 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ToggleOnce_AtPatternHead_KeepsFollowingNotes()
+        {
+            var s = Four(out var p);
+            p.tracks[0].cells[0].instrument = 1;
+            Assert.IsTrue(InstrumentCommands.ToggleOnce(s, p, 0, 0, 3));
+            Assert.IsTrue(p.tracks[0].cells[0].instrumentOnce);
+            CollectionAssert.AreEqual(new[] { 1, 1, 1, 1 }, Sounding(p), "先頭をこの音だけにしても後ろの楽器は失わない");
+            Object.DestroyImmediate(s);
+        }
+
+        [Test]
         public void Replace_ChangesEveryUse()
         {
             var s = Four(out var p);
@@ -133,11 +144,12 @@ namespace UniDAW.Tests
             var t = p.tracks[0];
             t.cells[4].instrument = 0;
             t.cells[8].instrument = 1;
-            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 0));
-            Assert.IsTrue(InstrumentCommands.IsRedundant(t, 4));
-            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 8));
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 0, ChannelKind.Pulse));
+            Assert.IsTrue(InstrumentCommands.IsRedundant(t, 4, ChannelKind.Pulse));
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 8, ChannelKind.Pulse));
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 4, ChannelKind.Noise), "ノイズはノートごとに楽器を持つ");
             Assert.AreEqual(1, InstrumentPlace.Tidy(s));
-            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 4));
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 4, ChannelKind.Pulse));
             Object.DestroyImmediate(s);
         }
 

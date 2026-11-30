@@ -92,7 +92,7 @@ namespace UniDAW.Tests
             s.patterns[0].tracks[0].cells[0] = Cell.NoteCell(60, 0);
             s.patterns[0].tracks[0].cells[4] = Cell.NoteCell(64, 0);
             var bytes = SongToMidi.Export(s);
-            var back = MidiToSong.Import(bytes, new MidiImportOptions { dedupePatterns = false }, "t", out _);
+            var back = MidiToSong.Import(bytes, new MidiImportOptions { dedupePatterns = false, voiceFromProgram = true }, "t", out _);
             bool found = false;
             foreach (var inst in back.instruments) if (inst.voice == InstrumentVoice.Saw) found = true;
             Assert.IsTrue(found, "ノコギリ波の楽器が取り込まれる");

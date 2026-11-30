@@ -178,16 +178,19 @@ namespace UniDAW
         /// </summary>
         public bool HasFreeVoices()
         {
-            if (NesHardware) return false;
-            foreach (var p in patterns)
+            if (NesHardware || order == null) return false;
+            foreach (int pi in order)
             {
+                var p = GetPattern(pi);
                 if (p == null) continue;
                 for (int c = 0; c < Channels && c < p.tracks.Length; c++)
                 {
                     if (!IsPitched(c)) continue;
                     var k = Kind(c);
-                    foreach (var cell in p.tracks[c].cells)
-                        if (cell.instrument >= 0 && VoiceKind(c, GetInstrument(cell.instrument)) != k) return true;
+                    var cells = p.tracks[c].cells;
+                    int tl = Math.Min(p.TrackLength(c), cells.Length);
+                    for (int i = 0; i < tl; i++)
+                        if (cells[i].instrument >= 0 && VoiceKind(c, GetInstrument(cells[i].instrument)) != k) return true;
                 }
             }
             return false;

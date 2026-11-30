@@ -55,6 +55,8 @@ namespace UniDAW
         /// <summary>FamiTracker の「Import text」で読める .txt（UTF-8）を書き出す。</summary>
         public static FamiTrackerExportReport ExportFamiTracker(Song song, string path)
         {
+            if (song.HasFreeVoices())
+                throw new System.InvalidOperationException("Free-mode instrument voices cannot be exported to FamiTracker (turn on hardware-accurate mode or reset the voices).");
             var text = FamiTrackerExport.Export(song, out var report);
             AtomicFile.WriteAllBytes(path, new System.Text.UTF8Encoding(false).GetBytes(text));
             return report;
@@ -63,6 +65,8 @@ namespace UniDAW
         /// <summary>NSF（FC の音楽ファイル。実機・エミュレーターで鳴る）を書き出す。</summary>
         public static NsfExportReport ExportNsf(Song song, string path)
         {
+            if (song.HasFreeVoices())
+                throw new System.InvalidOperationException("Free-mode instrument voices cannot be exported to NSF (turn on hardware-accurate mode or reset the voices).");
             var bytes = NsfExport.Export(song, out var report);
             AtomicFile.WriteAllBytes(path, bytes);
             return report;

@@ -24,6 +24,11 @@ namespace UniDAW.Midi
         public bool velocityToVolume = true;
         public bool dedupePatterns = true;
         public int transpose = 0;
+        /// <summary>
+        /// Program Change（79 三角・80 矩形・81 SAW・82 Wave）から楽器の波形の複製を作る。UniDAW が書き出した MIDI の往復用。
+        /// 一般の GM ファイルでは「リード」程度の意味なので既定は切る（複製が実機にない鳴らし方になり NSF/FT 書き出しが止まるため）。
+        /// </summary>
+        public bool voiceFromProgram = false;
     }
 
     public sealed class MidiImportReport
@@ -224,7 +229,7 @@ namespace UniDAW.Midi
                 {
                     var n = byRow[i];
                     int note = n.drum ? n.note : Math.Max(NoteText.MinNote, Math.Min(NoteText.MaxNote, n.note));
-                    int inst = n.drum ? n.instrument : VoiceVariant(song, n.instrument, SongToMidi.VoiceOfProgram(n.program), song.Kind(c), variants);
+                    int inst = n.drum ? n.instrument : (opt.voiceFromProgram ? VoiceVariant(song, n.instrument, SongToMidi.VoiceOfProgram(n.program), song.Kind(c), variants) : n.instrument);
                     var cell = Cell.NoteCell(note, inst, n.vol < 15 ? n.vol : -1);
                     flat[c, n.row] = cell;
                     report.placedNotes[c]++;
