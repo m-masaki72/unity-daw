@@ -40,7 +40,7 @@ namespace UniDAW.Composer
 
         /// <summary>項目の頭の行（ノートは開始行、コメントの直しは小節の頭。それ以外は -1）。</summary>
         public int Row => row;
-        internal string Key => kind + ":" + Row + ":" + channel;
+        internal string Key => kind + ":" + Row + ":" + channel + ":" + before.pitch + ":" + after.pitch + ":" + after.length;
     }
 
     /// <summary>
@@ -99,9 +99,6 @@ namespace UniDAW.Composer
 
         /// <summary>依頼前を鳴らしているか（案に戻れるとき）。</summary>
         public bool ShowingBefore => candidates.Count > 0 && Chosen < 0 && afterChosen >= 0;
-
-        /// <summary>Tab で戻る先の案（無ければ -1）。</summary>
-        public int AfterChosen => afterChosen;
 
         /// <summary>差分を出すか：案があり、まだ「すべて採用」していない。</summary>
         bool DiffLive => change != null && !diffClosed && candidates.Count > 0 && s.Song == change.song && (Chosen >= 0 || afterChosen >= 0);
@@ -233,7 +230,7 @@ namespace UniDAW.Composer
             var items = new List<AiDiffItem>();
             if (ReviewLive)
             {
-                int rpb = RowsPerBar;
+                int rpb = s.Song.BarRows;
                 items.AddRange(reviewItems.OrderBy(x => x.ch).ThenBy(x => x.bar).Select(x => AiDiffItem.BarFix(x.bar, x.ch, rpb)));
                 return items;
             }
@@ -313,7 +310,12 @@ namespace UniDAW.Composer
             if (it.kind == AiDiffKind.Bar)
             {
                 if (!ReviewLive) return;
-                if (State.patternIndex != reviewPattern) s.SelectPattern(reviewPattern);
+                if (State.patternIndex != reviewPattern)
+                {
+                    s.SelectPattern(reviewPattern);
+                    int oi = s.Song.order.IndexOf(reviewPattern);
+                    if (oi >= 0) State.orderIndex = oi;
+                }
                 s.SetCursor(it.Row, it.channel, 0);
                 return;
             }
@@ -398,7 +400,8 @@ namespace UniDAW.Composer
                 return true;
             }
             if (afterChosen < 0) return false;
-            if (afterNotes == null && afterChords == null) return Choose(afterChosen);
+            bool whole = afterWhole != null && afterWhole.request.target != AiTarget.Structure;
+            if (afterNotes == null && afterChords == null && !whole) return Choose(afterChosen);
             string why = Mismatch();
             if (why != null)
             {
@@ -408,6 +411,7 @@ namespace UniDAW.Composer
             if (!s.CanEdit()) return false;
             var sc = change.request.scope;
             var p = change.Pattern;
+            if (whole) s.ModifySong("AI After", song => afterWhole.WriteBack(song));
             if (afterChords != null && (p.chords ?? "") != afterChords) s.ModifySong("AI After", _ => p.chords = afterChords);
             if (afterNotes != null) roll.ReplaceRange("AI After", sc.pattern, sc.channel, sc.from, sc.to, afterNotes);
             Chosen = afterChosen;

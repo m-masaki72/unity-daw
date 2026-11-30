@@ -165,7 +165,7 @@ namespace UniDAW.Composer
         {
             var song = ctx.State.song;
             if (song == null) return;
-            int bar = Mathf.FloorToInt(e.localPosition.x / CellW) / CommentCommands.RowsPerBar(song);
+            int bar = Mathf.FloorToInt(e.localPosition.x / CellW) / song.BarRows;
             BarMenu.Show(ctx, bar, ctx.State.cursorCh, new Rect(ruler.LocalToWorld(e.localPosition), Vector2.zero));
         }
     }

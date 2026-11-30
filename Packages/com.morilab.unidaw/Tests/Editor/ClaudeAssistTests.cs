@@ -349,11 +349,13 @@ namespace UniDAW.Tests
                 Assert.IsNull(c.MasterCompare);
                 CollectionAssert.IsEmpty(c.TouchedPatterns(out bool whole));
                 Assert.IsTrue(whole, "ミックスは曲全体");
+                song.mixer[2].volumeDb = -9f; // 案を手直し
                 Assert.IsTrue(c.ToggleBefore());
                 Assert.AreEqual(0f, song.mixer[1].volumeDb);
                 Assert.AreEqual(-6f, c.MixCompare(1).volumeDb, "依頼前を鳴らす間は案と比べる");
                 Assert.IsTrue(c.ToggleBefore());
                 Assert.AreEqual(-6f, song.mixer[1].volumeDb);
+                Assert.AreEqual(-9f, song.mixer[2].volumeDb, "Tab で案へ戻っても手直しは残る");
                 c.AcceptAllChanges();
                 Assert.IsNull(c.MixCompare(1));
                 Assert.IsNull(c.TouchedPatterns(out _));

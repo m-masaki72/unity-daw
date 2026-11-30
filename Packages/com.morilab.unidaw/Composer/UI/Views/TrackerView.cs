@@ -129,7 +129,7 @@ namespace UniDAW.Composer
             var p = ctx.State.CurrentPattern;
             int n = p != null ? p.length : 0;
             EnsureRows(n);
-            int rpb = song != null ? System.Math.Max(1, song.rowsPerBeat) : 4;
+            int rpb = song != null ? song.BeatRows : 4;
             int rpBar = rpb * 4;
             var claude = ctx.Assist.Claude;
             var review0 = claude.ReviewBase;
@@ -158,12 +158,7 @@ namespace UniDAW.Composer
                     ui.g[c].EnableInClassList("locked", locked);
                     ui.g[c].EnableInClassList("commented", HasOpenComment(p, bar, c));
                     ui.g[c].EnableInClassList("review", review);
-                    ui.g[c].EnableInClassList("ai-scope", ClaudeAssist.InScope(scope, r, c));
-                    var dk = AiDiffKind.Whole;
-                    if (aiRows == null || c != aiCh || !aiRows.TryGetValue(r, out dk)) dk = AiDiffKind.Whole;
-                    ui.g[c].EnableInClassList("ai-added", dk == AiDiffKind.Added);
-                    ui.g[c].EnableInClassList("ai-removed", dk == AiDiffKind.Removed);
-                    ui.g[c].EnableInClassList("ai-changed", dk == AiDiffKind.Changed);
+                    AiMarks.Apply(ui.g[c], scope, aiRows, aiCh, r, c);
                     ui.g[c].EnableInClassList("diff", review && !ghost && !cell.ContentEquals(review0.tracks[c].cells[r]));
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
@@ -245,7 +240,7 @@ namespace UniDAW.Composer
                 text = text == null ? help : text + "\n\n" + help;
             }
             if (text != null && ghost) text += Loc.T($"\n（ポリメーター：行 {v.x % tl:X2} の繰り返し）", $"\n(polymeter: repeats row {v.x % tl:X2})");
-            int bar = v.x / CommentCommands.RowsPerBar(ctx.State.song);
+            int bar = v.x / ctx.State.song.BarRows;
             var extra = new System.Text.StringBuilder();
             foreach (var c in CommentCommands.At(p, bar, v.y))
                 extra.Append(c.resolved ? Loc.T("\n✓ コメント（済み）：", "\n✓ Comment (done): ") : Loc.T("\n💬 コメント：", "\n💬 Comment: ")).Append(c.text);
@@ -268,7 +263,7 @@ namespace UniDAW.Composer
         void ShowBarMenu(int row, int ch, VisualElement el, Vector2 local)
         {
             if (ctx.State.song == null) return;
-            BarMenu.Show(ctx, row / CommentCommands.RowsPerBar(ctx.State.song), ch, new Rect(el.LocalToWorld(local), Vector2.zero));
+            BarMenu.Show(ctx, row / ctx.State.song.BarRows, ch, new Rect(el.LocalToWorld(local), Vector2.zero));
         }
 
         public void UpdatePlayhead() => UpdatePlayhead(ctx.Transport.PlayheadRow);

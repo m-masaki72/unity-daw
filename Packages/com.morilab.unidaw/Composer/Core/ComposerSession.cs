@@ -405,13 +405,6 @@ namespace UniDAW.Composer
             Changed?.Invoke();
         }
 
-        public void CycleView()
-        {
-            int n = Enum.GetValues(typeof(PatternViewKind)).Length;
-            State.view = (PatternViewKind)(((int)State.view + 1) % n);
-            Changed?.Invoke();
-        }
-
         // ---- 編集の土台 ------------------------------------------------------------
 
         public bool CanEdit()

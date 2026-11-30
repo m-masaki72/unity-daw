@@ -264,7 +264,7 @@ namespace UniDAW.Composer
         {
             var p = song.GetPattern(patternIndex);
             var key = song.Key;
-            int rpb = Math.Max(1, song.rowsPerBeat);
+            int rpb = song.BeatRows;
             var sb = new StringBuilder();
             sb.AppendLine("## Song");
             sb.AppendLine($"Tempo {song.bpm:0} BPM, {rpb} rows per beat ({rpb * 4} rows per 4/4 bar). Key: {(key.IsChromatic ? "not set" : key.ToString())}.");

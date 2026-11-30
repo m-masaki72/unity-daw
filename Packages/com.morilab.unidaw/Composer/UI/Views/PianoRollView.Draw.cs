@@ -91,7 +91,7 @@ namespace UniDAW.Composer
             if (song == null || pat == null) return;
             var p = mgc.painter2D;
             float h = ruler.contentRect.height;
-            int rpb = Math.Max(1, song.rowsPerBeat), bar = rpb * 4;
+            int rpb = song.BeatRows, bar = rpb * 4;
             p.lineWidth = 1f;
             for (int r = 0; r <= pat.length; r += rpb)
             {
@@ -124,7 +124,7 @@ namespace UniDAW.Composer
             int ch = ctx.State.cursorCh;
             bool noise = IsNoise;
             int len = pat.length, tl = pat.TrackLength(ch);
-            int rpb = Math.Max(1, song.rowsPerBeat);
+            int rpb = song.BeatRows;
             float width = len * CellW, height = (hi - lo + 1) * RowH;
 
             // 背景（黒鍵の段を暗く、C の段に線）。キーがあればスケール外を暗く・主音を明るく

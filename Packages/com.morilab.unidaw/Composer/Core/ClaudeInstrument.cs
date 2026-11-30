@@ -51,7 +51,7 @@ namespace UniDAW.Composer
         public static string BuildUserMessage(Song song, int ch, int instrumentIndex, string request)
         {
             var inst = song.GetInstrument(instrumentIndex);
-            int rpb = Math.Max(1, song.rowsPerBeat), speed = Math.Max(1, song.speed);
+            int rpb = song.BeatRows, speed = Math.Max(1, song.speed);
             double ticksPerSecond = song.bpm * rpb * speed / 60.0;
             var sb = new StringBuilder();
             sb.AppendLine("## Song");

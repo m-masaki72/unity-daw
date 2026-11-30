@@ -256,7 +256,7 @@ namespace UniDAW.Composer
             dropMarker.style.display = DisplayStyle.None;
 
             double sec = ArrangeLayout.Seconds(total, song);
-            int bars = Mathf.CeilToInt(total / (float)(Mathf.Max(1, song.rowsPerBeat) * 4));
+            int bars = Mathf.CeilToInt(total / (float)song.BarRows);
             info.text = $"{blocks.Count} entries · {bars} bars · {(int)sec / 60}:{(int)sec % 60:00}";
             info.tooltip = Loc.T("エントリ数・小節数・長さ（テンポ一定として）", "Entries, bars and length (assuming a constant tempo)");
         }
@@ -335,7 +335,7 @@ namespace UniDAW.Composer
             var song = ctx.State.song;
             if (song == null || zoom <= 0) return;
             var p = mgc.painter2D;
-            int rpb = Mathf.Max(1, song.rowsPerBeat), bar = rpb * 4;
+            int rpb = song.BeatRows, bar = rpb * 4;
             int total = ArrangeLayout.TotalRows(blocks);
             // 小節の線が詰まりすぎないよう間引く
             int every = 1;

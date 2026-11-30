@@ -38,7 +38,16 @@ namespace UniDAW.Composer
         }
 
         /// <summary>パート・音色を頼む場所：ピン留めがあればそれ、無ければカーソル・選択から。</summary>
-        public AiScope PartScope => Pinned ? pin : CursorScope();
+        public AiScope PartScope => Pinned ? ClampedPin() : CursorScope();
+
+        AiScope ClampedPin()
+        {
+            int tl = s.Song.GetPattern(pin.pattern).TrackLength(pin.channel);
+            var sc = pin;
+            sc.to = System.Math.Min(sc.to, tl);
+            sc.from = System.Math.Min(sc.from, sc.to);
+            return sc;
+        }
 
         /// <summary>
         /// 下ゾーンで開いている画面に合う「できること」（<see cref="AiAction.All"/> の添字）。
@@ -67,7 +76,7 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song == null || !ClaudePrompt.IsNoteTarget(State.aiTarget)) return false;
             var sc = PartScope;
-            int bar = sc.from / RowsPerBar;
+            int bar = sc.from / s.Song.BarRows;
             if (!CommentCommands.Add(s, sc.pattern, bar, sc.channel, State.aiPrompt)) return false;
             State.aiPrompt = "";
             SetStatus(Loc.T($"{CommentCommands.Where(song, bar, sc.channel)} にコメントとして残しましたわ。小節コメントの「全部 Claude に直してもらう」でまとめて頼めます",

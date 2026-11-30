@@ -34,6 +34,10 @@ namespace UniDAW
         public string artist = "";
         [Range(20, 400)] public float bpm = 150f;
         [Range(1, 16)] public int rowsPerBeat = 4;
+        /// <summary>1 拍の行数（1 以上）。</summary>
+        public int BeatRows => Math.Max(1, rowsPerBeat);
+        /// <summary>1 小節（4 拍）の行数。</summary>
+        public int BarRows => BeatRows * 4;
         [Range(1, 31)] public int speed = 6;
         public List<Instrument> instruments = new List<Instrument>();
         public List<Pattern> patterns = new List<Pattern>();

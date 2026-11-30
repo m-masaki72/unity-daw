@@ -200,7 +200,7 @@ namespace UniDAW.Composer
             var pat = ctx.State.CurrentPattern;
             if (song == null || pat == null) return;
             var p = mgc.painter2D;
-            int ch = ctx.State.cursorCh, len = pat.length, rpb = Math.Max(1, song.rowsPerBeat), max = Max;
+            int ch = ctx.State.cursorCh, len = pat.length, rpb = song.BeatRows, max = Max;
             float w = PianoRollView.CellW;
             p.FillRect(0, 0, len * w, LaneH, new Color(0.14f, 0.14f, 0.16f));
             for (int r = 0; r <= len; r++)

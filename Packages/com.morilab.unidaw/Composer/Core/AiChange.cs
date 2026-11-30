@@ -73,6 +73,36 @@ namespace UniDAW.Composer
         static List<RollNote> InRange(List<RollNote> list, AiScope sc) =>
             list.Where(n => n.start >= sc.from && n.start < sc.to).ToList();
 
+        /// <summary>
+        /// 控えた姿を曲へ書き戻す（ミックス・マスター・音色。ミュート / ソロは今のまま）。書き戻せる種類でなければ false。
+        /// </summary>
+        public bool WriteBack(Song song)
+        {
+            switch (request.target)
+            {
+                case AiTarget.Mix:
+                    song.Validate();
+                    for (int c = 0; c < mixer.Count && c < song.mixer.Count; c++)
+                    {
+                        var m = mixer[c].Clone();
+                        m.mute = song.mixer[c].mute;
+                        m.solo = song.mixer[c].solo;
+                        song.mixer[c] = m;
+                    }
+                    song.effects = effects.Clone();
+                    return true;
+                case AiTarget.Master:
+                    song.master = master.Clone();
+                    return true;
+                case AiTarget.Instrument:
+                    if (instrument < 0 || instrument >= song.instruments.Count) return false;
+                    song.instruments[instrument] = instrumentBefore.Clone();
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>書き込み先のパターン（ノートの依頼。無くなっていれば null）。</summary>
         public Pattern Pattern => request.scope.pattern >= 0 ? song.GetPattern(request.scope.pattern) : null;
 

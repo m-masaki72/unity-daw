@@ -65,7 +65,7 @@ namespace UniDAW.Composer
         public static string BuildUserMessage(Song song, string request)
         {
             var key = song.Key;
-            int rpb = Math.Max(1, song.rowsPerBeat);
+            int rpb = song.BeatRows;
             var sb = new StringBuilder();
             sb.AppendLine("## Song");
             sb.AppendLine($"Title \"{song.title}\". Tempo {song.bpm:0} BPM, {rpb} rows per beat ({rpb * 4} rows per 4/4 bar). " +

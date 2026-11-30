@@ -67,6 +67,6 @@ namespace UniDAW.Composer
 
         /// <summary>行数を秒に（テンポ一定として）。</summary>
         public static double Seconds(int rows, Song song) =>
-            song == null ? 0 : rows * 60.0 / (Math.Max(1f, song.bpm) * Math.Max(1, song.rowsPerBeat));
+            song == null ? 0 : rows * 60.0 / (Math.Max(1f, song.bpm) * song.BeatRows);
     }
 }

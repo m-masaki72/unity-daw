@@ -107,7 +107,7 @@ namespace UniDAW.Composer
                     {
                         ctx.Cells.StepClick(ch, i, false);
                         if (e.button == 1 && ctx.State.song != null)
-                            BarMenu.Show(ctx, i / CommentCommands.RowsPerBar(ctx.State.song), ch, new Rect(s.root.LocalToWorld(e.localPosition), Vector2.zero));
+                            BarMenu.Show(ctx, i / ctx.State.song.BarRows, ch, new Rect(s.root.LocalToWorld(e.localPosition), Vector2.zero));
                     }
                     ctx.FocusMain();
                     e.StopPropagation();
@@ -124,7 +124,7 @@ namespace UniDAW.Composer
             var song = ctx.State.song;
             var p = ctx.State.CurrentPattern;
             if (p == null) return;
-            int rpb = song != null ? System.Math.Max(1, song.rowsPerBeat) : 4;
+            int rpb = song != null ? song.BeatRows : 4;
             var claude = ctx.Assist.Claude;
             claude.ShownScope(out var scope);
             var aiRows = claude.DiffRows(out int aiCh);
@@ -150,12 +150,7 @@ namespace UniDAW.Composer
                     s.root.EnableInClassList("off", cell.IsOff);
                     s.root.EnableInClassList("fxonly", !cell.HasNote && !cell.IsOff && !cell.IsBlank);
                     s.root.EnableInClassList("cursor", c == ctx.State.cursorCh && i == ctx.State.cursorRow);
-                    s.root.EnableInClassList("ai-scope", ClaudeAssist.InScope(scope, i, c));
-                    var dk = AiDiffKind.Whole;
-                    if (aiRows == null || c != aiCh || !aiRows.TryGetValue(i, out dk)) dk = AiDiffKind.Whole;
-                    s.root.EnableInClassList("ai-added", dk == AiDiffKind.Added);
-                    s.root.EnableInClassList("ai-removed", dk == AiDiffKind.Removed);
-                    s.root.EnableInClassList("ai-changed", dk == AiDiffKind.Changed);
+                    AiMarks.Apply(s.root, scope, aiRows, aiCh, i, c);
                     s.root.EnableInClassList("locked", claude.IsBarLocked(i / (rpb * 4)));
                     s.root.EnableInClassList("prob", cell.probability < 100 || cell.HasCondition);
                     s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";

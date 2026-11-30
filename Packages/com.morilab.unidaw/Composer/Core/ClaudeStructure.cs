@@ -72,7 +72,7 @@ namespace UniDAW.Composer
         public static string BuildUserMessage(Song song, string request)
         {
             var key = song.Key;
-            int rpb = Math.Max(1, song.rowsPerBeat);
+            int rpb = song.BeatRows;
             var sb = new StringBuilder();
             sb.AppendLine("## Song");
             sb.AppendLine($"Tempo {song.bpm:0} BPM, {rpb} rows per beat ({rpb * 4} rows per 4/4 bar). Key: {(key.IsChromatic ? "not set" : key.ToString())}.");
@@ -111,7 +111,7 @@ namespace UniDAW.Composer
         {
             var list = (sections ?? Enumerable.Empty<ClaudeReply.Section>()).Where(x => x != null).Take(MaxSections).ToList();
             if (list.Count == 0 || song.patterns.Count == 0) return null;
-            int rowsPerBar = Math.Max(1, song.rowsPerBeat) * 4;
+            int rowsPerBar = song.BarRows;
             sourceCount = Math.Min(sourceCount, song.patterns.Count);
             var byName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < song.patterns.Count; i++)

@@ -389,7 +389,7 @@ namespace UniDAW.Composer
             Show(aiNew, refine && !C.Busy);
             Show(aiLater, ClaudePrompt.IsNoteTarget(st.aiTarget) && !refine && !C.Busy);
             aiLater.SetEnabled(!string.IsNullOrWhiteSpace(st.aiPrompt) && ctx.Session.CanEdit());
-            aiCancel.SetEnabled(C.Busy || C.Drafting);
+            aiCancel.SetEnabled(C.CanCancel);
             historyChip.SetEnabled(!C.Busy && C.HistoryCount > 0);
             Show(templateChip, st.aiTarget == AiTarget.Draft);
             aiStatus.text = C.Status;

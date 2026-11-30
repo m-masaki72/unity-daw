@@ -127,12 +127,6 @@ namespace UniDAW.Composer
             Changed?.Invoke();
         }
 
-        public void TogglePatternPlay()
-        {
-            if (IsPlaying) Stop();
-            else PlayPattern();
-        }
-
         // ---- DAW 流のトランスポート（Cubase / Studio One のテンキー操作に合わせる） ----
 
         /// <summary>

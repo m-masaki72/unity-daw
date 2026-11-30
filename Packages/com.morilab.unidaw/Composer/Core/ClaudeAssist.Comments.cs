@@ -79,12 +79,11 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song == null || s.CurrentPattern == null) return;
             if (to < from) (from, to) = (to, from);
-            int rpb = RowsPerBar;
+            int rpb = s.Song.BarRows;
             Unpin();
             roll.ClearSelection();
             State.assistRows = Math.Max(1, (to - from + 1) * rpb);
-            if (State.aiTarget != AiTarget.Melody && State.aiTarget != AiTarget.MelodyAndChords && State.aiTarget != AiTarget.Chords)
-                State.aiTarget = AiTarget.Melody;
+            if (!ClaudePrompt.IsNoteTarget(State.aiTarget)) State.aiTarget = AiTarget.Melody;
             s.SetCursor(Math.Max(0, from) * rpb, ch, 0);
             s.ShowRightTab(RightTab.Assist);
         }
@@ -128,7 +127,7 @@ namespace UniDAW.Composer
                 return false;
             }
             var p = song.patterns[commentPattern];
-            int rpb = RowsPerBar;
+            int rpb = s.Song.BarRows;
             while (commentNext < commentChannels.Count)
             {
                 int c = commentChannels[commentNext];
@@ -203,8 +202,10 @@ namespace UniDAW.Composer
             AddressingComments = false;
             commentChannels = null;
             BuildReview();
-            // 直しは変更欄に小節×チャンネルで並べる（最後のチャンネルの依頼の差分は重ねない）
-            if (reviewItems.Count > 0) diffClosed = true;
+            // 直しは変更欄に小節×チャンネルで並べる（最後のチャンネルの案は残さない：切り替えると直しの確認と食い違う）
+            candidates.Clear();
+            Chosen = -1;
+            ResetDiff();
             if (message == null)
             {
                 int n = reviewItems.Count;
@@ -222,7 +223,7 @@ namespace UniDAW.Composer
             reviewItems.Clear();
             var now = ReviewTarget();
             if (now == null) return;
-            int rpb = RowsPerBar;
+            int rpb = s.Song.BarRows;
             for (int ch = 0; ch < now.tracks.Length; ch++)
                 for (int bar = 0; bar * rpb < now.length; bar++)
                     if (BarDiffers(reviewBefore, now, bar, ch, rpb)) reviewItems.Add((bar, ch));
@@ -291,7 +292,7 @@ namespace UniDAW.Composer
 
         void Restore(IList<(int bar, int ch)> items, string undo)
         {
-            int rpb = RowsPerBar, pi = reviewPattern;
+            int rpb = s.Song.BarRows, pi = reviewPattern;
             var before = reviewBefore;
             s.ModifySong(undo, song =>
             {

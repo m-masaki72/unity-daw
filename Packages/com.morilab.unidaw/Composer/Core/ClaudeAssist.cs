@@ -214,9 +214,10 @@ namespace UniDAW.Composer
             // 下書きの途中でほかの依頼をしたら、下書きはそこで終える（ここまでの内容は残る）
             if (AddressingComments) EndComments(null, false);
             if (Drafting) EndDraft(null, false);
+            if (!Dispatch(song, r)) return false;
             // 決めていないコメントの直しは、新しい依頼で採用扱いにする（変更欄は直近の依頼の分だけ出す）
             ClearReview();
-            return Dispatch(song, r);
+            return true;
         }
 
         /// <summary>依頼の種類ごとに送る（下書き・コメント対応の途中の段もここから。進行中の流れは止めない）。</summary>
@@ -235,7 +236,6 @@ namespace UniDAW.Composer
             }
         }
 
-        /// <summary>音符を書く依頼で書き換える行の範囲（ピアノロールの選択があればその範囲、なければカーソル行から Rows 行）。</summary>
         /// <summary>
         /// 3 つの表示で光らせる依頼の範囲：返答待ちならその依頼の範囲、Assist タブでノートを頼む対象なら今送ったときの範囲。
         /// 今のパターンの範囲でなければ false。
@@ -254,6 +254,7 @@ namespace UniDAW.Composer
         public static bool InScope(in AiScope scope, int row, int ch) =>
             scope.IsTrack && ch == scope.channel && row >= scope.from && row < scope.to;
 
+        /// <summary>音符を書く依頼で書き換える行の範囲（ピアノロールの選択があればその範囲、なければカーソル行から Rows 行）。</summary>
         public void NoteScope(out int from, out int to, out bool fromSelection)
         {
             var p = State.CurrentPattern;
@@ -274,7 +275,6 @@ namespace UniDAW.Composer
             to = Math.Min(to, tl);
         }
 
-        int RowsPerBar => Math.Max(1, s.Song.rowsPerBeat) * 4;
         /// <summary>固定した小節（設定の分に、この依頼だけの extra を足す）。</summary>
         HashSet<int> LockedBars(HashSet<int> extra = null)
         {
@@ -288,7 +288,7 @@ namespace UniDAW.Composer
 
         /// <summary>ノートの依頼文に添える文脈（固定した小節の注意は今の設定から作る）。</summary>
         string NoteExtra(string baseExtra, AiTarget target, int from, int to, HashSet<int> lockExtra = null) =>
-            JoinExtra(baseExtra, target == AiTarget.Chords ? null : ClaudePrompt.LockNote(LockedBars(lockExtra), RowsPerBar, from, to));
+            JoinExtra(baseExtra, target == AiTarget.Chords ? null : ClaudePrompt.LockNote(LockedBars(lockExtra), s.Song.BarRows, from, to));
 
         /// <summary>範囲（パターン・チャンネル・行 from..to-1）にノート（とコード）を頼む。</summary>
         bool RequestNotes(Song song, AiRequest r)
@@ -325,6 +325,7 @@ namespace UniDAW.Composer
                 target = target, channel = ch, from = from, to = to, minPitch = min, maxPitch = max, text = r.text,
                 extra = NoteExtra(r.context, target, from, to, r.lockBars),
             };
+            pendingScope = sc;
             return Send(target, ClaudePrompt.BuildUserMessage(song, pi, sc.order, req),
                 Loc.T($"{ClaudePrompt.TargetLabel(target, song, ch)}、行 {from}〜{to - 1}", $"{ClaudePrompt.TargetLabel(target, song, ch)}, rows {from}-{to - 1}"),
                 NoteStale(song, pi, req),
@@ -336,7 +337,7 @@ namespace UniDAW.Composer
         ClaudeCheck.Context NoteCheck(ClaudePrompt.Request req, HashSet<int> lockExtra = null) => new ClaudeCheck.Context
         {
             target = req.target, from = req.from, to = req.to, minPitch = req.minPitch, maxPitch = req.maxPitch,
-            drums = s.Song.Kind(req.channel) == ChannelKind.Noise, key = s.Song.Key, rowsPerBar = RowsPerBar,
+            drums = s.Song.Kind(req.channel) == ChannelKind.Noise, key = s.Song.Key, rowsPerBar = s.Song.BarRows,
             lockedBars = req.target == AiTarget.Chords ? new HashSet<int>() : LockedBars(lockExtra),
         };
 
@@ -442,6 +443,7 @@ namespace UniDAW.Composer
                 stale = NoteStale(song, LastPattern, req);
                 check = NoteCheck(req, change.request.lockBars);
             }
+            pendingScope = change.request.scope;
             // 元の内容（Choose(-1) で戻す先）は最初の依頼のまま残す
             return Send(lastReq.target, message + ClaudePrompt.RefineSection(comment, feedback), Loc.T("直し", "refine"), stale, () => { }, check: check);
         }
@@ -664,10 +666,13 @@ namespace UniDAW.Composer
                 ? null
                 : Loc.T($"自動チェック: {x.problemsBefore} 件見つけて頼み直し → 残り {x.problemsAfter} 件", $"Automatic check: found {x.problemsBefore}, asked again → {x.problemsAfter} left");
 
+        /// <summary>中止できるか（返答待ち・下書きの途中・コメント対応の途中）。</summary>
+        public bool CanCancel => Busy || Drafting || AddressingComments;
+
         /// <summary>依頼を中止する。下書きの途中なら下書きも止める（ここまで書いた内容は残る）。</summary>
         public void Cancel()
         {
-            if (!Busy && !Drafting && !AddressingComments) return;
+            if (!CanCancel) return;
             bool wasDrafting = Drafting, wasComments = AddressingComments;
             if (Busy)
             {
@@ -782,15 +787,7 @@ namespace UniDAW.Composer
             string label = null;
             s.ModifySong(i < 0 ? "AI Original" : "AI Mix", song =>
             {
-                song.Validate();
-                for (int c = 0; c < change.mixer.Count && c < song.mixer.Count; c++)
-                {
-                    var m = change.mixer[c].Clone();
-                    m.mute = song.mixer[c].mute;
-                    m.solo = song.mixer[c].solo;
-                    song.mixer[c] = m;
-                }
-                song.effects = change.effects.Clone();
+                change.WriteBack(song);
                 if (i >= 0) label = ClaudeMix.Apply(song, candidates[i]);
             });
             if (i < 0) SetStatus(Loc.T("依頼前のミックスに戻しましたわ", "Restored the mix from before the request"), false);
@@ -820,13 +817,15 @@ namespace UniDAW.Composer
         }
 
         /// <summary>既定の楽器番号を、この曲で同じ名前の楽器に読み替える（無ければ番号のまま、範囲外ならチャンネルの楽器）。</summary>
+        static string[] defaultNames;
+
         int DrumInstrument(int defaultIndex)
         {
-            var defaults = Song.DefaultInstruments();
+            var defaults = defaultNames ??= Song.DefaultInstruments().Select(i => i.name).ToArray();
             var list = s.Song.instruments;
-            if (defaultIndex >= 0 && defaultIndex < defaults.Count)
+            if (defaultIndex >= 0 && defaultIndex < defaults.Length)
             {
-                string name = defaults[defaultIndex].name;
+                string name = defaults[defaultIndex];
                 int found = list.FindIndex(i => i != null && string.Equals(i.name, name, StringComparison.OrdinalIgnoreCase));
                 if (found >= 0) return found;
             }
@@ -866,7 +865,7 @@ namespace UniDAW.Composer
             kept = 0;
             var bars = LockedBars(change.request.lockBars);
             if (bars.Count == 0) return added;
-            int rowsPerBar = RowsPerBar;
+            int rowsPerBar = s.Song.BarRows;
             bool Locked(int row) => bars.Contains(row / rowsPerBar);
             var result = new List<RollNote>();
             foreach (var n in added)

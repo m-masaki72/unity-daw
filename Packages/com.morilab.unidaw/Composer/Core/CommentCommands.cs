@@ -18,10 +18,9 @@ namespace UniDAW.Composer
         ComposerState State => s.State;
 
         /// <summary>1 小節の行数（拍 × 4）。</summary>
-        public static int RowsPerBar(Song song) => Math.Max(1, song != null ? song.rowsPerBeat : 4) * 4;
 
         /// <summary>カーソルのある小節（0 始まり）。</summary>
-        public int CursorBar => s.Song == null ? 0 : State.cursorRow / RowsPerBar(s.Song);
+        public int CursorBar => s.Song == null ? 0 : State.cursorRow / s.Song.BarRows;
 
         /// <summary>今のパターンのコメント（無ければ空）。</summary>
         public IReadOnlyList<BarComment> List => (IReadOnlyList<BarComment>)s.CurrentPattern?.comments ?? Array.Empty<BarComment>();
@@ -79,7 +78,7 @@ namespace UniDAW.Composer
             var list = List;
             if (index < 0 || index >= list.Count || list[index] == null) return;
             var c = list[index];
-            s.SetCursor(c.bar * RowsPerBar(s.Song), c.channel, 0);
+            s.SetCursor(c.bar * s.Song.BarRows, c.channel, 0);
         }
 
         /// <summary>コメント欄に書き込みたい（UI が次の更新で入力欄にフォーカスし、false に戻す）。</summary>
@@ -90,7 +89,7 @@ namespace UniDAW.Composer
         {
             if (s.Song == null) return;
             FocusRequested = true;
-            s.SetCursor(Math.Max(0, bar) * RowsPerBar(s.Song), ch, 0);
+            s.SetCursor(Math.Max(0, bar) * s.Song.BarRows, ch, 0);
             s.ShowRightTab(RightTab.Assist);
         }
 

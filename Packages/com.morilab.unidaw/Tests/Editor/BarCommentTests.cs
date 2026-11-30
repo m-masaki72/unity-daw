@@ -133,6 +133,15 @@ namespace UniDAW.Tests
 
                 CollectionAssert.AreEquivalent(new[] { (1, 0), (2, 1) }, c.ReviewItems);
                 Assert.IsNotNull(c.ReviewBase);
+                Assert.AreEqual(0, c.CandidateCount, "最後のチャンネルの案は残さない");
+                Assert.IsFalse(c.Choose(0));
+                // 送れなかった依頼では確認を閉じない
+                c.SetAction(AiAction.Find(AiTarget.Melody, -1));
+                w.State.cursorCh = 3;
+                c.SetChannelLock(3, true);
+                Assert.IsFalse(c.Request());
+                Assert.IsTrue(c.ReviewingComments, "送れなければ確認は残る");
+                c.SetChannelLock(3, false);
                 // 直しは Claude の変更欄に小節×チャンネルで並ぶ（最後のチャンネルのノート差分は閉じる）
                 Assert.IsTrue(c.ReviewingComments);
                 var items = c.ChangeItems();
