@@ -192,28 +192,19 @@ namespace UniDAW.Composer
 
         /// <summary>
         /// 提案のノートを範囲・音域・単音に収める：範囲外の開始は捨て、音域外はオクターブで寄せ、
-        /// 同じ開始は先勝ち、重なりは次の音の手前で切る。
+        /// 重なりの扱いはピアノロールと同じ <see cref="RollNotes.Normalize(IEnumerable{RollNote}, int, int)"/>（同じ開始は後勝ち、次の音の手前で切る）。
+        /// セルは空のまま（楽器は書き込む側で決める）。
         /// </summary>
-        public static List<MelodyModel.Note> FitNotes(IEnumerable<SuggestedNote> notes, int from, int to, int minPitch, int maxPitch)
+        public static List<RollNote> FitNotes(IEnumerable<SuggestedNote> notes, int from, int to, int minPitch, int maxPitch)
         {
-            var list = new List<MelodyModel.Note>();
-            var seen = new HashSet<int>();
-            foreach (var n in notes.Where(n => n != null && n.start >= from && n.start < to).OrderBy(n => n.start))
+            return RollNotes.Normalize(notes.Where(n => n != null).Select(n =>
             {
-                if (!seen.Add(n.start)) continue;
                 int p = n.pitch;
                 while (p < minPitch && p + 12 <= maxPitch) p += 12;
                 while (p > maxPitch && p - 12 >= minPitch) p -= 12;
                 p = Math.Max(minPitch, Math.Min(maxPitch, p));
-                list.Add(new MelodyModel.Note(n.start, Math.Max(1, Math.Min(n.length, to - n.start)), p));
-            }
-            for (int i = 0; i + 1 < list.Count; i++)
-            {
-                var a = list[i];
-                int gap = list[i + 1].start - a.start;
-                if (a.length > gap) list[i] = new MelodyModel.Note(a.start, gap, a.pitch);
-            }
-            return list;
+                return new RollNote(n.start, n.length, p, default);
+            }), from, to);
         }
     }
 }

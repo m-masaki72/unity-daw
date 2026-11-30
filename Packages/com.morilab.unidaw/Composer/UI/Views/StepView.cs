@@ -127,7 +127,7 @@ namespace UniDAW.Composer
             int rpb = song != null ? song.BeatRows : 4;
             var claude = ctx.Assist.Claude;
             claude.ShownScope(out var scope);
-            var aiRows = claude.DiffRows(out int aiCh);
+            var aiRows = claude.DiffRows();
             for (int c = 0; c < chs.Length; c++)
             {
                 var ui = chs[c];
@@ -150,7 +150,7 @@ namespace UniDAW.Composer
                     s.root.EnableInClassList("off", cell.IsOff);
                     s.root.EnableInClassList("fxonly", !cell.HasNote && !cell.IsOff && !cell.IsBlank);
                     s.root.EnableInClassList("cursor", c == ctx.State.cursorCh && i == ctx.State.cursorRow);
-                    AiMarks.Apply(s.root, scope, aiRows, aiCh, i, c);
+                    AiMarks.Apply(s.root, scope, aiRows, i, c);
                     s.root.EnableInClassList("locked", claude.IsBarLocked(i / (rpb * 4)));
                     s.root.EnableInClassList("prob", cell.probability < 100 || cell.HasCondition);
                     s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";

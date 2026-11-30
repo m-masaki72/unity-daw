@@ -185,7 +185,6 @@ namespace UniDAW.Composer
                     }
                 }
             }
-            DrawReviewDiff(p, pat, ch, rpb * 4, notes);
             DrawAiDiff(p, ch);
         }
 

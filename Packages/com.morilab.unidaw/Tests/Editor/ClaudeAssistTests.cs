@@ -617,10 +617,9 @@ namespace UniDAW.Tests
                 Assert.AreEqual(AiDiffKind.Changed, items[1].kind);
                 Assert.AreEqual(AiDiffKind.Removed, items[2].kind);
                 StringAssert.Contains("<s>F</s>", c.DiffLabel(items[0]));
-                var rows = c.DiffRows(out int ch);
-                Assert.AreEqual(1, ch);
-                Assert.AreEqual(AiDiffKind.Changed, rows[8]);
-                Assert.AreEqual(AiDiffKind.Removed, rows[16]);
+                var rows = c.DiffRows();
+                Assert.AreEqual(AiDiffKind.Changed, rows[(1, 8)]);
+                Assert.AreEqual(AiDiffKind.Removed, rows[(1, 16)]);
 
                 // 却下：16 行目だけ依頼前に戻す
                 Assert.IsTrue(c.Reject(items[2]));
@@ -639,7 +638,7 @@ namespace UniDAW.Tests
                 Assert.AreEqual(60, p.tracks[1].cells[8].note);
                 Assert.AreEqual("F", p.chords);
                 Assert.AreEqual(1, c.ChangeItems().Count, "依頼前を鳴らしている間も案との差分を出す");
-                Assert.IsTrue(c.DiffRows(out _).ContainsKey(8));
+                Assert.IsTrue(c.DiffRows().ContainsKey((1, 8)));
                 Assert.IsFalse(c.Reject(c.ChangeItems()[0]), "依頼前を鳴らしている間は却下しない");
                 Assert.IsTrue(c.ToggleBefore());
                 Assert.AreEqual(0, c.Chosen);
@@ -652,7 +651,7 @@ namespace UniDAW.Tests
                 Assert.IsTrue(c.ChangeItems().Exists(x => x.kind == AiDiffKind.Added && x.Row == 10));
                 c.AcceptAllChanges();
                 Assert.AreEqual(0, c.ChangeItems().Count);
-                Assert.IsNull(c.DiffRows(out _));
+                Assert.IsNull(c.DiffRows());
             }
             finally
             {
@@ -687,8 +686,8 @@ namespace UniDAW.Tests
             {
                 new ClaudeReply.SuggestedNote { start = 4, length = 2, pitch = 60 },   // 範囲外
                 new ClaudeReply.SuggestedNote { start = 10, length = 8, pitch = 40 },  // 音域外 → 52、次で切る
+                new ClaudeReply.SuggestedNote { start = 12, length = 1, pitch = 70 },  // 同じ開始は後勝ちで消える
                 new ClaudeReply.SuggestedNote { start = 12, length = 20, pitch = 100 }, // 音域外 → 88、範囲末で切る
-                new ClaudeReply.SuggestedNote { start = 12, length = 1, pitch = 70 },  // 同じ開始は捨てる
             };
             var fit = ClaudeReply.FitNotes(raw, 8, 16, 48, 96);
             Assert.AreEqual(2, fit.Count);

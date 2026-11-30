@@ -304,7 +304,7 @@ namespace UniDAW.Composer
             Show(changeBox, items.Count > 0);
             if (items.Count == 0) return;
             changeHead.text = C.ReviewingComments
-                ? Loc.T($"コメントの直し {items.Count} 件（緑＝足した音、赤枠＝消した音）", $"{items.Count} comment fix(es) (green = added, red outline = removed)")
+                ? Loc.T($"コメントの直し {items.Count} 件", $"{items.Count} comment fix(es)")
                 : (C.ShowingBefore ? Loc.T("依頼前を再生中・", "Playing before · ") : "")
                   + Loc.T($"変更 {items.Count} 件（再生中 Tab で前⇄後）", $"{items.Count} change(s) (Tab while playing: before ⇄ after)");
             var labels = items.Select(it => C.DiffLabel(it)).ToList();

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UniDAW.Composer;
 using UniDAW.Editor;
@@ -131,8 +132,12 @@ namespace UniDAW.Tests
                 Assert.AreEqual("bouncier", p.comments[0].reply);
                 Assert.IsTrue(p.comments[1].resolved);
 
-                CollectionAssert.AreEquivalent(new[] { (1, 0), (2, 1) }, c.ReviewItems);
-                Assert.IsNotNull(c.ReviewBase);
+                // 直しは案と同じノートの差分で、対応したチャンネルぶん並ぶ（固定した小節の音は次の音で切れた長さだけが変わる）
+                var items = c.ChangeItems();
+                CollectionAssert.AreEqual(new[] { (0, 0), (0, 16), (0, 20), (1, 32) }, items.Select(x => (x.channel, x.Row)).ToArray());
+                CollectionAssert.AreEqual(new[] { AiDiffKind.Changed, AiDiffKind.Added, AiDiffKind.Added, AiDiffKind.Added }, items.Select(x => x.kind).ToArray());
+                Assert.AreEqual(3, c.BarItems(1, 0).Count + c.BarItems(2, 1).Count);
+                Assert.AreEqual(AiDiffKind.Added, c.DiffRows()[(1, 32)]);
                 Assert.AreEqual(0, c.CandidateCount, "最後のチャンネルの案は残さない");
                 Assert.IsFalse(c.Choose(0));
                 // 送れなかった依頼では確認を閉じない
@@ -142,25 +147,20 @@ namespace UniDAW.Tests
                 Assert.IsFalse(c.Request());
                 Assert.IsTrue(c.ReviewingComments, "送れなければ確認は残る");
                 c.SetChannelLock(3, false);
-                // 直しは Claude の変更欄に小節×チャンネルで並ぶ（最後のチャンネルのノート差分は閉じる）
-                Assert.IsTrue(c.ReviewingComments);
-                var items = c.ChangeItems();
-                Assert.AreEqual(2, items.Count);
-                Assert.IsTrue(items.TrueForAll(x => x.kind == AiDiffKind.Bar));
-                Assert.AreEqual((1, 0, 16), (items[0].bar, items[0].channel, items[0].Row));
-                Assert.IsTrue(c.CanReject(items[0]));
-                StringAssert.Contains("2", c.DiffLabel(items[0]));
-                Assert.IsTrue(c.Reject(items[0]));
+                Assert.AreEqual(4, c.ChangeItems().Count);
+                Assert.IsTrue(c.CanReject(items[1]));
+                StringAssert.Contains(song.ChannelName(0), c.DiffLabel(items[1]));
+                // 小節単位の却下：小節 2・ch0 の 2 音を 1 回で戻す
+                Assert.IsTrue(c.RejectBar(1, 0));
                 Assert.IsFalse(song.patterns[0].tracks[0].cells[16].HasNote, "却下で直す前に戻す");
+                Assert.IsFalse(song.patterns[0].tracks[0].cells[20].HasNote);
                 Assert.AreEqual(60, song.patterns[0].tracks[0].cells[0].note);
-                items = c.ChangeItems();
-                Assert.AreEqual(1, items.Count);
-                c.Accept(items[0]);
+                Assert.IsTrue(c.ReviewingComments, "他の直しは残る");
+                c.AcceptAllChanges();
                 Assert.IsFalse(c.ReviewingComments);
                 Assert.AreEqual(0, c.ChangeItems().Count);
                 Assert.AreEqual(64, song.patterns[0].tracks[1].cells[32].note, "採用はそのまま");
-                Assert.AreEqual(0, c.ReviewItems.Count);
-                Assert.IsNull(c.ReviewBase);
+                Assert.IsNull(c.DiffRows());
             }
             finally
             {

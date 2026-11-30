@@ -5,9 +5,9 @@ using System.Text;
 
 namespace UniDAW.Composer
 {
-    // 小節コメントの「全部対応」と差分レビュー、小節単位の固定・範囲指定。
+    // 小節コメントの「全部対応」と、その直しの確認、小節単位の固定・範囲指定。
     // 全部対応：今のパターンの未対応コメントをチャンネルごとにまとめ、コメントの無い小節を固定して順に頼む。
-    // 書き終えたら依頼前と比べ、変わった小節×チャンネルごとに採用 / 却下できる（却下は依頼前のセルに戻す）。
+    // 書き終えたら、対応したチャンネルごとの依頼前（AiChange）と比べ、案と同じ変更欄・差分の印で採用 / 却下する。
     public sealed partial class ClaudeAssist
     {
         Song commentSong;
@@ -15,11 +15,8 @@ namespace UniDAW.Composer
         List<int> commentChannels;
         HashSet<int> commentBars;
 
-        // 差分レビュー：依頼前のパターンと、まだ決めていない小節×チャンネル
-        Song reviewSong;
-        int reviewPattern = -1;
-        Pattern reviewBefore;
-        readonly List<(int bar, int ch)> reviewItems = new List<(int bar, int ch)>();
+        // 直しの確認：対応したチャンネルごとの依頼前（トラック全体）
+        readonly List<AiChange> review = new List<AiChange>();
 
         /// <summary>コメントの全部対応の途中か。</summary>
         public bool AddressingComments { get; private set; }
@@ -110,11 +107,13 @@ namespace UniDAW.Composer
             commentNext = 0;
             commentSkipped = 0;
             AddressingComments = true;
-            // 前のレビューは決めずに残っていた分を採用扱いにして、新しく比べ直す
-            reviewSong = song;
-            reviewPattern = commentPattern;
-            reviewBefore = p.Clone();
-            reviewItems.Clear();
+            // 前の確認で決めずに残っていた分は採用扱いにして、新しく比べ直す
+            review.Clear();
+            foreach (int ch in commentChannels)
+                review.Add(AiChange.Capture(song, new AiRequest
+                {
+                    target = AiTarget.Melody, scope = AiScope.Track(commentPattern, State.orderIndex, ch, 0, p.TrackLength(ch)),
+                }));
             return CommentNext();
         }
 
@@ -201,114 +200,35 @@ namespace UniDAW.Composer
             if (!AddressingComments) return;
             AddressingComments = false;
             commentChannels = null;
-            BuildReview();
-            // 直しは変更欄に小節×チャンネルで並べる（最後のチャンネルの案は残さない：切り替えると直しの確認と食い違う）
+            // 直しは対応したチャンネルぶんまとめて変更欄に並べる（最後のチャンネルの案は残さない：切り替えると直しの確認と食い違う）
             candidates.Clear();
             Chosen = -1;
             ResetDiff();
+            if (ChangeItems().Count == 0) review.Clear();
             if (message == null)
             {
-                int n = reviewItems.Count;
-                message = Loc.T($"コメントに対応しましたわ。変わった小節が {n} 箇所あります。差分を見て採用 / 却下してくださいまし", $"Comments addressed. {n} bar(s) changed; review the diff and accept or reject each") +
+                int n = ChangeItems().Count;
+                message = Loc.T($"コメントに対応しましたわ。変わった音が {n} 箇所あります。差分を見て採用 / 却下してくださいまし", $"Comments addressed. {n} note change(s); review the diff and accept or reject each") +
                           (commentSkipped > 0 ? Loc.T($"（固定中などで飛ばしたチャンネル {commentSkipped}）", $" ({commentSkipped} channel(s) skipped: locked or not writable)") : "");
             }
             SetStatus(message, error);
         }
 
-        // ---- 差分レビュー
+        // ---- 直しの確認
 
-        /// <summary>依頼前と今を比べ、行の中身が変わった小節×チャンネルを並べる。</summary>
-        void BuildReview()
-        {
-            reviewItems.Clear();
-            var now = ReviewTarget();
-            if (now == null) return;
-            int rpb = s.Song.BarRows;
-            for (int ch = 0; ch < now.tracks.Length; ch++)
-                for (int bar = 0; bar * rpb < now.length; bar++)
-                    if (BarDiffers(reviewBefore, now, bar, ch, rpb)) reviewItems.Add((bar, ch));
-        }
+        /// <summary>コメントの直しを確認中か（変更欄にはチャンネルごとのノートの差分が並ぶ）。</summary>
+        public bool ReviewingComments => !AddressingComments && review.Count > 0 && review[0].song == s.Song;
 
-        /// <summary>
-        /// 小節の鳴り方が変わったか。楽器はセルの値ではなく鳴る楽器で比べる（先頭の楽器の補完や、
-        /// 場所の変化点だけの違いで関係ない小節を並べない。後ろのノートの楽器が変われば、そのノートの小節で拾う）。
-        /// </summary>
-        static bool BarDiffers(Pattern a, Pattern b, int bar, int ch, int rpb)
-        {
-            for (int r = bar * rpb; r < Math.Min(a.length, (bar + 1) * rpb); r++)
-            {
-                var x = a.tracks[ch].cells[r];
-                var y = b.tracks[ch].cells[r];
-                if (x.HasNote && InstrumentPlace.SoundingAt(a.tracks[ch], r) != InstrumentPlace.SoundingAt(b.tracks[ch], r)) return true;
-                x.instrument = y.instrument;
-                x.instrumentOnce = y.instrumentOnce;
-                if (!x.ContentEquals(y)) return true;
-            }
-            return false;
-        }
+        void ClearReview() => review.Clear();
 
-        /// <summary>レビュー中のパターン（形が変わっていたら null：もう比べられない）。</summary>
-        Pattern ReviewTarget()
-        {
-            var song = s.Song;
-            if (reviewBefore == null || song != reviewSong || reviewPattern < 0 || reviewPattern >= song.patterns.Count) return null;
-            var p = song.patterns[reviewPattern];
-            return p != null && p.length == reviewBefore.length && p.tracks.Length == reviewBefore.tracks.Length ? p : null;
-        }
-
-        bool ReviewLive => reviewItems.Count > 0 && !AddressingComments && ReviewTarget() != null;
-
-        /// <summary>まだ決めていない小節×チャンネル（レビュー中でなければ空）。変更欄にはこれが並ぶ。</summary>
-        public IReadOnlyList<(int bar, int ch)> ReviewItems => ReviewLive ? reviewItems : (IReadOnlyList<(int bar, int ch)>)Array.Empty<(int, int)>();
-
-        /// <summary>今表示中のパターンがレビュー中なら依頼前の姿（差分の表示用）。違えば null。</summary>
-        public Pattern ReviewBase => ReviewLive && State.patternIndex == reviewPattern ? reviewBefore : null;
-
-        public bool InReview(int bar, int ch) => ReviewBase != null && reviewItems.Contains((bar, ch));
-
-        void ClearReview()
-        {
-            reviewItems.Clear();
-            reviewBefore = null;
-        }
-
-        /// <summary>この小節×チャンネルの直しを採用する（曲はそのまま、レビューから外す）。</summary>
-        public bool AcceptBar(int bar, int ch)
-        {
-            if (!ReviewLive || !reviewItems.Remove((bar, ch))) return false;
-            ReviewDecided();
-            return true;
-        }
-
-        /// <summary>この小節×チャンネルを依頼前に戻す（1 回の Undo）。</summary>
-        public bool RejectBar(int bar, int ch)
-        {
-            if (!ReviewLive || !reviewItems.Contains((bar, ch)) || !s.CanEdit()) return false;
-            Restore(new[] { (bar, ch) }, "Reject Comment Fix");
-            reviewItems.Remove((bar, ch));
-            ReviewDecided();
-            return true;
-        }
-
-        void Restore(IList<(int bar, int ch)> items, string undo)
-        {
-            int rpb = s.Song.BarRows, pi = reviewPattern;
-            var before = reviewBefore;
-            s.ModifySong(undo, song =>
-            {
-                var p = song.patterns[pi];
-                foreach (var (bar, ch) in items)
-                    for (int r = bar * rpb; r < Math.Min(p.length, (bar + 1) * rpb); r++)
-                        p.tracks[ch].cells[r] = before.tracks[ch].cells[r];
-            });
-        }
-
+        /// <summary>差分の項目を決めた後：確認中で残りが無くなれば終わる。</summary>
         void ReviewDecided()
         {
-            if (reviewItems.Count == 0)
+            if (!ReviewingComments) return;
+            if (ChangeItems().Count == 0)
             {
                 ClearReview();
-                SetStatus(Loc.T("差分のレビューが終わりましたわ", "Diff review finished"), false);
+                SetStatus(Loc.T("コメントの直しの確認が終わりましたわ", "Comment fix review finished"), false);
             }
             else s.NotifyChanged();
         }

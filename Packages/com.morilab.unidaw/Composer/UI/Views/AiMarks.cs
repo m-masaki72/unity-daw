@@ -8,12 +8,12 @@ namespace UniDAW.Composer
     {
         /// <summary>
         /// 行 row・チャンネル ch のセル e に印を付ける。scope は <see cref="ClaudeAssist.ShownScope"/>、
-        /// rows / rowsCh は <see cref="ClaudeAssist.DiffRows"/> の結果。
+        /// rows は <see cref="ClaudeAssist.DiffRows"/> の結果。
         /// </summary>
-        public static void Apply(VisualElement e, in AiScope scope, Dictionary<int, AiDiffKind> rows, int rowsCh, int row, int ch)
+        public static void Apply(VisualElement e, in AiScope scope, Dictionary<(int ch, int row), AiDiffKind> rows, int row, int ch)
         {
             e.EnableInClassList("ai-scope", ClaudeAssist.InScope(scope, row, ch));
-            if (rows == null || ch != rowsCh || !rows.TryGetValue(row, out var dk)) dk = AiDiffKind.Whole;
+            if (rows == null || !rows.TryGetValue((ch, row), out var dk)) dk = AiDiffKind.Whole;
             e.EnableInClassList("ai-added", dk == AiDiffKind.Added);
             e.EnableInClassList("ai-removed", dk == AiDiffKind.Removed);
             e.EnableInClassList("ai-changed", dk == AiDiffKind.Changed);

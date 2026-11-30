@@ -86,8 +86,8 @@ namespace UniDAW.Composer
 
         public void SetTarget(AiTarget t) => SetOption(() => State.aiTarget = t);
 
-        /// <summary>今の「できること」（<see cref="AiAction.All"/> の添字）。State.aiAction が対象と食い違えば対象の最初の操作。</summary>
-        public int ActionIndex => AiAction.Find(State.aiTarget, State.aiAction);
+        /// <summary>今の「できること」（<see cref="AiAction.All"/> の添字）。</summary>
+        public int ActionIndex => Math.Max(0, Math.Min(State.aiAction, AiAction.All.Length - 1));
         public AiAction Action => AiAction.All[ActionIndex];
 
         /// <summary>できること i を選ぶ（対象もそれに合わせる。ピン留めできない区分へ移るとピンは外れる）。</summary>
@@ -98,7 +98,6 @@ namespace UniDAW.Composer
             {
                 if (!Pinnable(AiAction.All[index].area)) Unpin();
                 State.aiAction = index;
-                State.aiTarget = AiAction.All[index].target;
             });
         }
 
@@ -317,7 +316,7 @@ namespace UniDAW.Composer
                 return false;
             }
 
-            var (min, max, _) = s.Song.Kind(ch) == ChannelKind.Noise
+            var (min, max, _) = s.Song.IsDrum(ch)
                 ? (ClaudePrompt.DrumMinKey, ClaudePrompt.DrumMaxKey, 0)
                 : AssistCommands.PitchRange(song.Kind(ch));
             var req = new ClaudePrompt.Request
@@ -337,7 +336,7 @@ namespace UniDAW.Composer
         ClaudeCheck.Context NoteCheck(ClaudePrompt.Request req, HashSet<int> lockExtra = null) => new ClaudeCheck.Context
         {
             target = req.target, from = req.from, to = req.to, minPitch = req.minPitch, maxPitch = req.maxPitch,
-            drums = s.Song.Kind(req.channel) == ChannelKind.Noise, key = s.Song.Key, rowsPerBar = s.Song.BarRows,
+            drums = s.Song.IsDrum(req.channel), key = s.Song.Key, rowsPerBar = s.Song.BarRows,
             lockedBars = req.target == AiTarget.Chords ? new HashSet<int>() : LockedBars(lockExtra),
         };
 
@@ -806,7 +805,7 @@ namespace UniDAW.Composer
         }
 
         /// <summary>GM ドラム番号 → ノイズのピッチと楽器。音は次の打点まで伸ばす（減衰を切らない）。</summary>
-        IEnumerable<RollNote> DrumNotes(List<MelodyModel.Note> notes, int to)
+        IEnumerable<RollNote> DrumNotes(List<RollNote> notes, int to)
         {
             for (int i = 0; i < notes.Count; i++)
             {
@@ -847,7 +846,7 @@ namespace UniDAW.Composer
             {
                 var notes = ClaudeReply.FitNotes(sg.notes, req.from, req.to, req.minPitch, req.maxPitch);
                 int inst = s.ChannelInstrument(req.channel);
-                var written = KeepLockedBars((s.Song.Kind(req.channel) == ChannelKind.Noise
+                var written = KeepLockedBars((s.Song.IsDrum(req.channel)
                     ? DrumNotes(notes, req.to)
                     : notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst)))).ToList(), req.from, req.to, out int kept);
                 roll.ReplaceRange("AI Suggest", LastPattern, req.channel, req.from, req.to, written);

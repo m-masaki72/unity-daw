@@ -198,9 +198,17 @@ namespace UniDAW.Composer
         public int assistRows = 16;
         public float assistTemperature = 1f;
         public int assistSeed;
-        public AiTarget aiTarget;
-        /// <summary>Assist の「できること」（<see cref="AiAction.All"/> の添字。対象と食い違えば対象の最初の操作として扱う）。</summary>
+        /// <summary>Assist の「できること」（<see cref="AiAction.All"/> の添字）。対象はここから決まる。</summary>
         public int aiAction;
+
+        /// <summary>
+        /// 今の対象（<see cref="aiAction"/> の対象）。代入すると、今の操作がその対象のものならそのまま、違えば対象の最初の操作に替わる。
+        /// </summary>
+        public AiTarget aiTarget
+        {
+            get => AiAction.All[Mathf.Clamp(aiAction, 0, AiAction.All.Length - 1)].target;
+            set => aiAction = AiAction.Find(value, aiAction);
+        }
         public int aiModel;
         public string aiPrompt = "";
         /// <summary>Claude に書き換えさせないチャンネル（ビット）と小節（"1, 3-4"、パターン内の 1 始まり）。</summary>

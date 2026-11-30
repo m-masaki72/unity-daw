@@ -366,7 +366,7 @@ namespace UniDAW.Composer
             {
                 var notes = m.notes[c];
                 if (notes == null || notes.Count == 0) continue;
-                bool noise = ctx.State.Kind(c) == ChannelKind.Noise;
+                bool noise = !ctx.State.Kind(c).IsPitched();
                 float span = Mathf.Max(1, m.hi[c] - m.lo[c]);
                 float laneTop = top + c * laneH + 1f, usable = Mathf.Max(0f, laneH - 3f);
                 float th = Mathf.Clamp(laneH * 0.15f, 1f, 3f);

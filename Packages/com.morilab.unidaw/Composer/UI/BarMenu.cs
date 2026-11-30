@@ -23,11 +23,13 @@ namespace UniDAW.Composer
                 int k = n;
                 m.AddItem(Loc.T($"ここから Claude に頼む（{song.ChannelName(ch)}）/{n} 小節", $"Ask Claude from here ({song.ChannelName(ch)})/{n} bar(s)"), false, () => c.ScopeBars(bar, bar + k - 1, ch));
             }
-            if (c.InReview(bar, ch))
+            var changes = c.BarItems(bar, ch);
+            if (changes.Count > 0)
             {
                 m.AddSeparator("");
-                m.AddItem(Loc.T($"{where} の直しを採用", $"Accept the fix in {where}"), false, () => c.AcceptBar(bar, ch));
-                m.AddItem(Loc.T($"{where} の直しを却下（元に戻す）", $"Reject the fix in {where} (restore)"), false, () => c.RejectBar(bar, ch));
+                m.AddItem(Loc.T($"{where} の Claude の変更を採用", $"Keep Claude's changes in {where}"), false, () => c.AcceptBar(bar, ch));
+                if (c.CanReject(changes[0]))
+                    m.AddItem(Loc.T($"{where} の Claude の変更を却下（元に戻す）", $"Reject Claude's changes in {where} (restore)"), false, () => c.RejectBar(bar, ch));
             }
             if (ctx.State.aiLockBars.Trim().Length > 0)
             {

@@ -12,7 +12,6 @@ namespace UniDAW.Composer
         static readonly Color LockTint = new Color(0.55f, 0.6f, 0.75f, 0.10f);
         static readonly Color LockStripe = new Color(0.65f, 0.7f, 0.85f, 0.16f);
         static readonly Color CommentColor = new Color(1f, 0.82f, 0.3f);
-        static readonly Color ReviewTint = new Color(0.3f, 0.9f, 0.45f, 0.07f);
         static readonly Color AddedColor = new Color(0.35f, 1f, 0.5f);
         static readonly Color RemovedColor = new Color(1f, 0.35f, 0.35f);
         static readonly Color ChangedColor = new Color(1f, 0.68f, 0.25f);
@@ -66,7 +65,7 @@ namespace UniDAW.Composer
             p.FillRect(x + w - 2f, 0, 2f, height, ScopeEdge);
         }
 
-        /// <summary>キャンバス：固定した小節に斜線、レビュー中の小節を薄い緑、コメントのある小節の上端に帯。</summary>
+        /// <summary>キャンバス：固定した小節に斜線、コメントのある小節の上端に帯。</summary>
         void DrawBarTints(Painter2D p, Pattern pat, int ch, int rpBar, float height)
         {
             for (int b = 0; b * rpBar < pat.length; b++)
@@ -85,37 +84,19 @@ namespace UniDAW.Composer
                         p.Line(new Vector2(x0, height - y0), new Vector2(x0 + len, height - y0 - len), LockStripe);
                     }
                 }
-                if (Claude.InReview(b, ch)) p.FillRect(x, 0, w, height, ReviewTint);
                 if (pat.comments.Any(c => c != null && !c.resolved && c.bar == b && c.channel == ch))
                     p.FillRect(x, 0, w, 2f, CommentColor);
             }
             DrawScope(p, ch, height, false);
         }
 
-        /// <summary>レビュー中の小節で、直す前に無かった音を緑枠、消えた音を赤枠の影で描く。</summary>
-        void DrawReviewDiff(Painter2D p, Pattern pat, int ch, int rpBar, IEnumerable<RollNote> notes)
-        {
-            var before = Claude.ReviewBase;
-            if (before == null || ch >= before.tracks.Length) return;
-            bool InBar(RollNote n) => n.start < pat.length && Claude.InReview(n.start / rpBar, ch);
-            var old = RollNotes.Extract(before, ch).Where(InBar).ToList();
-            var now = notes.Where(InBar).ToList();
-            bool Same(RollNote a, RollNote b) => a.start == b.start && a.pitch == b.pitch && a.length == b.length;
-            foreach (var n in old)
-                if (!now.Any(m => Same(m, n))) Outline(p, n, RemovedColor, true);
-            foreach (var n in now)
-                if (!old.Any(m => Same(m, n))) Outline(p, n, AddedColor, false);
-        }
-
         /// <summary>
         /// AI の案と依頼前の差分：足した音を緑枠、消した音を赤の点線の影、変えた音を橙枠（元の位置は橙の点線）。
-        /// 依頼前を鳴らしている間も案との差分を描く（緑枠は案で鳴る場所）。
+        /// 依頼前を鳴らしている間も案との差分を描く（緑枠は案で鳴る場所）。コメントの直しの確認も同じ。
         /// </summary>
         void DrawAiDiff(Painter2D p, int ch)
         {
-            var change = Claude.LastChange;
-            if (change == null || change.request.scope.pattern != ctx.State.patternIndex || change.request.scope.channel != ch) return;
-            var d = Claude.ShownNoteDiff();
+            var d = Claude.ShownNoteDiff(ctx.State.patternIndex, ch);
             if (d == null) return;
             foreach (var n in d.removed) Dashed(p, n, RemovedColor, true);
             foreach (var (before, after) in d.changed)

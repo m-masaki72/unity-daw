@@ -38,13 +38,13 @@ namespace UniDAW.Composer
         }
         /// <summary>チャンネルのパート名（役割から。ノイズはドラム）。チャンネル数・並びに依らない。</summary>
         public static string PartName(Song song, int ch) =>
-            song != null && ch >= 0 && ch < song.Channels && song.Kind(ch) == ChannelKind.Noise
+            song != null && ch >= 0 && ch < song.Channels && song.IsDrum(ch)
                 ? Loc.T("ドラム", "Drums")
                 : TrackRoles.Name(song != null && ch >= 0 && ch < song.Channels ? song.Role(ch) : TrackRole.Melody);
 
         /// <summary>Claude への依頼文に書くパート名（UI の言語に依らず英語）。</summary>
         internal static string PartNameEn(Song song, int ch) =>
-            song.Kind(ch) == ChannelKind.Noise ? "drums" : TrackRoles.English(song.Role(ch));
+            song.IsDrum(ch) ? "drums" : TrackRoles.English(song.Role(ch));
 
         /// <summary>ドラムは GM ドラム番号で頼み、<see cref="UniDAW.Midi.DrumMap"/> でノイズの音に置き換える。</summary>
         public const int DrumMinKey = 35, DrumMaxKey = 59;
@@ -161,7 +161,7 @@ namespace UniDAW.Composer
         static string RoleText(Song song, int ch)
         {
             var kind = song.Kind(ch);
-            if (kind == ChannelKind.Noise)
+            if (kind.IsDrum())
                 return "This is the drum part. For each hit, pitch is a General MIDI drum key: 36 kick, 38 snare, 42 closed hi-hat, " +
                        "46 open hi-hat, 49 crash, 45 / 48 / 50 toms. One hit per row (the channel is monophonic); length is ignored, use 1. " +
                        "Lock the kick with the bass rhythm and keep a clear backbeat unless the request says otherwise; use fills and crashes " +

@@ -97,7 +97,7 @@ namespace UniDAW.Composer
                 int n = 0;
                 for (int ch = 0; ch < s.Song.Channels; ch++)
                 {
-                    if (s.Song.Kind(ch) == ChannelKind.Noise || (!wholePattern && ch != cur)) continue;
+                    if (!s.Song.IsPitched(ch) || (!wholePattern && ch != cur)) continue;
                     var cells = p.tracks[ch].cells;
                     for (int r = 0; r < cells.Length; r++)
                     {
@@ -217,7 +217,7 @@ namespace UniDAW.Composer
             var p = s.CurrentPattern;
             if (song == null || p == null) return 0;
             int ch = State.cursorCh;
-            if (s.Song.Kind(ch) == ChannelKind.Noise)
+            if (!s.Song.IsPitched(ch))
             {
                 s.Notify(Loc.T("メロディの提案は音程のあるチャンネル（Pulse / Triangle）で使ってくださいまし", "Melody suggestions work on pitched channels (Pulse / Triangle)"));
                 return 0;

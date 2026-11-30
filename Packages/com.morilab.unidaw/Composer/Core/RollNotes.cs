@@ -53,19 +53,22 @@ namespace UniDAW.Composer
         /// 範囲内に収め、同じ開始行は後ろの要素を優先し、次のノートとの重なりを切り詰める。
         /// 戻り値は開始行の昇順。
         /// </summary>
-        public static List<RollNote> Normalize(IEnumerable<RollNote> notes, int trackLength)
+        public static List<RollNote> Normalize(IEnumerable<RollNote> notes, int trackLength) => Normalize(notes, 0, trackLength);
+
+        /// <summary>行 [from, to) に始まるノートだけを残す版（終わりも to で切る）。</summary>
+        public static List<RollNote> Normalize(IEnumerable<RollNote> notes, int from, int to)
         {
             var byStart = new SortedDictionary<int, RollNote>();
             foreach (var n in notes)
             {
-                if (n.start < 0 || n.start >= trackLength) continue;
+                if (n.start < from || n.start >= to) continue;
                 byStart[n.start] = n;
             }
             var list = new List<RollNote>(byStart.Values);
             for (int i = 0; i < list.Count; i++)
             {
                 var n = list[i];
-                int limit = i + 1 < list.Count ? list[i + 1].start : trackLength;
+                int limit = i + 1 < list.Count ? list[i + 1].start : to;
                 n.length = Math.Max(1, Math.Min(n.length, limit - n.start));
                 list[i] = n;
             }

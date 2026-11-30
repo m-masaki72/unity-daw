@@ -132,9 +132,8 @@ namespace UniDAW.Composer
             int rpb = song != null ? song.BeatRows : 4;
             int rpBar = rpb * 4;
             var claude = ctx.Assist.Claude;
-            var review0 = claude.ReviewBase;
             claude.ShownScope(out var scope);
-            var aiRows = claude.DiffRows(out int aiCh);
+            var aiRows = claude.DiffRows();
             for (int r = 0; r < rows.Count; r++)
             {
                 var ui = rows[r];
@@ -154,12 +153,9 @@ namespace UniDAW.Composer
                     int tl = p.TrackLength(c);
                     bool ghost = r >= tl;
                     var cell = p.tracks[c].cells[ghost ? r % tl : r];
-                    bool review = review0 != null && claude.InReview(bar, c);
                     ui.g[c].EnableInClassList("locked", locked);
                     ui.g[c].EnableInClassList("commented", HasOpenComment(p, bar, c));
-                    ui.g[c].EnableInClassList("review", review);
-                    AiMarks.Apply(ui.g[c], scope, aiRows, aiCh, r, c);
-                    ui.g[c].EnableInClassList("diff", review && !ghost && !cell.ContentEquals(review0.tracks[c].cells[r]));
+                    AiMarks.Apply(ui.g[c], scope, aiRows, r, c);
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
                     SetInstrument(ui.f[c, 1], song, p, c, ghost ? r % tl : r, cell, ghost);
@@ -244,9 +240,8 @@ namespace UniDAW.Composer
             var extra = new System.Text.StringBuilder();
             foreach (var c in CommentCommands.At(p, bar, v.y))
                 extra.Append(c.resolved ? Loc.T("\n✓ コメント（済み）：", "\n✓ Comment (done): ") : Loc.T("\n💬 コメント：", "\n💬 Comment: ")).Append(c.text);
-            var before = ctx.Assist.Claude.ReviewBase;
-            if (before != null && !ghost && ctx.Assist.Claude.InReview(bar, v.y) && !cell.ContentEquals(before.tracks[v.y].cells[v.x]))
-                extra.Append(Loc.T("\nClaude の直し前：", "\nBefore Claude's fix: ")).Append(CellDescription.Describe(ctx.State.song, v.y, before.tracks[v.y].cells[v.x]) ?? Loc.T("（空）", "(empty)"));
+            if (!ghost && ctx.Assist.Claude.DiffBefore(v.y, v.x, out var before))
+                extra.Append(Loc.T("\nClaude の変更前：", "\nBefore Claude's change: ")).Append(CellDescription.Describe(ctx.State.song, v.y, before.cell) ?? Loc.T("（空）", "(empty)"));
             if (ctx.Assist.Claude.IsBarLocked(bar)) extra.Append(Loc.T("\n🔒 固定した小節（Claude は書き換えません）", "\n🔒 Locked bar (Claude keeps it)"));
             if (extra.Length > 0) text = (text ?? "").TrimEnd() + extra.ToString();
             return string.IsNullOrEmpty(text) ? null : text.TrimStart('\n');

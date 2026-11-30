@@ -242,8 +242,8 @@ Melodies of later sections get the first melody attached so the motifs match. Ch
 - **Bar comments**: in the "Bar Comments" box on the Assist tab, attach a note ("make this bouncier", "resolve the ending"…) to the cursor's bar and channel.
   Commented bars show a yellow line in the tracker and a yellow strip and flag in the piano roll; hover a cell to read them. ✓ marks one done, ↺ reopens it
 - **Have Claude address all**: sends the open comments channel by channel. Bars without comments are locked automatically, and addressed comments are marked done with Claude's note
-- **Reviewing the diff**: afterwards the changed bar × channel pairs are listed in the changes list of the Ask Claude box (the same list as normal requests). The tracker highlights changed cells in green, the piano roll outlines added notes in green and removed ones in red, and the cell tooltip shows "Before Claude's fix".
-  Accept or reject per bar (also from the right-click menu), or "Accept All" for the rest; rejecting restores that bar (Ctrl+Z undoes). Sending another request while reviewing accepts what is left
+- **Reviewing the diff**: afterwards the changed notes are listed, with their channel names, in the changes list of the Ask Claude box (the same list and marks as normal suggestions). The tracker and step view show added notes in green and removed ones in red, the piano roll outlines added notes in green and removed ones in red, and the cell tooltip shows "Before Claude's change".
+  Accept or reject each note, right-click a bar to accept or reject that bar and channel at once (this also works for normal suggestions), or "Accept All" for the rest; rejecting restores the notes from before the fix (Ctrl+Z undoes). Sending another request while reviewing accepts what is left
 
 ### Automatic check and comparing ideas
 - **Automatic check and re-ask**: melody, bass, drum and chord replies are checked before they are written (no notes, starts outside the row range, two notes on one row, pitch outside the channel range / drum keys, notes in locked bars, more than 30% out-of-key notes, unreadable chords, an idea identical to an earlier one).

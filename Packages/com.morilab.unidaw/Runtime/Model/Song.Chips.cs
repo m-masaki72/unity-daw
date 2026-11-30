@@ -158,6 +158,7 @@ namespace UniDAW
 
         /// <summary>ノートが音程か（ノイズ・DPCM は番号なので移調・スケール補正しない）。</summary>
         public bool IsPitched(int ch) => Kind(ch).IsPitched();
+        public bool IsDrum(int ch) => Kind(ch).IsDrum();
 
         /// <summary>
         /// その楽器でチャンネルが鳴らす波形の種類。音程のあるチャンネルで楽器が波形を指定していればそれ、
@@ -244,5 +245,8 @@ namespace UniDAW
     {
         /// <summary>ノートが音程か（ノイズはピッチ番号、DPCM はサンプル番号）。</summary>
         public static bool IsPitched(this ChannelKind k) => k != ChannelKind.Noise && k != ChannelKind.Dpcm;
+
+        /// <summary>ドラムキットとして書くチャンネルか（AI はノートを GM ドラム番号で扱う）。</summary>
+        public static bool IsDrum(this ChannelKind k) => k == ChannelKind.Noise;
     }
 }
