@@ -262,7 +262,7 @@ namespace UniDAW.Composer
             };
             var notes = model.Continue(context, from, rows, opts);
             int inst = s.ChannelInstrument(ch);
-            roll.ReplaceRange(reroll ? "AI Reroll" : "AI Continue", from, to,
+            roll.ReplaceRange(reroll ? "AI Reroll" : "AI Continue", pi, ch, from, to,
                 notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst))));
             last = (song, pi, ch, from, rows);
             s.Notify(Loc.T($"{notes.Count} 音を提案しましたわ（行 {from}〜{to - 1}、学習 {model.TrainedSteps} 手）。別案は Reroll", $"Suggested {notes.Count} notes (rows {from}-{to - 1}, learned from {model.TrainedSteps} steps). Reroll for another"));

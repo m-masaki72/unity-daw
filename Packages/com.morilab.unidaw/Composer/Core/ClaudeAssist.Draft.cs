@@ -40,7 +40,7 @@ namespace UniDAW.Composer
                         ? Loc.T($"下書き：仕上げ ・ 次は{FinishNames[draftFinish]}", $"Draft: finishing · next: {FinishNames[draftFinish]}") + (Busy ? Loc.T("（考えています）", " (thinking)") : "")
                         : Loc.T("下書き：仕上げ", "Draft: finishing");
                 var st = draftSteps[draftNext];
-                return Loc.T($"下書き {draftNext}/{draftSteps.Count} 済み ・ 次は {st.section} の{ClaudePrompt.PartName(st.channel)}", $"Draft {draftNext}/{draftSteps.Count} done · next: {ClaudePrompt.PartName(st.channel)} for {st.section}");
+                return Loc.T($"下書き {draftNext}/{draftSteps.Count} 済み ・ 次は {st.section} の{ClaudePrompt.PartName(s.Song, st.channel)}", $"Draft {draftNext}/{draftSteps.Count} done · next: {ClaudePrompt.PartName(s.Song, st.channel)} for {st.section}");
             }
         }
 
@@ -173,7 +173,7 @@ namespace UniDAW.Composer
             sb.AppendLine("This is one step of drafting a whole new song section by section. Brief from the composer: " + draftBrief);
             sb.AppendLine("Structure: " + string.Join(" -> ", song.order.Where(i => i >= 0 && i < song.patterns.Count)
                 .Select(i => $"{ClaudeStructure.PatternName(song, i)}[{i}]")));
-            sb.AppendLine($"Now writing section \"{st.section}\" (pattern {st.pattern}), the {ClaudePrompt.PartName(st.channel)} part, " +
+            sb.AppendLine($"Now writing section \"{st.section}\" (pattern {st.pattern}), {ClaudePrompt.PartNameEn(song, st.channel)} part, " +
                           "for the whole section. Give the section its own role in the song (intro, verse, chorus...) while staying in one style.");
             var lead = draftLead >= 0 && draftLead < song.patterns.Count ? song.patterns[draftLead] : null;
             if (st.channel == 0 && lead != null && draftLead != st.pattern)

@@ -60,7 +60,7 @@ namespace UniDAW.Composer
             sb.Append(ClaudePrompt.ChipSection(song));
             sb.AppendLine();
             sb.AppendLine("## Channel");
-            sb.AppendLine($"ch{ch} {song.ChannelName(ch)} ({song.Kind(ch)}): {ClaudeMix.ChannelContent(song, ch)}. Role: {ClaudePrompt.PartName(ch)}.");
+            sb.AppendLine($"ch{ch} {song.ChannelName(ch)} ({song.Kind(ch)}): {ClaudeMix.ChannelContent(song, ch)}. Role: {ClaudePrompt.PartNameEn(song, ch)}.");
             sb.AppendLine();
             sb.AppendLine("## Current instrument");
             sb.AppendLine(inst == null ? "(none)" : $"#{instrumentIndex} {inst.name}: {Describe(inst)}");

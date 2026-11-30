@@ -246,14 +246,32 @@ namespace UniDAW.Composer
             Apply("Roll Paste", notes, pasted);
         }
 
-        /// <summary>行 from..to に始まるノートを notes で置き換え、置いたノートを選択する（生成結果の書き込み）。</summary>
-        public void ReplaceRange(string undoName, int from, int to, IEnumerable<RollNote> notes)
+        /// <summary>パターン pi・チャンネル ch のノート一覧（カーソルに依らない）。</summary>
+        public List<RollNote> NotesAt(int pi, int ch)
         {
-            if (!s.CanEdit()) return;
-            var list = Notes().Where(n => n.start < from || n.start >= to).ToList();
+            var p = s.Song?.GetPattern(pi);
+            return p != null && ch >= 0 && ch < p.tracks.Length ? RollNotes.Extract(p, ch) : new List<RollNote>();
+        }
+
+        /// <summary>
+        /// パターン pi・チャンネル ch の行 from..to に始まるノートを notes で置き換える（生成結果の書き込み。カーソルに依らない）。
+        /// 書き込み先が今見ているトラックなら、置いたノートを選択する。
+        /// </summary>
+        public void ReplaceRange(string undoName, int pi, int ch, int from, int to, IEnumerable<RollNote> notes)
+        {
+            var song = s.Song;
+            var p = song?.GetPattern(pi);
+            if (!s.CanEdit() || p == null || ch < 0 || ch >= p.tracks.Length) return;
+            var list = RollNotes.Extract(p, ch).Where(n => n.start < from || n.start >= to).ToList();
             var added = notes.ToList();
             list.AddRange(added);
-            Apply(undoName, list, new HashSet<int>(added.Select(n => n.start)));
+            if (pi == State.patternIndex && ch == Channel)
+            {
+                Apply(undoName, list, new HashSet<int>(added.Select(n => n.start)));
+                return;
+            }
+            var kind = song.Kind(ch);
+            s.ModifySong(undoName, x => RollNotes.Write(p, ch, list, kind));
         }
 
         public bool HasClipboard => clipboard != null && clipboard.Count > 0;

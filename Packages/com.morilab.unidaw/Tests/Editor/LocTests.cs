@@ -12,12 +12,12 @@ namespace UniDAW.Tests
         public void English_SwitchesArraysHelpAndKeyHelp()
         {
             Loc.Language = UiLanguage.English;
-            Assert.AreEqual("Melody", ClaudePrompt.PartNames[0]);
+            Assert.AreEqual("Melody", ClaudePrompt.PartName(null, 0));
             StringAssert.StartsWith("0xy Arpeggio", FxText.Help(FxType.Arpeggio));
             StringAssert.StartsWith("Key commands (", KeyHelp.Text(DawKeyPreset.Cubase));
 
             Loc.Language = UiLanguage.Japanese;
-            Assert.AreEqual("メロディ", ClaudePrompt.PartNames[0]);
+            Assert.AreEqual("メロディ", ClaudePrompt.PartName(null, 0));
         }
 
         [Test]

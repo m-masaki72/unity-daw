@@ -381,7 +381,7 @@ namespace UniDAW.Composer
             templateChip.style.display = st.aiTarget == AiTarget.Draft ? DisplayStyle.Flex : DisplayStyle.None;
             string ph = task >= 0 ? ClaudePrompt.TaskExamples[task] : "";
             if (ph != shownPlaceholder) { shownPlaceholder = ph; aiPrompt.textEdition.placeholder = ph; }
-            aiSend.text = C.Busy ? Loc.T("Claude が考え中…", "Claude is thinking…") : Loc.T("Claude に頼む：", "Ask Claude: ") + ClaudePrompt.TaskLabel(st.aiTarget, st.cursorCh);
+            aiSend.text = C.Busy ? Loc.T("Claude が考え中…", "Claude is thinking…") : Loc.T("Claude に頼む：", "Ask Claude: ") + ClaudePrompt.TaskLabel(st.aiTarget, st.song, st.cursorCh);
             aiModelChip.Text = ClaudePrompt.ModelNames[System.Math.Max(0, System.Math.Min(ClaudePrompt.ModelNames.Length - 1, st.aiModel))];
             aiPrompt.SyncValue(st.aiPrompt);
             aiSend.SetEnabled(!C.Busy);

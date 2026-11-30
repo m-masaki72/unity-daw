@@ -7,6 +7,7 @@ namespace UniDAW.Composer
 {
     /// <summary>
     /// Claude への依頼（メロディ・コード進行）。範囲を決めて送り、返ってきた候補の 1 つ目を Undo 付きで書き込む。
+    /// 書き込み先は依頼したときのパターン・チャンネルで固定（返答を待つ間にカーソルを動かしても、そこへ書く）。
     /// <see cref="Choose"/> で別の候補や元の内容に切り替えて聴き比べられる（書き込むのは曲のデータなので、トラッカーでもピアノロールでも同じに見える）。
     /// 文章化は <see cref="ClaudePrompt"/>、返答の検証は <see cref="ClaudeReply"/>、通信は差し替え可能な送信関数（既定は <see cref="ClaudeClient.Send"/>）。
     /// </summary>
@@ -30,7 +31,7 @@ namespace UniDAW.Composer
         List<ClaudeReply.Suggestion> candidates = new List<ClaudeReply.Suggestion>();
         ClaudePrompt.Request lastReq;
         Song lastSong;
-        int lastPattern;
+        int lastPattern, lastOrder;
         List<RollNote> originalNotes;
         string originalChords;
         // 曲構成の依頼前の状態（パターン数・順序表）
@@ -240,19 +241,20 @@ namespace UniDAW.Composer
                 target = target, channel = ch, from = from, to = to, minPitch = min, maxPitch = max, text = text,
                 extra = NoteExtra(baseExtra, target, from, to, lockExtra),
             };
-            int pi = State.patternIndex;
-            return Send(target, ClaudePrompt.BuildUserMessage(song, pi, State.orderIndex, req),
-                Loc.T($"{ClaudePrompt.TargetLabel(target, ch)}、行 {from}〜{to - 1}", $"{ClaudePrompt.TargetLabel(target, ch)}, rows {from}-{to - 1}"),
+            int pi = State.patternIndex, oi = State.orderIndex;
+            return Send(target, ClaudePrompt.BuildUserMessage(song, pi, oi, req),
+                Loc.T($"{ClaudePrompt.TargetLabel(target, song, ch)}、行 {from}〜{to - 1}", $"{ClaudePrompt.TargetLabel(target, song, ch)}, rows {from}-{to - 1}"),
                 NoteStale(song, pi, req),
                 () =>
                 {
                     lastReq = req;
                     lastSong = song;
                     lastPattern = pi;
+                    lastOrder = oi;
                     lastBaseExtra = baseExtra;
                     lastLockExtra = lockExtra;
-                    originalNotes = target != AiTarget.Chords ? roll.Notes().Where(n => n.start >= req.from && n.start < req.to).ToList() : null;
-                    originalChords = s.CurrentPattern.chords ?? "";
+                    originalNotes = target != AiTarget.Chords ? roll.NotesAt(pi, ch).Where(n => n.start >= req.from && n.start < req.to).ToList() : null;
+                    originalChords = song.GetPattern(pi).chords ?? "";
                 },
                 written: written, check: NoteCheck(req, lockExtra));
         }
@@ -265,9 +267,12 @@ namespace UniDAW.Composer
             lockedBars = req.target == AiTarget.Chords ? new HashSet<int>() : LockedBars(lockExtra),
         };
 
+        /// <summary>ノートの依頼：書き込み先（依頼したパターン・チャンネル）がまだあるか。カーソルがよそへ移っていても書き込む。</summary>
         Func<string> NoteStale(Song song, int pi, ClaudePrompt.Request req) =>
-            () => s.Song == song && State.patternIndex == pi && (req.target == AiTarget.Chords || State.cursorCh == req.channel)
-                ? null : Loc.T("返答の間にパターンかチャンネルが変わったので、提案は書き込みませんでしたわ", "The pattern or channel changed while waiting, so the suggestion was not written");
+            () => s.Song == song && NoteTargetExists(pi, req.channel)
+                ? null : Loc.T("返答の間に曲が変わったか、書き込み先のパターン・チャンネルが無くなったので、提案は書き込みませんでしたわ", "The song changed or the target pattern / channel is gone, so the suggestion was not written");
+
+        bool NoteTargetExists(int pi, int ch) => s.Song?.GetPattern(pi) != null && ch >= 0 && ch < s.Song.Channels;
 
         /// <summary>曲全体への依頼：返答までに曲が替わっていたら書き込まない。</summary>
         Func<string> SongStale(Song song) =>
@@ -360,7 +365,7 @@ namespace UniDAW.Composer
             {
                 var req = lastReq;
                 req.extra = NoteExtra(lastBaseExtra, req.target, req.from, req.to, lastLockExtra);
-                message = ClaudePrompt.BuildUserMessage(song, lastPattern, State.orderIndex, req);
+                message = ClaudePrompt.BuildUserMessage(song, lastPattern, lastOrder, req);
                 stale = NoteStale(song, lastPattern, req);
                 check = NoteCheck(req, lastLockExtra);
             }
@@ -671,8 +676,8 @@ namespace UniDAW.Composer
                 case AiTarget.Instrument:
                     return lastInstrument < s.Song.instruments.Count ? null : Loc.T("楽器が減ったので、候補は切り替えられませんわ", "Instruments were removed, so options cannot be switched");
                 default:
-                    return State.patternIndex != lastPattern || lastReq.target != AiTarget.Chords && State.cursorCh != lastReq.channel
-                        ? Loc.T("パターンかチャンネルが変わったので、候補は切り替えられませんわ", "The pattern or channel changed, so options cannot be switched") : null;
+                    return NoteTargetExists(lastPattern, lastReq.channel)
+                        ? null : Loc.T("書き込み先のパターン・チャンネルが無くなったので、候補は切り替えられませんわ", "The target pattern / channel is gone, so options cannot be switched");
             }
         }
 
@@ -698,9 +703,10 @@ namespace UniDAW.Composer
             }
             if (i < 0)
             {
-                if (req.target != AiTarget.Melody && s.CurrentPattern.chords != originalChords)
-                    s.ModifyPattern("AI Original", p => p.chords = originalChords);
-                if (originalNotes != null) roll.ReplaceRange("AI Original", req.from, req.to, originalNotes);
+                var target = s.Song.GetPattern(lastPattern);
+                if (req.target != AiTarget.Melody && target.chords != originalChords)
+                    s.ModifySong("AI Original", _ => target.chords = originalChords);
+                if (originalNotes != null) roll.ReplaceRange("AI Original", lastPattern, req.channel, req.from, req.to, originalNotes);
                 SetStatus(Loc.T("依頼前の内容に戻しましたわ", "Restored the content from before the request"), false);
                 return true;
             }
@@ -811,7 +817,8 @@ namespace UniDAW.Composer
             if (req.target != AiTarget.Melody && sg.chords.Trim().Length > 0)
             {
                 ChordProgression.Parse(sg.chords, s.Song.Key, out string chordError);
-                s.ModifyPattern("AI Chords", p => p.chords = sg.chords.Trim());
+                var target = s.Song.GetPattern(lastPattern);
+                s.ModifySong("AI Chords", _ => target.chords = sg.chords.Trim());
                 done += Loc.T($"コード {sg.chords.Trim()}", $"Chords {sg.chords.Trim()}") + (chordError != null ? Loc.T($"（{chordError}）", $" ({chordError})") : "");
             }
             if (req.target != AiTarget.Chords)
@@ -821,7 +828,7 @@ namespace UniDAW.Composer
                 var written = KeepLockedBars((s.Song.Kind(req.channel) == ChannelKind.Noise
                     ? DrumNotes(notes, req.to)
                     : notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst)))).ToList(), req.from, req.to, out int kept);
-                roll.ReplaceRange("AI Suggest", req.from, req.to, written);
+                roll.ReplaceRange("AI Suggest", lastPattern, req.channel, req.from, req.to, written);
                 done += (done.Length > 0 ? " / " : "") + Loc.T($"{written.Count - kept} 音（行 {req.from}〜{req.to - 1}）", $"{written.Count - kept} notes (rows {req.from}-{req.to - 1})") + (kept > 0 ? Loc.T($"・固定 {kept} 音", $", {kept} locked") : "");
             }
             return done;
@@ -851,7 +858,7 @@ namespace UniDAW.Composer
                     }
                 result.Add(new RollNote(n.start, len, n.pitch, n.cell));
             }
-            var current = roll.Notes().Where(n => n.start >= from && n.start < to && Locked(n.start)).ToList();
+            var current = roll.NotesAt(lastPattern, lastReq.channel).Where(n => n.start >= from && n.start < to && Locked(n.start)).ToList();
             kept = current.Count;
             result.AddRange(current);
             return result.OrderBy(n => n.start).ToList();

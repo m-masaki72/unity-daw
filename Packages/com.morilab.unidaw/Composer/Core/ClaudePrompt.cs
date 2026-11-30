@@ -36,20 +36,23 @@ namespace UniDAW.Composer
             }
             return set;
         }
-        /// <summary>チャンネルごとの役割（Assist の表示用）。</summary>
-        /// <summary>チャンネルのパート名（拡張チャンネルはメロディ扱い）。</summary>
-        public static string PartName(int ch) => ch >= 0 && ch < PartNames.Length ? PartNames[ch] : PartNames[0];
-        public static string[] PartNames => Loc.English ? PartNamesEn : PartNamesJa;
-        static readonly string[] PartNamesJa = { "メロディ", "ハーモニー", "ベース", "ドラム" };
-        static readonly string[] PartNamesEn = { "Melody", "Harmony", "Bass", "Drums" };
+        /// <summary>チャンネルのパート名（役割から。ノイズはドラム）。チャンネル数・並びに依らない。</summary>
+        public static string PartName(Song song, int ch) =>
+            song != null && ch >= 0 && ch < song.Channels && song.Kind(ch) == ChannelKind.Noise
+                ? Loc.T("ドラム", "Drums")
+                : TrackRoles.Name(song != null && ch >= 0 && ch < song.Channels ? song.Role(ch) : TrackRole.Melody);
+
+        /// <summary>Claude への依頼文に書くパート名（UI の言語に依らず英語）。</summary>
+        internal static string PartNameEn(Song song, int ch) =>
+            song.Kind(ch) == ChannelKind.Noise ? "drums" : TrackRoles.English(song.Role(ch));
 
         /// <summary>ドラムは GM ドラム番号で頼み、<see cref="UniDAW.Midi.DrumMap"/> でノイズの音に置き換える。</summary>
         public const int DrumMinKey = 35, DrumMaxKey = 59;
 
         /// <summary>頼む内容の表示名（メロディの部分はカーソルのチャンネルの役割に置き換える）。</summary>
-        public static string TargetLabel(AiTarget t, int ch)
+        public static string TargetLabel(AiTarget t, Song song, int ch)
         {
-            string part = ch >= 0 && ch < PartNames.Length ? PartNames[ch] : TargetNames[0];
+            string part = song != null && ch >= 0 && ch < song.Channels ? PartName(song, ch) : TargetNames[0];
             return t == AiTarget.Melody ? part : t == AiTarget.MelodyAndChords ? part + Loc.T("＋コード", " + Chords") : TargetNames[(int)t];
         }
 
@@ -171,21 +174,19 @@ namespace UniDAW.Composer
         }
 
         /// <summary>メニューの見出し。パートを書く依頼はカーソルのチャンネルのパート名で言い切る。</summary>
-        public static string TaskLabel(AiTarget target, int cursorCh)
+        public static string TaskLabel(AiTarget target, Song song, int cursorCh)
         {
             for (int k = 0; k < Tasks.Length; k++)
                 if (Tasks[k].target == target && (Tasks[k].channel < 0 || Tasks[k].channel == cursorCh)) return TaskNames[k];
             if (target == AiTarget.Melody || target == AiTarget.MelodyAndChords)
             {
-                string ch = cursorCh >= 0 && cursorCh < ChannelNames.Length ? ChannelNames[cursorCh] : $"ch{cursorCh}";
-                string part = TargetLabel(target, cursorCh);
+                string ch = song != null && cursorCh >= 0 && cursorCh < song.Channels ? song.ChannelName(cursorCh) : $"ch{cursorCh}";
+                string part = TargetLabel(target, song, cursorCh);
                 return Loc.T($"{part}を書く（{ch}）", $"Write {part.ToLowerInvariant()} ({ch})");
             }
             int i = TaskIndex(target, cursorCh);
-            return i >= 0 ? TaskNames[i] : TargetLabel(target, cursorCh);
+            return i >= 0 ? TaskNames[i] : TargetLabel(target, song, cursorCh);
         }
-
-        static readonly string[] ChannelNames = { "Pulse1", "Pulse2", "Triangle", "Noise" };
 
         /// <summary>曲の下書きの依頼文のひな形（名前, 依頼文）。</summary>
         public static (string name, string brief)[] DraftPresets => Loc.English ? DraftPresetsEn : DraftPresetsJa;

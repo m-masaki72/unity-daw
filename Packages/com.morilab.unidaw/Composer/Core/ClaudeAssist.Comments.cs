@@ -164,7 +164,7 @@ namespace UniDAW.Composer
         {
             var sb = new StringBuilder();
             sb.AppendLine("## Bar comments from the composer");
-            sb.AppendLine($"Rewrite only the commented bars of the {ClaudePrompt.PartName(ch)} part (ch{ch} {song.ChannelName(ch)}) so that every comment is addressed. " +
+            sb.AppendLine($"Rewrite only the commented bars of {ClaudePrompt.PartNameEn(song, ch)} part (ch{ch} {song.ChannelName(ch)}) so that every comment is addressed. " +
                           "Every other bar is locked: its notes stay as they are, so make the rewritten bars connect smoothly with them.");
             foreach (var c in open)
                 sb.AppendLine($"- bar {c.bar + 1} (rows {c.bar * rpb}-{(c.bar + 1) * rpb - 1}): {c.text.Replace('\n', ' ')}");

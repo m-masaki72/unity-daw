@@ -163,7 +163,7 @@ namespace UniDAW.Tests
                 w.State.cursorRow = 0;
                 w.State.assistRows = 16;
                 w.State.aiTarget = AiTarget.Melody;
-                Assert.AreEqual("ドラム", ClaudePrompt.TargetLabel(w.State.aiTarget, 3));
+                Assert.AreEqual("ドラム", ClaudePrompt.TargetLabel(w.State.aiTarget, song, 3));
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("General MIDI drum key", sent);
                 StringAssert.Contains("0 Kick", sent, "既存の打点は楽器名で伝える");
@@ -178,17 +178,17 @@ namespace UniDAW.Tests
                 w.State.cursorCh = 2;
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("bass line", sent);
-                Assert.AreEqual("ベース＋コード", ClaudePrompt.TargetLabel(AiTarget.MelodyAndChords, 2));
+                Assert.AreEqual("ベース＋コード", ClaudePrompt.TargetLabel(AiTarget.MelodyAndChords, song, 2));
 
                 // メニュー：パートを名指しする項目はカーソルもそのチャンネルへ
                 Assert.AreEqual(ClaudePrompt.Tasks.Length, ClaudePrompt.TaskNames.Length);
                 c.SetTask(1);
                 Assert.AreEqual((AiTarget.Melody, 1), (w.State.aiTarget, w.State.cursorCh));
-                Assert.AreEqual("ハモリを書く（Pulse2）", ClaudePrompt.TaskLabel(w.State.aiTarget, w.State.cursorCh));
+                Assert.AreEqual("ハモリを書く（Pulse2）", ClaudePrompt.TaskLabel(w.State.aiTarget, song, w.State.cursorCh));
                 Assert.AreEqual(1, ClaudePrompt.TaskIndex(w.State.aiTarget, w.State.cursorCh));
                 c.SetTask(4);
                 Assert.AreEqual((AiTarget.Chords, 1), (w.State.aiTarget, w.State.cursorCh), "曲全体・カーソル基準の項目はカーソルを動かさない");
-                Assert.AreEqual("コード進行を直す", ClaudePrompt.TaskLabel(w.State.aiTarget, 1));
+                Assert.AreEqual("コード進行を直す", ClaudePrompt.TaskLabel(w.State.aiTarget, song, 1));
                 c.UseDraftPreset(0);
                 Assert.AreEqual(AiTarget.Draft, w.State.aiTarget);
                 StringAssert.Contains("ボス戦", w.State.aiPrompt);
@@ -272,7 +272,7 @@ namespace UniDAW.Tests
                 Action<string, string> pending = null;
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
                 w.State.aiTarget = AiTarget.Structure;
-                Assert.AreEqual("曲構成", ClaudePrompt.TargetLabel(AiTarget.Structure, 2));
+                Assert.AreEqual("曲構成", ClaudePrompt.TargetLabel(AiTarget.Structure, song, 2));
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("## Existing patterns", sent);
                 StringAssert.Contains("0: A, 16 rows", sent);
@@ -315,7 +315,7 @@ namespace UniDAW.Tests
                 Action<string, string> pending = null;
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
                 w.State.aiTarget = AiTarget.Mix;
-                Assert.AreEqual("ミックス", ClaudePrompt.TargetLabel(AiTarget.Mix, 0));
+                Assert.AreEqual("ミックス", ClaudePrompt.TargetLabel(AiTarget.Mix, song, 0));
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("## Channels", sent);
                 StringAssert.Contains("2 Triangle", sent);
@@ -368,7 +368,7 @@ namespace UniDAW.Tests
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
                 c.RunBackground = a => { a(); return Task.CompletedTask; };
                 w.State.aiTarget = AiTarget.Master;
-                Assert.AreEqual("マスタリング", ClaudePrompt.TargetLabel(AiTarget.Master, 0));
+                Assert.AreEqual("マスタリング", ClaudePrompt.TargetLabel(AiTarget.Master, song, 0));
                 Assert.IsTrue(c.Request());
                 Assert.IsNotNull(sent, c.Status);
                 StringAssert.Contains("## Analysis of the mix", sent);
@@ -417,7 +417,10 @@ namespace UniDAW.Tests
                 w.State.assistRows = 8;
                 w.State.aiTarget = AiTarget.MelodyAndChords;
                 Assert.IsTrue(c.Request());
+                w.State.cursorCh = 2; // 返答を待つ間にカーソルをよそへ動かしても、依頼したチャンネルへ書く
                 pending(Reply("{\"candidates\":[" + Cand("a", "C", 8, 72) + "," + Cand("b", "G", 10, 74) + "]}"), null);
+                Assert.IsFalse(c.StatusIsError, c.Status);
+                Assert.IsFalse(p.tracks[2].cells[8].HasNote, "カーソルのチャンネルには書かない");
                 Assert.AreEqual(2, c.CandidateCount);
                 Assert.AreEqual(0, c.Chosen);
                 Assert.AreEqual(72, p.tracks[0].cells[8].note);
@@ -437,8 +440,9 @@ namespace UniDAW.Tests
                 Assert.IsFalse(c.Choose(5), "範囲外");
 
                 w.State.cursorCh = 1;
-                Assert.IsFalse(c.Choose(0), "チャンネルが変わったら切り替えない");
-                Assert.IsTrue(c.StatusIsError);
+                Assert.IsTrue(c.Choose(0), "カーソルが別のチャンネルでも、依頼したチャンネルで切り替える");
+                Assert.AreEqual(72, p.tracks[0].cells[8].note);
+                Assert.IsFalse(p.tracks[1].cells[8].HasNote);
             }
             finally
             {
