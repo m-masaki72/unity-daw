@@ -14,6 +14,7 @@ namespace UniDAW.Composer
             if (p == null) return;
             int ch = ctx.State.cursorCh;
             for (int c = 0; c < chButtons.Length; c++) chButtons[c].Active = c == ch;
+            ctx.ShowRole(roleChip, ch);
             toolSeg.SetIndex((int)ctx.State.rollTool);
 
             // 表示する音域：ノイズは 0..15、それ以外は C2..C6 を基本に中身が収まるよう広げる

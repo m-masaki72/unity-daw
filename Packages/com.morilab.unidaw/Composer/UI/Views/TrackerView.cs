@@ -26,6 +26,7 @@ namespace UniDAW.Composer
         readonly List<RowUI> rows = new List<RowUI>();
         readonly Button[] mute;
         readonly Button[] solo;
+        readonly MenuChip[] role;
         int lastPlayRow = -1;
         int lastCursorRow = -1;
 
@@ -35,6 +36,7 @@ namespace UniDAW.Composer
             // チャンネル数は作るときに決まる（構成を変えるとホストが画面ごと作り直す）
             mute = new Button[ctx.State.Channels];
             solo = new Button[mute.Length];
+            role = new MenuChip[mute.Length];
             AddToClassList("cd-tracker");
             style.flexGrow = 1;
 
@@ -54,6 +56,8 @@ namespace UniDAW.Composer
                 var name = new Label(ctx.State.ChannelName(c)) { tooltip = Loc.T("列：ノート / 楽器 / 音量 / エフェクト 1 / エフェクト 2", "Columns: note / instrument / volume / effect 1 / effect 2") };
                 name.AddToClassList("cd-chname");
                 box.Add(name);
+                role[c] = ctx.RoleChip(() => ch);
+                box.Add(role[c]);
                 mute[c] = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = Loc.T("ミュート", "Mute") };
                 solo[c] = new Button(() => ctx.Mixer.ToggleSolo(ch)) { text = "S", tooltip = Loc.T("ソロ", "Solo") };
                 mute[c].AddToClassList("cd-ms");
@@ -171,6 +175,7 @@ namespace UniDAW.Composer
             {
                 mute[c].EnableInClassList("on", ctx.Mixer.IsMuted(c));
                 solo[c].EnableInClassList("on", ctx.Mixer.IsSoloed(c));
+                ctx.ShowRole(role[c], c);
             }
             // 行要素は使い回すので、前回のハイライトを外してから再設定する
             if (lastPlayRow >= 0 && lastPlayRow < rows.Count) rows[lastPlayRow].root.RemoveFromClassList("playing");

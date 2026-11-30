@@ -285,26 +285,38 @@ namespace UniDAW.Composer
         internal static string Part(Song song, Pattern p, int ch) =>
             !song.IsPitched(ch) ? DrumHits(song, p, ch) : Notes(MelodyModel.Extract(p, ch), false);
 
-        /// <summary>チャンネルの役割に応じた書き方の注文。</summary>
-        static string RoleHint(Song song, int ch)
+        /// <summary>チャンネルの役割（<see cref="Song.Role"/>）に応じた書き方の注文。</summary>
+        static string RoleHint(Song song, int ch) =>
+            (ch >= Song.BaseChannels && song.Kind(ch) != ChannelKind.Dpcm ? "This is an extra voice from the expansion chip. " : "") + RoleText(song, ch);
+
+        static string RoleText(Song song, int ch)
         {
-            switch (song.Kind(ch))
+            var kind = song.Kind(ch);
+            if (kind == ChannelKind.Noise)
+                return "This is the drum part. For each hit, pitch is a General MIDI drum key: 36 kick, 38 snare, 42 closed hi-hat, " +
+                       "46 open hi-hat, 49 crash, 45 / 48 / 50 toms. One hit per row (the channel is monophonic); length is ignored, use 1. " +
+                       "Lock the kick with the bass rhythm and keep a clear backbeat unless the request says otherwise; use fills and crashes " +
+                       "to mark phrase ends.";
+            int melody = song.FindRole(TrackRole.Melody, pitched: true);
+            string lead = melody >= 0 && melody != ch ? $"ch{melody}" : "the lead";
+            int drums = song.FindRole(TrackRole.Rhythm, ChannelKind.Noise);
+            string kick = drums >= 0 ? $"the kick drum hits listed for ch{drums}" : "the beat";
+            switch (song.Role(ch))
             {
-                case ChannelKind.Noise:
-                    return "This is the drum part. For each hit, pitch is a General MIDI drum key: 36 kick, 38 snare, 42 closed hi-hat, " +
-                           "46 open hi-hat, 49 crash, 45 / 48 / 50 toms. One hit per row (the channel is monophonic); length is ignored, use 1. " +
-                           "Lock the kick with the bass rhythm and keep a clear backbeat unless the request says otherwise; use fills and crashes " +
-                           "to mark phrase ends.";
-                case ChannelKind.Triangle:
-                    return "This is the bass line (triangle wave, no volume control). Ground the harmony: chord roots on strong beats, " +
-                           "with fifths, octaves and passing tones between them, and lock the rhythm with the kick drum hits listed for ch3.";
+                case TrackRole.Bass:
+                    return kind == ChannelKind.Triangle
+                        ? $"This is the bass line (triangle wave, no volume control). Ground the harmony: chord roots on strong beats, with fifths, octaves and passing tones between them, and lock the rhythm with {kick}."
+                        : kind == ChannelKind.Wave
+                        ? $"This is the bass line on the wavetable channel. Ground the harmony with chord roots on strong beats and lock the rhythm with {kick}."
+                        : $"This is the bass line. Ground the harmony with chord roots on strong beats and lock the rhythm with {kick}.";
+                case TrackRole.Sub:
+                    return $"This channel is the harmony / counter-line: complement {lead} (answer its phrases, harmonise in thirds or sixths, or echo it) rather than doubling it.";
+                case TrackRole.Accomp:
+                    return $"This channel is the backing: chords, arpeggios or sustained pads that outline the harmony without crowding {lead}.";
+                case TrackRole.Rhythm:
+                    return "This channel is a rhythm part: short, percussive notes that drive the groove (stabs, ostinato) rather than a melody.";
                 default:
-                    if (ch == 2) return "This is the bass line on the wavetable channel. Ground the harmony with chord roots on strong beats and lock the rhythm with the kick.";
-                    return ch == 1
-                        ? "This channel is the harmony / counter-line: complement ch0 (answer its phrases, sustain chord tones) rather than doubling it."
-                        : ch >= Song.BaseChannels
-                        ? "This is an extra voice from the expansion chip: add colour (counter-melody, arpeggios, sustained pads, or doubling ch0 an octave apart) without crowding the lead."
-                        : "This is the lead melody.";
+                    return "This is the lead melody.";
             }
         }
 
@@ -354,7 +366,7 @@ namespace UniDAW.Composer
             if (song.chip == ChipBase.Famicom && song.expansion == ChipExpansion.Vrc6) sb.Append(" + Konami VRC6");
             else if (song.chip == ChipBase.Famicom && song.expansion == ChipExpansion.N163) sb.Append($" + Namco 163 ({song.n163Channels} channels)");
             sb.AppendLine(". Channels:");
-            for (int ch = 0; ch < song.Channels; ch++) sb.AppendLine($"- ch{ch} {song.ChannelName(ch)}: {KindText(song, ch)}");
+            for (int ch = 0; ch < song.Channels; ch++) sb.AppendLine($"- ch{ch} {song.ChannelName(ch)}: {KindText(song, ch)}; role: {TrackRoles.English(song.Role(ch))}");
             return sb.ToString();
         }
 

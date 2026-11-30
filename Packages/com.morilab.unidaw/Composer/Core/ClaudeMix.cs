@@ -81,7 +81,7 @@ namespace UniDAW.Composer
             for (int ch = 0; ch < song.Channels; ch++)
             {
                 var m = song.Mix(ch);
-                sb.AppendLine($"{ch} {song.ChannelName(ch)}: {ChannelContent(song, ch)}; volumeDb {F(m.volumeDb)}, pan {F(m.pan)}, " +
+                sb.AppendLine($"{ch} {song.ChannelName(ch)} ({TrackRoles.English(song.Role(ch))}): {ChannelContent(song, ch)}; volumeDb {F(m.volumeDb)}, pan {F(m.pan)}, " +
                               $"eq {F(m.eqLowDb)}/{F(m.eqMidDb)}/{F(m.eqHighDb)}, duck {F(m.duck)}, delaySend {F(m.delaySend)}, reverbSend {F(m.reverbSend)}" +
                               (m.mute ? ", muted" : ""));
             }

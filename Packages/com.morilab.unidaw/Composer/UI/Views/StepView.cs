@@ -20,6 +20,7 @@ namespace UniDAW.Composer
         class ChannelUI
         {
             public Button mute, solo;
+            public MenuChip role;
             public IntegerField len;
             public Label info;
             public VisualElement grid;
@@ -53,6 +54,8 @@ namespace UniDAW.Composer
                 var name = new Label(ctx.State.ChannelName(c));
                 name.AddToClassList("cd-chname");
                 head.Add(name);
+                ui.role = ctx.RoleChip(() => ch);
+                head.Add(ui.role);
                 ui.mute = new Button(() => ctx.Mixer.ToggleMute(ch)) { text = "M", tooltip = Loc.T("ミュート", "Mute") };
                 ui.solo = new Button(() => ctx.Mixer.ToggleSolo(ch)) { text = "S", tooltip = Loc.T("ソロ", "Solo") };
                 ui.mute.AddToClassList("cd-ms");
@@ -123,6 +126,7 @@ namespace UniDAW.Composer
                 int tl = p.TrackLength(c);
                 ui.len.SetValueWithoutNotify(p.tracks[c].length);
                 ui.mute.EnableInClassList("on", ctx.Mixer.IsMuted(c));
+                ctx.ShowRole(ui.role, c);
                 ui.solo.EnableInClassList("on", ctx.Mixer.IsSoloed(c));
                 var inst = song != null ? song.GetInstrument(ctx.Session.ChannelInstrument(c)) : null;
                 ui.info.text = (tl < p.length ? $"poly {tl}/{p.length}  " : "") + (inst != null ? $"Inst {ctx.Session.ChannelInstrument(c):X2} {inst.name}" : "");

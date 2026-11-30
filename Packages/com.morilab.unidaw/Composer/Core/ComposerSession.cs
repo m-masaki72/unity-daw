@@ -464,6 +464,13 @@ namespace UniDAW.Composer
         public void SetSpeed(int speed) => ModifySong("Speed", s => s.speed = Mathf.Clamp(speed, 1, 31));
         public void SetHardwareAccurate(bool on) => ModifySong("FC Hardware Mode", s => s.hardwareAccurate = on);
 
+        /// <summary>チャンネルの役割を決める（Auto で種類から自動）。</summary>
+        public void SetRole(int ch, TrackRole role)
+        {
+            if (Song == null || ch < 0 || ch >= Song.Channels || Song.roles == null || ch >= Song.roles.Count || Song.roles[ch] == role) return;
+            ModifySong("Track Role", s => s.roles[ch] = role);
+        }
+
         /// <summary>音源構成（本体・DPCM・拡張音源）を変える。チャンネルの並びが変わると画面は ComposerRoot が作り直す（Undo でも）。</summary>
         public void SetChips(ChipBase chip, bool dpcm, ChipExpansion expansion, int n163Channels)
         {

@@ -234,16 +234,16 @@ namespace UniDAW.Composer
             chordField.RegisterValueChangedCallback(e => A.SetChords(e.newValue));
             acc.Add(chordField);
             var partRow = Row(acc);
-            bassChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.BassNames, (int)ctx.State.assistBass, i => A.SetBassStyle((BassStyle)i)), Loc.T("ベース（Triangle）", "Bass (Triangle)"));
-            chordChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.ChordNames, (int)ctx.State.assistChord, i => A.SetChordStyle((ChordStyle)i)), Loc.T("和音（Pulse 2）", "Chords (Pulse 2)"));
-            drumChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.DrumNames, (int)ctx.State.assistDrums, i => A.SetDrumStyle((DrumStyle)i)), Loc.T("ドラム（Noise）", "Drums (Noise)"));
+            bassChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.BassNames, (int)ctx.State.assistBass, i => A.SetBassStyle((BassStyle)i)), Loc.T("ベース（役割がベースのチャンネル）", "Bass (the channel with the bass role)"));
+            chordChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.ChordNames, (int)ctx.State.assistChord, i => A.SetChordStyle((ChordStyle)i)), Loc.T("和音（役割が伴奏、無ければサブのチャンネル）", "Chords (the backing channel, or the sub channel)"));
+            drumChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Accompaniment.DrumNames, (int)ctx.State.assistDrums, i => A.SetDrumStyle((DrumStyle)i)), Loc.T("ドラム（役割がリズムのノイズチャンネル）", "Drums (the noise channel with the rhythm role)"));
             fillChip = new ToggleChip("Fill", A.SetFill, Loc.T("最後の 1 拍をスネアのフィルに", "Turn the last beat into a snare fill"));
             partRow.Add(bassChip);
             partRow.Add(chordChip);
             partRow.Add(drumChip);
             partRow.Add(fillChip);
             acc.Add(ComposerContext.ButtonRow(
-                new Button(() => { A.GenerateAccompaniment(); ctx.FocusMain(); }) { text = Loc.T("伴奏を生成", "Generate Backing"), tooltip = Loc.T("Pulse 2 / Triangle / Noise を作り直す（「なし」のパートはそのまま。Ctrl+Z で戻せます）", "Rewrite Pulse 2 / Triangle / Noise (parts set to None are kept; Ctrl+Z undoes)") }));
+                new Button(() => { A.GenerateAccompaniment(); ctx.FocusMain(); }) { text = Loc.T("伴奏を生成", "Generate Backing"), tooltip = Loc.T("伴奏・ベース・リズムの役割のチャンネルを作り直す（「なし」のパートはそのまま。Ctrl+Z で戻せます）", "Rewrite the backing, bass and rhythm channels (parts set to None are kept; Ctrl+Z undoes)") }));
             chordInfo = Info();
             acc.Add(chordInfo);
 

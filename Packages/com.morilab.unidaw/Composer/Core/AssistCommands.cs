@@ -11,8 +11,18 @@ namespace UniDAW.Composer
     /// </summary>
     public sealed class AssistCommands
     {
-        /// <summary>伴奏を書き込むチャンネル。</summary>
-        public const int ChordChannel = 1, BassChannel = 2, DrumChannel = 3;
+        /// <summary>和音を書き込むチャンネル（役割が伴奏の音程チャンネル、無ければサブ。無ければ -1）。</summary>
+        public static int ChordChannel(Song song)
+        {
+            int c = song.FindRole(TrackRole.Accomp, pitched: true);
+            return c >= 0 ? c : song.FindRole(TrackRole.Sub, pitched: true);
+        }
+
+        /// <summary>ベースを書き込むチャンネル（役割がベースの音程チャンネル。無ければ -1）。</summary>
+        public static int BassChannel(Song song) => song.FindRole(TrackRole.Bass, pitched: true);
+
+        /// <summary>ドラムを書き込むチャンネル（役割がリズムのノイズチャンネル。無ければ -1）。</summary>
+        public static int DrumChannel(Song song) => song.FindRole(TrackRole.Rhythm, ChannelKind.Noise);
 
         readonly ComposerSession s;
         readonly RollEditor roll;
@@ -122,7 +132,7 @@ namespace UniDAW.Composer
 
         static int Inst(Song song, int index) => song.instruments.Count == 0 ? -1 : Math.Min(index, song.instruments.Count - 1);
 
-        /// <summary>コード進行から Pulse 2（和音）・Triangle（ベース）・Noise（ドラム）を作り直す（「なし」のパートは触らない）。</summary>
+        /// <summary>コード進行から伴奏（無ければサブ）・ベース・リズムの役割のチャンネルを作り直す（「なし」のパートは触らない）。</summary>
         public bool GenerateAccompaniment()
         {
             var song = s.Song;
@@ -144,11 +154,19 @@ namespace UniDAW.Composer
             if (!s.CanEdit()) return false;
 
             int len = p.length, rpb = song.rowsPerBeat;
+            int chordCh = st.assistChord != ChordStyle.None ? ChordChannel(song) : -1;
+            int bassCh = st.assistBass != BassStyle.None ? BassChannel(song) : -1;
+            int drumCh = st.assistDrums != DrumStyle.None ? DrumChannel(song) : -1;
+            if (chordCh < 0 && bassCh < 0 && drumCh < 0)
+            {
+                s.Notify(Loc.T("書き込む役割（伴奏・サブ / ベース / リズム）のチャンネルがありませんわ", "No channel has the role to write to (backing / sub, bass, rhythm)"));
+                return false;
+            }
             s.ModifyPattern("Generate Accompaniment", pat =>
             {
-                if (st.assistChord != ChordStyle.None) Put(pat, ChordChannel, Accompaniment.Chords(chords, len, rpb, st.assistChord, Inst(song, Song.InstSoft)), song.Kind(ChordChannel));
-                if (st.assistBass != BassStyle.None) Put(pat, BassChannel, Accompaniment.Bass(chords, len, rpb, st.assistBass, Inst(song, Song.InstBass)), song.Kind(BassChannel));
-                if (st.assistDrums != DrumStyle.None) Put(pat, DrumChannel, Accompaniment.Drums(len, rpb, st.assistDrums, st.assistFill), song.Kind(DrumChannel));
+                if (chordCh >= 0) Put(pat, chordCh, Accompaniment.Chords(chords, len, rpb, st.assistChord, Inst(song, Song.InstSoft)), song.Kind(chordCh));
+                if (bassCh >= 0) Put(pat, bassCh, Accompaniment.Bass(chords, len, rpb, st.assistBass, Inst(song, Song.InstBass)), song.Kind(bassCh));
+                if (drumCh >= 0) Put(pat, drumCh, Accompaniment.Drums(len, rpb, st.assistDrums, st.assistFill), song.Kind(drumCh));
             });
             s.Notify(error != null ? Loc.T($"伴奏を作りましたわ（{error}）", $"Generated the backing ({error})") : Loc.T($"伴奏を作りましたわ（{chords.Count} コード）", $"Generated the backing ({chords.Count} chords)"));
             return true;

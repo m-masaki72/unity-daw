@@ -26,6 +26,7 @@ namespace UniDAW.Composer
             public readonly Knob[] param = new Knob[4];
             public Label db;
             public Button mute, solo;
+            public MenuChip role;
             public LevelMeter meter;
         }
 
@@ -87,6 +88,8 @@ namespace UniDAW.Composer
                 head.Add(s.mute);
                 head.Add(s.solo);
                 s.root.Add(head);
+                s.role = ctx.RoleChip(() => ch);
+                s.root.Add(s.role);
 
                 // 本体：左にラック、右にパン・フェーダー
                 var body = new VisualElement();
@@ -376,6 +379,7 @@ namespace UniDAW.Composer
                 s.param[(int)MixParam.Duck].SetEnabled(c != m.SidechainSource);
                 s.mute.EnableInClassList("on", m.IsMuted(c));
                 s.solo.EnableInClassList("on", m.IsSoloed(c));
+                ctx.ShowRole(s.role, c);
                 s.root.EnableInClassList("silenced", m.IsSilenced(c));
             }
             master.SetValueWithoutNotify(m.MasterDb);

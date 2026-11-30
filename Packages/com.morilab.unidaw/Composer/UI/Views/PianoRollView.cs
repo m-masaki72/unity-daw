@@ -22,6 +22,7 @@ namespace UniDAW.Composer
 
         readonly ComposerContext ctx;
         readonly IconButton[] chButtons;
+        readonly MenuChip roleChip;
         public static Glyph GlyphFor(ChannelKind k) => k switch
         {
             ChannelKind.Triangle => Glyph.TriangleWave,
@@ -85,6 +86,8 @@ namespace UniDAW.Composer
                 chGroup.Add(b);
             }
             HeaderTools.Add(chGroup);
+            roleChip = ctx.RoleChip(() => ctx.State.cursorCh);
+            HeaderTools.Add(roleChip);
             toolSeg = new SegmentedControl(ToolNames, i => { ctx.Session.SetRollTool((RollTool)i); ctx.FocusMain(); });
             toolSeg.AddToClassList("cd-roll-tools");
             HeaderTools.Add(toolSeg);

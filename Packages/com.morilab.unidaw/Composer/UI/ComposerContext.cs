@@ -42,6 +42,32 @@ namespace UniDAW.Composer
             m.DropDown(anchor.worldBound);
         }
 
+        /// <summary>チャンネルの役割を選ぶチップ（chOf() のチャンネル。表示は <see cref="ShowRole"/> で更新する）。</summary>
+        public MenuChip RoleChip(Func<int> chOf)
+        {
+            var chip = new MenuChip(a =>
+            {
+                var song = State.song;
+                int ch = chOf();
+                if (song == null || ch < 0 || ch >= song.Channels) return;
+                int cur = song.HasRole(ch) ? (int)song.roles[ch] : 0;
+                ShowChoiceMenu(a, TrackRoles.MenuNames(song.AutoRole(ch)), cur, i => { Session.SetRole(ch, (TrackRole)i); FocusMain(); });
+            }, Loc.T("チャンネルの役割（伴奏生成と Claude 提案が使う。自動はチャンネルの種類から決める）",
+                "Channel role (used by backing generation and Claude suggestions; Auto picks it from the channel type)"));
+            chip.AddToClassList("cd-rolechip");
+            ShowRole(chip, chOf());
+            return chip;
+        }
+
+        /// <summary>役割チップの表示を曲に合わせる（自動で決まった役割は薄く出す）。</summary>
+        public void ShowRole(MenuChip chip, int ch)
+        {
+            var song = State.song;
+            if (song == null || ch < 0 || ch >= song.Channels) return;
+            chip.Text = TrackRoles.Name(song.Role(ch));
+            chip.EnableInClassList("auto", !song.HasRole(ch));
+        }
+
         /// <summary>キー入力をパターン編集エリアへ戻す。</summary>
         public void FocusMain() => root.FocusMain();
 

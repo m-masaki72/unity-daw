@@ -114,6 +114,40 @@ namespace UniDAW
             }
         }
 
+        /// <summary>チャンネルの役割（指定が無ければ <see cref="AutoRole"/>）。</summary>
+        public TrackRole Role(int ch)
+        {
+            var r = roles != null && ch >= 0 && ch < roles.Count ? roles[ch] : TrackRole.Auto;
+            return r == TrackRole.Auto ? AutoRole(ch) : r;
+        }
+
+        /// <summary>チャンネルの役割を指定しているか（Auto でないか）。</summary>
+        public bool HasRole(int ch) => roles != null && ch >= 0 && ch < roles.Count && roles[ch] != TrackRole.Auto;
+
+        /// <summary>種類と位置から決める既定の役割（ノイズ・DPCM はリズム、三角波・GB の波形はベース、Pulse 1 はメロディ、Pulse 2 はサブ、拡張音源は伴奏）。</summary>
+        public TrackRole AutoRole(int ch)
+        {
+            switch (Kind(ch))
+            {
+                case ChannelKind.Noise:
+                case ChannelKind.Dpcm: return TrackRole.Rhythm;
+                case ChannelKind.Triangle: return TrackRole.Bass;
+            }
+            int s = Slot(ch);
+            if (s == 2) return TrackRole.Bass; // GB の波形チャンネル
+            if (s == 0) return TrackRole.Melody;
+            if (s == 1) return TrackRole.Sub;
+            return TrackRole.Accomp;
+        }
+
+        /// <summary>役割 r の最初のチャンネル（pitched なら音程のあるチャンネル、kind を渡せばその種類だけ）。無ければ -1。</summary>
+        public int FindRole(TrackRole r, ChannelKind? kind = null, bool pitched = false)
+        {
+            for (int c = 0; c < Channels; c++)
+                if (Role(c) == r && (kind == null || Kind(c) == kind) && (!pitched || IsPitched(c))) return c;
+            return -1;
+        }
+
         /// <summary>全チャンネルの表示名。</summary>
         public string[] ChannelNameList()
         {
@@ -153,6 +187,10 @@ namespace UniDAW
             for (int c = 0; c < now.Length; c++)
                 mix.Add(map[c] >= 0 && map[c] < mixer.Count ? mixer[map[c]] : new ChannelMix());
             mixer = mix;
+            var role = new List<TrackRole>();
+            for (int c = 0; c < now.Length; c++)
+                role.Add(roles != null && map[c] >= 0 && map[c] < roles.Count ? roles[map[c]] : TrackRole.Auto);
+            roles = role;
             effects.sidechainSource = Math.Max(0, Array.IndexOf(now, old[Math.Min(old.Length - 1, Math.Max(0, effects.sidechainSource))]));
             Validate();
         }

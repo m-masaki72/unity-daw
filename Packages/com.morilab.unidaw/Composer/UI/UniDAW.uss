@@ -219,6 +219,12 @@
 .cd-songchip { width: 150px; justify-content: space-between; }
 .cd-songchip > .cd-mchip-text { flex-shrink: 1; }
 .cd-midichip { max-width: 160px; }
+/* チャンネルの役割（見出し・ミキサー。自動で決まったものは薄く） */
+.cd-mchip.cd-rolechip { height: 18px; margin: 0 2px; padding: 0 3px 0 5px; flex-shrink: 0; }
+.cd-rolechip > .cd-mchip-text { font-size: 10px; }
+.cd-rolechip > .cd-mchip-arrow { margin-left: 3px; font-size: 8px; }
+.cd-rolechip.auto > .cd-mchip-text { -unity-font-style: normal; color: rgb(130, 130, 150); }
+.cd-strip > .cd-rolechip { align-self: stretch; margin: 0 0 3px 0; }
 .cd-midichip > .cd-mchip-text { font-size: 10px; color: rgb(140, 140, 158); }
 .cd-midichip.on > .cd-mchip-text { color: rgb(150, 220, 255); }
 

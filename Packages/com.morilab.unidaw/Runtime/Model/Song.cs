@@ -44,6 +44,8 @@ namespace UniDAW
         public List<int> orderIds = new List<int>();
         /// <summary>チャンネルごとのミキサー設定（Channels 個）。</summary>
         public List<ChannelMix> mixer = new List<ChannelMix>();
+        /// <summary>チャンネルごとの役割（Channels 個。Auto は <see cref="AutoRole"/> で決まる）。</summary>
+        public List<TrackRole> roles = new List<TrackRole>();
         /// <summary>マスター音量（dB）。</summary>
         public float masterDb;
         /// <summary>センドエフェクト（ディレイ・リバーブ）。</summary>
@@ -73,6 +75,7 @@ namespace UniDAW
             order = new List<int> { 0 };
             orderTranspose = new List<int> { 0 };
             mixer = DefaultMixer();
+            roles = new List<TrackRole>();
             masterDb = 0f;
             effects = new SongEffects();
             master = new SongMaster();
@@ -212,6 +215,11 @@ namespace UniDAW
                 mixer[c].SetSend(SendKind.Reverb, mixer[c].reverbSend);
                 foreach (MixParam p in Enum.GetValues(typeof(MixParam))) mixer[c].Set(p, mixer[c].Get(p));
             }
+            if (roles == null) roles = new List<TrackRole>();
+            while (roles.Count < Channels) roles.Add(TrackRole.Auto);
+            if (roles.Count > Channels) roles.RemoveRange(Channels, roles.Count - Channels);
+            for (int c = 0; c < roles.Count; c++)
+                if ((int)roles[c] < 0 || (int)roles[c] >= TrackRoles.Count) roles[c] = TrackRole.Auto;
             if (samples == null) samples = new List<DpcmSample>();
             samples.RemoveAll(x => x == null);
             foreach (var smp in samples) if (smp.data == null) smp.data = Array.Empty<byte>();
