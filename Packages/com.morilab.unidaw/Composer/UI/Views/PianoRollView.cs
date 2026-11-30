@@ -389,9 +389,37 @@ namespace UniDAW.Composer
             Item(m, "Duplicate  (" + (preset == DawKeyPreset.StudioOne ? "D" : "Ctrl+D") + ")", hasSel, Roll.Duplicate);
             Item(m, "Delete  (Del)", hasSel, Roll.DeleteSelected);
             m.AddSeparator("");
+            AddInstrumentItems(m, hasSel);
+            m.AddSeparator("");
             Item(m, "Select All  (Ctrl+A)", true, Roll.SelectAll);
             Item(m, "Deselect", hasSel, Roll.ClearSelection);
             m.DropDown(new Rect(canvas.LocalToWorld(local), Vector2.zero));
+        }
+
+        /// <summary>選択したノートの楽器：範囲に塗る（場所の楽器）／この音だけ。</summary>
+        void AddInstrumentItems(DawMenu m, bool hasSel)
+        {
+            var song = ctx.State.song;
+            string paint = Loc.T("範囲の楽器", "Instrument over range");
+            string once = Loc.T("この音だけ", "This note only");
+            if (song == null || !hasSel || song.instruments.Count == 0)
+            {
+                m.AddDisabledItem(paint);
+                m.AddDisabledItem(once);
+                return;
+            }
+            int ch = ctx.State.cursorCh;
+            var span = Roll.SelectionSpan();
+            var sel = Roll.Selection;
+            int first = span?.from ?? 0;
+            int cur = ctx.Session.InstrumentAt(ch, first);
+            for (int i = 0; i < song.instruments.Count; i++)
+            {
+                int idx = i;
+                string label = $"{i:X2} {song.instruments[i].name}".Replace("/", " ");
+                m.AddItem(paint + "  (Shift+[ ])/" + label, idx == cur, () => { if (span != null) ctx.Instruments.Paint(ch, span.Value.from, span.Value.to, idx); });
+                m.AddItem(once + "/" + label, false, () => ctx.Instruments.SetOnce(ch, sel, idx));
+            }
         }
 
         static void Item(DawMenu m, string label, bool enabled, System.Action action)

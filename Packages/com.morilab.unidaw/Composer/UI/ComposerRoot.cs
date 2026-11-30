@@ -32,6 +32,7 @@ namespace UniDAW.Composer
         public Transport Transport { get; }
         public CellCommands Cells { get; }
         public RollEditor Roll { get; }
+        public InstrumentCommands Instruments { get; }
         public ComposerKeymap Keymap { get; }
         public ISongFiles Files { get; }
         public MixerCommands Mixer { get; }
@@ -79,6 +80,7 @@ namespace UniDAW.Composer
             Session = new ComposerSession(this.state, Transport, this.platform);
             Cells = new CellCommands(Session);
             Roll = new RollEditor(Session);
+            Instruments = new InstrumentCommands(Session);
             recorder = new MidiRecorder(Session);
             Files = files(Session);
             Mixer = new MixerCommands(Session);
@@ -86,7 +88,7 @@ namespace UniDAW.Composer
             Assist = new AssistCommands(Session, Roll);
             Comments = new CommentCommands(Session);
             Mastering = new MasteringCommands(Session);
-            Keymap = new ComposerKeymap(Session, Cells, Roll, Order, Assist.Claude);
+            Keymap = new ComposerKeymap(Session, Cells, Roll, Order, Assist.Claude, Instruments);
             Context = new ComposerContext(this);
 
             Build();

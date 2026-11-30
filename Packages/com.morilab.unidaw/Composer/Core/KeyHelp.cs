@@ -51,6 +51,8 @@ namespace UniDAW.Composer
                 new KeyHelpSection(Loc.T("トラッカー / ステップ", "Tracker / Step"), TrackerStep,
                     (Loc.T("Z〜M / Q〜P", "Z-M / Q-P"), Loc.T("ノート入力（2 段鍵盤）", "Note input (two-row keyboard)")),
                     ("1", Loc.T("ノートオフ", "Note off")),
+                    ("Shift+1 (!)", Loc.T("「この音だけ」と楽器の変化点の切替", "Toggle \"this note only\" / instrument change point")),
+                    ("Shift+[ ]", Loc.T("カーソルから次の変化点までの楽器を前後の番号へ（試聴）", "Previous / next instrument from the cursor to the next change point (preview)")),
                     ("Del", Loc.T("消去", "Clear")),
                     ("0-9 A-F", Loc.T("数値列（16 進）", "Number columns (hex)")),
                     ("0 1 2 3 4 A V F S …", Loc.T("Fx 列のエフェクト", "Effects in Fx columns")),
@@ -92,6 +94,7 @@ namespace UniDAW.Composer
             rows.Add(("Ctrl+A", Loc.T("すべて選択", "Select all")));
             rows.Add(("Ctrl+C / X / V", Loc.T("コピー / 切り取り / 貼り付け", "Copy / cut / paste")));
             rows.Add(("Del", Loc.T("削除", "Delete")));
+            rows.Add(("Shift+[ ]", Loc.T("選択した範囲の楽器を前後の番号へ（試聴）", "Previous / next instrument over the selection (preview)")));
             return rows.ToArray();
         }
 

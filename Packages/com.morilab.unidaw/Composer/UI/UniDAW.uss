@@ -386,7 +386,10 @@
 /* 再生開始位置の行番号 */
 .cd-num.start { background-color: rgb(40, 110, 70); color: rgb(220, 255, 230); }
 .cd-note { width: 32px; color: rgb(240, 240, 250); }
-.cd-inst { width: 22px; color: rgb(130, 200, 255); }
+.cd-inst { width: 26px; color: rgb(130, 200, 255); }
+.cd-inst.inherit { opacity: 0.4; }
+.cd-shared-badge { flex-grow: 1; flex-shrink: 1; white-space: normal; font-size: 10px; color: rgb(255, 200, 110); }
+.cd-inst.once { -unity-font-style: bold; background-color: rgba(255, 120, 220, 0.16); }
 .cd-vol { width: 14px; color: rgb(140, 255, 160); }
 .cd-fxt { width: 12px; color: rgb(255, 170, 110); }
 .cd-fxp { width: 20px; color: rgb(255, 210, 150); }

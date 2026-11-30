@@ -17,6 +17,7 @@ namespace UniDAW.Composer
         public ComposerSession Session => root.Session;
         public CellCommands Cells => root.Cells;
         public RollEditor Roll => root.Roll;
+        public InstrumentCommands Instruments => root.Instruments;
         public ISongFiles Files => root.Files;
         public MixerCommands Mixer => root.Mixer;
         public OrderCommands Order => root.Order;

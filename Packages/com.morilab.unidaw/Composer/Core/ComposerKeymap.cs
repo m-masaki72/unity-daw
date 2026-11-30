@@ -31,10 +31,13 @@ namespace UniDAW.Composer
         readonly RollEditor roll;
         readonly OrderCommands order;
         readonly ClaudeAssist claude;
+        readonly InstrumentCommands insts;
 
-        public ComposerKeymap(ComposerSession session, CellCommands cells, RollEditor roll, OrderCommands order = null, ClaudeAssist claude = null)
+        public ComposerKeymap(ComposerSession session, CellCommands cells, RollEditor roll, OrderCommands order = null, ClaudeAssist claude = null,
+            InstrumentCommands insts = null)
         {
             s = session;
+            this.insts = insts ?? new InstrumentCommands(session);
             this.cells = cells;
             this.roll = roll;
             this.order = order;
@@ -102,7 +105,7 @@ namespace UniDAW.Composer
             if (HandleZone(k, ctrl, alt) || alt && HandleOrder(k, ctrl, shift)) return true;
             if (HandleTransport(k, shift) || HandleGlobal(k, shift)) return true;
             if (s.State.view == PatternViewKind.PianoRoll) return HandleRoll(k, ctrl, shift, alt);
-            return ctrl ? HandleCtrl(k, shift) : HandleCursor(k) || HandleEdit(k);
+            return ctrl ? HandleCtrl(k, shift) : HandleCursor(k) || HandleEdit(k, shift);
         }
 
         /// <summary>トランスポート。Cubase / Studio One 共通のテンキー配置に合わせる。</summary>
@@ -191,6 +194,12 @@ namespace UniDAW.Composer
         {
             var st = s.State;
             int last = s.CurrentPattern.length - 1;
+            // Shift+[ ] = 楽器を前後の番号へ（ピアノロールは選択の範囲、ほかはカーソルから次の変化点まで）して試聴
+            if (shift && (k == KeyCode.LeftBracket || k == KeyCode.RightBracket))
+            {
+                insts.Cycle(k == KeyCode.LeftBracket ? -1 : 1, st.view == PatternViewKind.PianoRoll ? roll.SelectionSpan() : null);
+                return true;
+            }
             switch (k)
             {
                 case KeyCode.LeftBracket: s.SetOctave(st.octave - 1); return true;
@@ -297,9 +306,15 @@ namespace UniDAW.Composer
         }
 
         /// <summary>削除と、カーソル列に応じた入力（ノート / Fx 種別 / 16 進）。</summary>
-        bool HandleEdit(KeyCode k)
+        bool HandleEdit(KeyCode k, bool shift = false)
         {
             int col = s.State.CellMode ? 0 : s.State.cursorCol;
+            // Shift+1（!）= 「この音だけ」と変化点の切替（どの列でも）
+            if (shift && k == KeyCode.Alpha1)
+            {
+                insts.ToggleOnceAtCursor();
+                return true;
+            }
             if (k == KeyCode.Delete || k == KeyCode.Backspace)
             {
                 cells.Delete(col);

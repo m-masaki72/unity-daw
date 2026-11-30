@@ -47,6 +47,21 @@ namespace UniDAW.Composer
             }
         }
 
+        /// <summary>選択したノートが占めるセルの範囲 [最初の頭, 最後の終わり)（選択が無ければ null）。</summary>
+        public (int from, int to)? SelectionSpan()
+        {
+            var sel = Selection;
+            if (sel.Count == 0) return null;
+            int from = int.MaxValue, to = 0;
+            foreach (var n in Notes())
+            {
+                if (!sel.Contains(n.start)) continue;
+                from = Math.Min(from, n.start);
+                to = Math.Max(to, n.start + n.length);
+            }
+            return from == int.MaxValue ? ((int, int)?)null : (from, to);
+        }
+
         public bool IsSelected(int start)
         {
             Sync();

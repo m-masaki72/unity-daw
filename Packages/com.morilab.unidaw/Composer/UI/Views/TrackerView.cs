@@ -159,8 +159,7 @@ namespace UniDAW.Composer
                     ui.g[c].EnableInClassList("diff", review && !ghost && !cell.ContentEquals(review0.tracks[c].cells[r]));
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
-                    Set(ui.f[c, 1], cell.instrument >= 0 ? cell.instrument.ToString("X2") : "..", cell.instrument < 0, ghost);
-                    ui.f[c, 1].style.color = cell.instrument >= 0 ? new StyleColor(InstrumentColors.Of(song, c, cell.instrument)) : new StyleColor(StyleKeyword.Null);
+                    SetInstrument(ui.f[c, 1], song, p, c, ghost ? r % tl : r, cell, ghost);
                     Set(ui.f[c, 2], cell.volume >= 0 ? cell.volume.ToString("X") : ".", cell.volume < 0, ghost);
                     ui.f[c, 0].EnableInClassList("hw-warn", HardwareWarning.NoteRange(song, c, cell) != 0);
                     ui.f[c, 2].EnableInClassList("hw-warn", HardwareWarning.IgnoredVolume(song, c, cell));
@@ -187,6 +186,21 @@ namespace UniDAW.Composer
                 lastCursorRow = ctx.State.cursorRow;
                 ScrollToRow(ctx.State.cursorRow);
             }
+        }
+
+        /// <summary>
+        /// 楽器欄：変化点は明るく「03」、「この音だけ」は「03!」、楽器の無いノートには効いている場所の楽器を薄く出す。
+        /// </summary>
+        static void SetInstrument(Label l, Song song, Pattern p, int ch, int idx, in Cell cell, bool ghost)
+        {
+            bool once = cell.instrument >= 0 && cell.instrumentOnce;
+            int shown = cell.instrument >= 0 ? cell.instrument
+                : cell.HasNote && !InstrumentPlace.Exempt(song.Kind(ch)) ? InstrumentPlace.PlaceAt(p.tracks[ch], idx) : -1;
+            bool inherit = cell.instrument < 0 && shown >= 0;
+            Set(l, shown >= 0 ? shown.ToString("X2") + (once ? "!" : "") : "..", shown < 0, ghost);
+            l.EnableInClassList("inherit", inherit);
+            l.EnableInClassList("once", once);
+            l.style.color = shown >= 0 ? new StyleColor(InstrumentColors.Of(song, ch, shown)) : new StyleColor(StyleKeyword.Null);
         }
 
         static void Set(Label l, string text, bool empty, bool ghost)
