@@ -15,6 +15,8 @@ namespace UniDAW.Composer
         static readonly Color ReviewTint = new Color(0.3f, 0.9f, 0.45f, 0.07f);
         static readonly Color AddedColor = new Color(0.35f, 1f, 0.5f);
         static readonly Color RemovedColor = new Color(1f, 0.35f, 0.35f);
+        static readonly Color ScopeTint = new Color(0.35f, 0.65f, 1f, 0.08f);
+        static readonly Color ScopeEdge = new Color(0.45f, 0.72f, 1f, 0.75f);
 
         ClaudeAssist Claude => ctx.Assist.Claude;
 
@@ -22,6 +24,7 @@ namespace UniDAW.Composer
         void DrawBarMarks(MeshGenerationContext mgc, Painter2D p, Pattern pat, int rpBar, float h)
         {
             int ch = ctx.State.cursorCh;
+            DrawScope(p, ch, h, true);
             for (int b = 0; b * rpBar < pat.length; b++)
             {
                 float x = b * rpBar * CellW;
@@ -47,6 +50,21 @@ namespace UniDAW.Composer
             }
         }
 
+        /// <summary>依頼の範囲（ShownScope）を青で示す：キャンバスは薄く塗って両端に線、ルーラーは下端の帯。</summary>
+        void DrawScope(Painter2D p, int ch, float height, bool ruler)
+        {
+            if (!Claude.ShownScope(out var sc) || sc.channel != ch) return;
+            float x = sc.from * CellW, w = (sc.to - sc.from) * CellW;
+            if (ruler)
+            {
+                p.FillRect(x, height - 4f, w, 4f, ScopeEdge);
+                return;
+            }
+            p.FillRect(x, 0, w, height, ScopeTint);
+            p.FillRect(x, 0, 2f, height, ScopeEdge);
+            p.FillRect(x + w - 2f, 0, 2f, height, ScopeEdge);
+        }
+
         /// <summary>キャンバス：固定した小節に斜線、レビュー中の小節を薄い緑、コメントのある小節の上端に帯。</summary>
         void DrawBarTints(Painter2D p, Pattern pat, int ch, int rpBar, float height)
         {
@@ -70,6 +88,7 @@ namespace UniDAW.Composer
                 if (pat.comments.Any(c => c != null && !c.resolved && c.bar == b && c.channel == ch))
                     p.FillRect(x, 0, w, 2f, CommentColor);
             }
+            DrawScope(p, ch, height, false);
         }
 
         /// <summary>レビュー中の小節で、直す前に無かった音を緑枠、消えた音を赤枠の影で描く。</summary>

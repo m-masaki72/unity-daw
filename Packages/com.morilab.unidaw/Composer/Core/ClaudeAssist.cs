@@ -23,6 +23,8 @@ namespace UniDAW.Composer
         int requestId;
 
         public bool Busy { get; private set; }
+        // 返答待ちの依頼の範囲（ノートの依頼のときだけ IsTrack）
+        AiScope pendingScope = AiScope.Whole;
         /// <summary>直近の状態（表示用）。</summary>
         public string Status { get; private set; } = "";
         public bool StatusIsError { get; private set; }
@@ -167,6 +169,7 @@ namespace UniDAW.Composer
         /// <summary>依頼の種類ごとに送る（下書き・コメント対応の途中の段もここから。進行中の流れは止めない）。</summary>
         bool Dispatch(Song song, AiRequest r)
         {
+            pendingScope = r.scope;
             switch (r.target)
             {
                 case AiTarget.Structure: return RequestStructure(song, r);
@@ -180,6 +183,28 @@ namespace UniDAW.Composer
         }
 
         /// <summary>音符を書く依頼で書き換える行の範囲（ピアノロールの選択があればその範囲、なければカーソル行から Rows 行）。</summary>
+        /// <summary>
+        /// 3 つの表示で光らせる依頼の範囲：返答待ちならその依頼の範囲、Assist タブでノートを頼む対象なら今送ったときの範囲。
+        /// 今のパターンの範囲でなければ false。
+        /// </summary>
+        public bool ShownScope(out AiScope scope)
+        {
+            scope = AiScope.Whole;
+            var p = State.CurrentPattern;
+            if (s.Song == null || p == null) return false;
+            if (Busy) scope = pendingScope;
+            else if (State.rightOpen && State.rightTab == RightTab.Assist && ClaudePrompt.IsNoteTarget(State.aiTarget))
+            {
+                NoteScope(out int from, out int to, out _);
+                scope = AiScope.Track(State.patternIndex, State.orderIndex, State.cursorCh, from, to);
+            }
+            return scope.IsTrack && scope.pattern == State.patternIndex && scope.to > scope.from;
+        }
+
+        /// <summary>行 row・チャンネル ch が光らせる範囲に入るか（<see cref="ShownScope"/> の結果で判定）。</summary>
+        public static bool InScope(in AiScope scope, int row, int ch) =>
+            scope.IsTrack && ch == scope.channel && row >= scope.from && row < scope.to;
+
         public void NoteScope(out int from, out int to, out bool fromSelection)
         {
             var p = State.CurrentPattern;

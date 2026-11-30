@@ -452,6 +452,51 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ClaudeAssist_ShownScopeFollowsCursorThenPendingRequest()
+        {
+            var song = Song.CreateDefault(32);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { pending = done; return () => { }; });
+                w.State.aiTarget = AiTarget.Melody;
+                w.State.rightOpen = true;
+                w.State.rightTab = RightTab.Inspector;
+                Assert.IsFalse(c.ShownScope(out _), "Assist タブを開いていなければ出さない");
+
+                w.State.rightTab = RightTab.Assist;
+                w.State.cursorCh = 1;
+                w.State.cursorRow = 4;
+                w.State.assistRows = 8;
+                Assert.IsTrue(c.ShownScope(out var sc));
+                Assert.AreEqual(1, sc.channel);
+                Assert.AreEqual(4, sc.from);
+                Assert.AreEqual(12, sc.to);
+                Assert.IsTrue(ClaudeAssist.InScope(sc, 11, 1));
+                Assert.IsFalse(ClaudeAssist.InScope(sc, 12, 1));
+                Assert.IsFalse(ClaudeAssist.InScope(sc, 5, 0));
+
+                Assert.IsTrue(c.Request());
+                w.State.cursorCh = 2;
+                w.State.cursorRow = 0;
+                Assert.IsTrue(c.ShownScope(out sc), "返答待ちは依頼した範囲を出す");
+                Assert.AreEqual(1, sc.channel);
+                Assert.AreEqual(4, sc.from);
+
+                w.State.aiTarget = AiTarget.Mix;
+                pending(null, "err");
+                Assert.IsFalse(c.ShownScope(out _), "曲全体の対象では出さない");
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void ClaudeAssist_RequestWritesToScopeAndKeepsChange()
         {
             var song = Song.CreateDefault(32);

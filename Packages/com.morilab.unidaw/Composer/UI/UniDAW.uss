@@ -408,6 +408,7 @@
 .cd-tgroup.locked { background-color: rgba(140, 150, 200, 0.07); }
 .cd-tgroup.commented { border-left-color: rgb(255, 210, 80); border-left-width: 2px; padding-left: 1px; }
 .cd-tgroup.review { background-color: rgba(80, 230, 120, 0.06); }
+.cd-tgroup.ai-scope { background-color: rgba(90, 165, 255, 0.12); border-left-color: rgb(115, 185, 255); }
 .cd-tgroup.diff { background-color: rgba(80, 230, 120, 0.2); }
 .cd-chhead-t {
     flex-direction: row;
@@ -448,6 +449,8 @@
     overflow: hidden;
 }
 .cd-step.beat { background-color: rgb(56, 56, 70); }
+.cd-step.locked { background-color: rgb(52, 55, 72); }
+.cd-step.ai-scope { background-color: rgb(44, 62, 92); border-color: rgb(95, 150, 225); }
 .cd-step.ghost { opacity: 0.35; }
 .cd-step-vol { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
 .ch0 .cd-step.on .cd-step-vol { background-color: rgba(255, 110, 110, 0.75); }

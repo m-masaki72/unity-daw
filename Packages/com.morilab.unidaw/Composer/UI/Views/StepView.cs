@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
@@ -102,7 +103,12 @@ namespace UniDAW.Composer
                 s.root.RegisterCallback<PointerDownEvent>(e =>
                 {
                     if (e.button == 0) ctx.Cells.StepClick(ch, i, true);
-                    else ctx.Cells.StepClick(ch, i, false);
+                    else
+                    {
+                        ctx.Cells.StepClick(ch, i, false);
+                        if (e.button == 1 && ctx.State.song != null)
+                            BarMenu.Show(ctx, i / CommentCommands.RowsPerBar(ctx.State.song), ch, new Rect(s.root.LocalToWorld(e.localPosition), Vector2.zero));
+                    }
                     ctx.FocusMain();
                     e.StopPropagation();
                 });
@@ -119,6 +125,8 @@ namespace UniDAW.Composer
             var p = ctx.State.CurrentPattern;
             if (p == null) return;
             int rpb = song != null ? System.Math.Max(1, song.rowsPerBeat) : 4;
+            var claude = ctx.Assist.Claude;
+            claude.ShownScope(out var scope);
             for (int c = 0; c < chs.Length; c++)
             {
                 var ui = chs[c];
@@ -141,6 +149,8 @@ namespace UniDAW.Composer
                     s.root.EnableInClassList("off", cell.IsOff);
                     s.root.EnableInClassList("fxonly", !cell.HasNote && !cell.IsOff && !cell.IsBlank);
                     s.root.EnableInClassList("cursor", c == ctx.State.cursorCh && i == ctx.State.cursorRow);
+                    s.root.EnableInClassList("ai-scope", ClaudeAssist.InScope(scope, i, c));
+                    s.root.EnableInClassList("locked", claude.IsBarLocked(i / (rpb * 4)));
                     s.root.EnableInClassList("prob", cell.probability < 100 || cell.HasCondition);
                     s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";
                     float v = cell.HasNote ? (cell.volume >= 0 ? cell.volume : 15) / 15f : 0f;
