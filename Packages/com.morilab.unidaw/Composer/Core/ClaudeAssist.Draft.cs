@@ -49,9 +49,9 @@ namespace UniDAW.Composer
         bool draftStructured;
 
         /// <summary>依頼欄の概要から曲の下書きを始める：まず曲構成を頼む。</summary>
-        bool StartDraft(Song song)
+        bool StartDraft(Song song, string text)
         {
-            string brief = (State.aiPrompt ?? "").Trim();
+            string brief = (text ?? "").Trim();
             if (brief.Length == 0)
             {
                 SetStatus(Loc.T("どんな曲にしたいか依頼欄に書いてくださいまし（例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ）", "Describe the song in the request box (e.g. bright overworld theme, BPM 150, intro / verse / bridge / chorus)"), true);
@@ -66,7 +66,7 @@ namespace UniDAW.Composer
             draftLead = -1;
             draftFinish = 0;
             draftPatternCount = song.patterns.Count;
-            return RequestStructure(song, brief, DraftWritten);
+            return RequestStructure(song, DraftRequest(AiTarget.Structure));
         }
 
         void EndDraft(string message, bool error)
@@ -109,7 +109,7 @@ namespace UniDAW.Composer
             if (!s.CanEdit()) return false;
             if (draftSteps == null)
             {
-                if (!draftStructured) return RequestStructure(song, draftBrief, DraftWritten);
+                if (!draftStructured) return RequestStructure(song, DraftRequest(AiTarget.Structure));
                 draftSteps = DraftSteps(song);
             }
             while (draftNext < draftSteps.Count &&
@@ -121,9 +121,9 @@ namespace UniDAW.Composer
                 {
                     switch (draftFinish)
                     {
-                        case 0: return RequestMix(song, DraftWritten);
-                        case 1: return RequestMaster(song, DraftWritten);
-                        default: return RequestCritique(song, DraftWritten);
+                        case 0: return RequestMix(song, DraftRequest(AiTarget.Mix));
+                        case 1: return RequestMaster(song, DraftRequest(AiTarget.Master));
+                        default: return RequestCritique(song, DraftRequest(AiTarget.Critique));
                     }
                 }
                 EndDraft(draftFinish > 0
@@ -138,9 +138,14 @@ namespace UniDAW.Composer
             State.cursorRow = 0;
             State.Clamp();
             roll.ClearSelection();
-            return RequestNotes(song, st.target, st.channel, 0, song.patterns[st.pattern].TrackLength(st.channel),
-                draftBrief, DraftContext(song, st), DraftWritten);
+            var r = DraftRequest(st.target);
+            r.scope = AiScope.Track(st.pattern, st.order, st.channel, 0, song.patterns[st.pattern].TrackLength(st.channel));
+            r.context = DraftContext(song, st);
+            return RequestNotes(song, r);
         }
+
+        /// <summary>下書きの段の依頼（依頼文は曲の概要、書けたら次の段へ）。</summary>
+        AiRequest DraftRequest(AiTarget target) => new AiRequest { target = target, text = draftBrief, written = DraftWritten };
 
         List<DraftStep> DraftSteps(Song song)
         {

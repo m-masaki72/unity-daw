@@ -153,7 +153,11 @@ namespace UniDAW.Composer
             State.Clamp();
             roll.ClearSelection();
             string text = "Address the composer's bar comments listed below.";
-            return RequestNotes(song, AiTarget.Melody, ch, 0, tl, text, CommentSection(song, ch, open, rpb), CommentWritten, locked);
+            return Dispatch(song, new AiRequest
+            {
+                target = AiTarget.Melody, scope = AiScope.Track(commentPattern, State.orderIndex, ch, 0, tl), text = text,
+                context = CommentSection(song, ch, open, rpb), lockBars = locked, written = CommentWritten,
+            });
         }
 
         static IEnumerable<BarComment> OpenAt(Pattern p, int ch) =>

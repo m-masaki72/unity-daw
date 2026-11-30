@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.80.0] - 2026-12-01
+
+### Changed
+- AI への依頼を `AiRequest`（何を・どこへ・どうしたい）に一本化。Assist の送信・講評の次の一手・小節コメント対応・曲の下書きが同じ入口 `ClaudeAssist.Request(AiRequest)` を通る（AI コンソール再設計 段階 2）
+- 依頼前の状態を `AiChange` にまとめ、`ClaudeAssist.LastChange` で取れるようにした。ノートの差分（足した・消した・変えた）とコードの変化を出せる。候補を替えても比べる相手は依頼前のまま
+
 ## [0.79.0] - 2026-12-01
 
 ### Changed

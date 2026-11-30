@@ -452,6 +452,56 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ClaudeAssist_RequestWritesToScopeAndKeepsChange()
+        {
+            var song = Song.CreateDefault(32);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var p = song.patterns[0];
+                p.tracks[1].cells[8] = Cell.NoteCell(60, 0);
+                p.tracks[1].cells[16] = Cell.NoteCell(64, 0);
+                p.chords = "F";
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { pending = done; return () => { }; });
+                w.State.cursorCh = 0;
+                var r = new AiRequest { target = AiTarget.MelodyAndChords, scope = AiScope.Track(0, 0, 1, 0, 32), text = "x" };
+                Assert.IsTrue(c.Request(r));
+                Assert.IsNull(c.LastChange, "返答が届くまでは覚えない");
+                pending(Reply("{\"candidates\":[" + Cand("a", "C", 8, 72) + "," + Cand("b", "G", 10, 74) + "]}"), null);
+                Assert.IsFalse(c.StatusIsError, c.Status);
+                Assert.IsFalse(p.tracks[0].cells[8].HasNote, "カーソルのチャンネルには書かない");
+                Assert.AreEqual(72, p.tracks[1].cells[8].note, "範囲のチャンネルへ書く");
+
+                var ch = c.LastChange;
+                Assert.AreEqual(1, ch.request.scope.channel);
+                Assert.IsTrue(ch.ChordsChanged);
+                var d = ch.NoteChanges();
+                Assert.AreEqual(1, d.changed.Count, "8 行目は高さが変わった");
+                Assert.AreEqual(60, d.changed[0].before.pitch);
+                Assert.AreEqual(72, d.changed[0].after.pitch);
+                Assert.AreEqual(1, d.removed.Count, "16 行目は消えた");
+                Assert.AreEqual(0, d.added.Count);
+
+                Assert.IsTrue(c.Choose(1));
+                Assert.AreSame(ch, c.LastChange, "候補を替えても比べる相手は依頼前のまま");
+                d = ch.NoteChanges();
+                Assert.AreEqual(1, d.added.Count, "10 行目を足した");
+                Assert.AreEqual(2, d.removed.Count, "8・16 行目は消えた");
+
+                Assert.IsTrue(c.Choose(-1));
+                Assert.IsTrue(ch.NoteChanges().IsEmpty, "元に戻せば差分は無い");
+                Assert.IsFalse(ch.ChordsChanged);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void Backend_AutoPrefersKeyThenClaudeCode()
         {
             Assert.AreEqual(ClaudeBackend.Api, ClaudeClient.Resolve(ClaudeBackend.Auto, true, true));
