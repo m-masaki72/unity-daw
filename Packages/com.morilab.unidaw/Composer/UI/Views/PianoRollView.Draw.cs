@@ -177,6 +177,12 @@ namespace UniDAW.Composer
                     int inst = n.cell.instrument >= 0 && (n.cell.instrumentOnce || !song.IsPitched(ch)) ? n.cell.instrument : InstrumentPlace.PlaceAt(track, at);
                     var col = InstrumentColors.Of(song, ch, inst);
                     DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start), HardwareWarning.Any(song, ch, n.cell));
+                    // 幅があれば楽器名
+                    if (offset == 0 && inst >= 0 && n.pitch >= lo && n.pitch <= hi)
+                    {
+                        string name = CellLaneView.Clip(song.GetInstrument(inst)?.name, (to - from) * CellW - 10f);
+                        if (name.Length > 0) mgc.DrawText(name, new Vector2(from * CellW + 5f, YOf(n.pitch)), 8f, new Color(0f, 0f, 0f, 0.75f));
+                    }
                 }
             }
             DrawReviewDiff(p, pat, ch, rpb * 4, notes);

@@ -388,6 +388,7 @@
 .cd-note { width: 32px; color: rgb(240, 240, 250); }
 .cd-inst { width: 26px; color: rgb(130, 200, 255); }
 .cd-inst.inherit { opacity: 0.4; }
+.cd-inst.redundant { opacity: 0.6; -unity-font-style: italic; }
 .cd-shared-badge { flex-grow: 1; flex-shrink: 1; white-space: normal; font-size: 10px; color: rgb(255, 200, 110); }
 .cd-inst.once { -unity-font-style: bold; background-color: rgba(255, 120, 220, 0.16); }
 .cd-vol { width: 14px; color: rgb(140, 255, 160); }

@@ -106,5 +106,48 @@ namespace UniDAW.Tests
             Assert.AreEqual(-1, p.tracks[3].cells[2].instrument, "ノートの無いセルには書かない");
             Object.DestroyImmediate(s);
         }
+
+        [Test]
+        public void MoveAndRemoveChangePoint()
+        {
+            var s = Four(out var p);
+            p.tracks[0].cells[4].instrument = 1;
+            Assert.IsTrue(InstrumentCommands.MoveChangePoint(s, p, 0, 4, 8));
+            CollectionAssert.AreEqual(new[] { 0, 0, 1, 1 }, Sounding(p));
+            Assert.IsFalse(InstrumentCommands.MoveChangePoint(s, p, 0, 0, 4), "先頭の変化点は動かさない");
+            Assert.IsFalse(InstrumentCommands.MoveChangePoint(s, p, 0, 8, 0), "先頭へは動かさない");
+            p.tracks[0].cells[12].instrument = 2;
+            p.tracks[0].cells[12].instrumentOnce = true;
+            Assert.IsFalse(InstrumentCommands.MoveChangePoint(s, p, 0, 8, 12), "この音だけのノートには置けない");
+            Assert.IsTrue(InstrumentCommands.RemoveChangePoint(s, p, 0, 8));
+            CollectionAssert.AreEqual(new[] { 0, 0, 0, 2 }, Sounding(p));
+            Assert.IsFalse(InstrumentCommands.RemoveChangePoint(s, p, 0, 0), "先頭は消さない");
+            Assert.IsFalse(InstrumentCommands.RemoveChangePoint(s, p, 0, 12), "この音だけは変化点ではない");
+            Object.DestroyImmediate(s);
+        }
+
+        [Test]
+        public void IsRedundant_MarksRepeatedChangePoint()
+        {
+            var s = Four(out var p);
+            var t = p.tracks[0];
+            t.cells[4].instrument = 0;
+            t.cells[8].instrument = 1;
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 0));
+            Assert.IsTrue(InstrumentCommands.IsRedundant(t, 4));
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 8));
+            Assert.AreEqual(1, InstrumentPlace.Tidy(s));
+            Assert.IsFalse(InstrumentCommands.IsRedundant(t, 4));
+            Object.DestroyImmediate(s);
+        }
+
+        [Test]
+        public void Clip_FitsWidth()
+        {
+            Assert.AreEqual("", CellLaneView.Clip("Lead", 5f));
+            Assert.AreEqual("Lead", CellLaneView.Clip("Lead", 40f));
+            Assert.AreEqual("Le", CellLaneView.Clip("Lead", 12f));
+            Assert.AreEqual("", CellLaneView.Clip(null, 40f));
+        }
     }
 }

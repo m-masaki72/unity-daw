@@ -48,7 +48,8 @@ namespace UniDAW.Composer
                 new Button(() => s.ShowLowerTab(LowerTab.Instrument)) { text = "Edit…", tooltip = Loc.T("楽器エディタを開く", "Open the instrument editor") },
                 new Button(() => s.AddInstrument(false)) { text = "New", tooltip = Loc.T("楽器を追加", "Add an instrument") },
                 new Button(s.Audition) { text = "▶", tooltip = Loc.T("選択中の楽器を試聴", "Preview the selected instrument") },
-                new Button(ShowReplaceMenu) { text = Loc.T("差し替え…", "Replace…"), tooltip = Loc.T("編集する楽器を、曲全体（または今のパターン）で別の楽器へ一括で差し替える", "Replace the edited instrument with another one across the song (or this pattern)") }));
+                new Button(ShowReplaceMenu) { text = Loc.T("差し替え…", "Replace…"), tooltip = Loc.T("編集する楽器を、曲全体（または今のパターン）で別の楽器へ一括で差し替える", "Replace the edited instrument with another one across the song (or this pattern)") },
+                new Button(ctx.Instruments.Tidy) { text = Loc.T("整理", "Tidy"), tooltip = Loc.T("直前と同じ楽器の変化点（薄い斜体の表示）を曲全体から消す。音は変わらない", "Remove instrument changes that repeat the previous instrument (shown faint and italic) across the song. The sound does not change") }));
         }
 
         void ShowReplaceMenu()

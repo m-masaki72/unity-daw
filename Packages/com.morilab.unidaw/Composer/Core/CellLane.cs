@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace UniDAW.Composer
 {
-    public enum LaneKind { Volume, Effect }
+    public enum LaneKind { Volume, Effect, Instrument }
 
     /// <summary>
     /// ピアノロール下のレーンが読み書きする値。トラッカーの音量列・エフェクト列と同じセルの値そのもの。

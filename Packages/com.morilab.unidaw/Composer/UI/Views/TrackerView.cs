@@ -200,6 +200,7 @@ namespace UniDAW.Composer
             Set(l, shown >= 0 ? shown.ToString("X2") + (once ? "!" : "") : "..", shown < 0, ghost);
             l.EnableInClassList("inherit", inherit);
             l.EnableInClassList("once", once);
+            l.EnableInClassList("redundant", InstrumentCommands.IsRedundant(p.tracks[ch], idx));
             l.style.color = shown >= 0 ? new StyleColor(InstrumentColors.Of(song, ch, shown)) : new StyleColor(StyleKeyword.Null);
         }
 

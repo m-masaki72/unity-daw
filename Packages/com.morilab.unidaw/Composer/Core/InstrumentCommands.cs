@@ -100,8 +100,16 @@ namespace UniDAW.Composer
             Paint(ch, at, NextChangePoint(p, ch, at), inst);
         }
 
+        /// <summary>セル idx に変化点を置く（ここから次の変化点までがこの楽器になる）。ピアノロールの楽器レーンから使う。</summary>
+        public void PaintAt(int ch, int idx, int inst)
+        {
+            var p = s.CurrentPattern;
+            if (p == null || ch < 0 || ch >= p.tracks.Length) return;
+            Paint(ch, idx, NextChangePoint(p, ch, idx), inst);
+        }
+
         /// <summary>セル at より後の最初の変化点（無ければトラックの長さ）。</summary>
-        static int NextChangePoint(Pattern p, int ch, int at)
+        public static int NextChangePoint(Pattern p, int ch, int at)
         {
             var cells = p.tracks[ch].cells;
             int tl = Math.Min(p.TrackLength(ch), cells.Length);
@@ -130,6 +138,69 @@ namespace UniDAW.Composer
             var inst = song.GetInstrument(next);
             s.Notify(Loc.T($"楽器 {next:X2} {inst?.name}", $"Instrument {next:X2} {inst?.name}"));
             if (!s.Transport.IsPlaying && from < p.length) s.Transport.PlayPatternFrom(from);
+        }
+
+        // ---- 変化点の移動・削除・整理 ----------------------------------------------
+
+        /// <summary>
+        /// 変化点を from から to へ動かす（場所に従うチャンネルだけ）。先頭行の変化点は動かさない（パターン先頭には必ず楽器が要る）。
+        /// 行き先が「この音だけ」のノートなら置けない。行き先の変化点は上書きする。変えたら true。
+        /// </summary>
+        public static bool MoveChangePoint(Song song, Pattern p, int ch, int from, int to)
+        {
+            if (song == null || p == null || ch < 0 || ch >= p.tracks.Length || from == to) return false;
+            var kind = song.Kind(ch);
+            if (InstrumentPlace.Exempt(kind) || InstrumentPlace.NotesCarry(kind)) return false;
+            var cells = p.tracks[ch].cells;
+            int tl = Math.Min(p.TrackLength(ch), cells.Length);
+            if (from <= 0 || from >= tl || to <= 0 || to >= tl) return false;
+            if (!InstrumentPlace.IsChangePoint(cells[from]) || cells[to].instrumentOnce) return false;
+            cells[to].instrument = cells[from].instrument;
+            cells[from].instrument = -1;
+            return true;
+        }
+
+        /// <summary>変化点を消す（前の楽器が続く）。先頭行は消さない。変えたら true。</summary>
+        public static bool RemoveChangePoint(Song song, Pattern p, int ch, int idx)
+        {
+            if (song == null || p == null || ch < 0 || ch >= p.tracks.Length || idx <= 0) return false;
+            var kind = song.Kind(ch);
+            if (InstrumentPlace.Exempt(kind) || InstrumentPlace.NotesCarry(kind)) return false;
+            var cells = p.tracks[ch].cells;
+            if (idx >= cells.Length || !InstrumentPlace.IsChangePoint(cells[idx])) return false;
+            cells[idx].instrument = -1;
+            return true;
+        }
+
+        /// <summary>変化点が直前の楽器と同じで、消しても音が変わらないか（表示で薄くする）。</summary>
+        public static bool IsRedundant(Track t, int idx) =>
+            t?.cells != null && idx > 0 && idx < t.cells.Length && InstrumentPlace.IsChangePoint(t.cells[idx])
+            && InstrumentPlace.PlaceAt(t, idx - 1) == t.cells[idx].instrument;
+
+        public void Move(int ch, int from, int to)
+        {
+            if (!s.CanEdit() || s.Song == null) return;
+            s.ModifyPattern("Move Instrument Change", p => MoveChangePoint(s.Song, p, ch, from, to));
+        }
+
+        public void Remove(int ch, int idx)
+        {
+            if (!s.CanEdit() || s.Song == null) return;
+            if (idx <= 0)
+            {
+                s.Notify(Loc.T("パターン先頭の楽器は消せない（別の楽器を選ぶと替わる）", "The pattern's first instrument cannot be removed (pick another one to change it)"));
+                return;
+            }
+            s.ModifyPattern("Remove Instrument Change", p => RemoveChangePoint(s.Song, p, ch, idx));
+        }
+
+        /// <summary>重複した変化点（直前と同じ楽器）を曲全体から消す。音は変わらない。</summary>
+        public void Tidy()
+        {
+            if (!s.CanEdit() || s.Song == null) return;
+            int n = 0;
+            s.ModifySong("Tidy Instruments", song => n = InstrumentPlace.Tidy(song));
+            s.Notify(Loc.T($"重複した楽器の変化点を {n} か所整理", $"Removed {n} duplicate instrument changes"));
         }
 
         // ---- 一括差し替え ----------------------------------------------------------
