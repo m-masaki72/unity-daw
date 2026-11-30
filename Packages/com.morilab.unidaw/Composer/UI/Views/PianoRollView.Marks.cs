@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
-    /// <summary>ピアノロールの小節の印：固定した小節・コメント・Claude の直しの差分（足した音＝緑、消した音＝赤枠）。</summary>
+    /// <summary>ピアノロールの小節の印：固定した小節・コメント・Claude の直しと案の差分（足した音＝緑、消した音＝赤の点線、変えた音＝橙）。</summary>
     public partial class PianoRollView
     {
         static readonly Color LockTint = new Color(0.55f, 0.6f, 0.75f, 0.10f);
@@ -15,6 +15,7 @@ namespace UniDAW.Composer
         static readonly Color ReviewTint = new Color(0.3f, 0.9f, 0.45f, 0.07f);
         static readonly Color AddedColor = new Color(0.35f, 1f, 0.5f);
         static readonly Color RemovedColor = new Color(1f, 0.35f, 0.35f);
+        static readonly Color ChangedColor = new Color(1f, 0.68f, 0.25f);
         static readonly Color ScopeTint = new Color(0.35f, 0.65f, 1f, 0.08f);
         static readonly Color ScopeEdge = new Color(0.45f, 0.72f, 1f, 0.75f);
 
@@ -104,6 +105,47 @@ namespace UniDAW.Composer
                 if (!now.Any(m => Same(m, n))) Outline(p, n, RemovedColor, true);
             foreach (var n in now)
                 if (!old.Any(m => Same(m, n))) Outline(p, n, AddedColor, false);
+        }
+
+        /// <summary>
+        /// AI の案と依頼前の差分：足した音を緑枠、消した音を赤の点線の影、変えた音を橙枠（元の位置は橙の点線）。
+        /// 依頼前を鳴らしている間も案との差分を描く（緑枠は案で鳴る場所）。
+        /// </summary>
+        void DrawAiDiff(Painter2D p, int ch)
+        {
+            var change = Claude.LastChange;
+            if (change == null || change.request.scope.pattern != ctx.State.patternIndex || change.request.scope.channel != ch) return;
+            var d = Claude.ShownNoteDiff();
+            if (d == null) return;
+            foreach (var n in d.removed) Dashed(p, n, RemovedColor, true);
+            foreach (var (before, after) in d.changed)
+            {
+                if (before.pitch != after.pitch || before.length != after.length) Dashed(p, before, ChangedColor, false);
+                Outline(p, after, ChangedColor, false);
+            }
+            foreach (var n in d.added) Outline(p, n, AddedColor, false);
+        }
+
+        /// <summary>点線の枠（fill なら薄く塗る）。</summary>
+        void Dashed(Painter2D p, RollNote n, Color c, bool fill)
+        {
+            if (n.pitch < lo || n.pitch > hi) return;
+            float x = n.start * CellW + 1, y = YOf(n.pitch) + 1;
+            float w = n.length * CellW - 2, h = RowH - 2;
+            if (fill) p.FillRect(x, y, w, h, new Color(c.r, c.g, c.b, 0.16f));
+            const float dash = 4f, gap = 3f;
+            for (float t = 0; t < w; t += dash + gap)
+            {
+                float len = Math.Min(dash, w - t);
+                p.FillRect(x + t, y, len, 1, c);
+                p.FillRect(x + t, y + h - 1, len, 1, c);
+            }
+            for (float t = 0; t < h; t += dash + gap)
+            {
+                float len = Math.Min(dash, h - t);
+                p.FillRect(x, y + t, 1, len, c);
+                p.FillRect(x + w - 1, y + t, 1, len, c);
+            }
         }
 
         void Outline(Painter2D p, RollNote n, Color c, bool removed)

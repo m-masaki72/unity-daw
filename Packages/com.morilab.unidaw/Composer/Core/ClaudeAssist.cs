@@ -359,6 +359,7 @@ namespace UniDAW.Composer
         {
             lastReq = req;
             change = c;
+            ResetDiff();
         }
 
         bool RequestStructure(Song song, AiRequest r) =>
@@ -715,7 +716,9 @@ namespace UniDAW.Composer
                 return false;
             }
             if (!s.CanEdit()) return false;
+            int was = Chosen;
             Chosen = i;
+            NoteChosen(was, i);
             switch (req.target)
             {
                 case AiTarget.Master: ChooseMaster(i); return true;
@@ -733,6 +736,7 @@ namespace UniDAW.Composer
                 return true;
             }
             ShowOption(i, ApplyNotes(candidates[i], req));
+            SnapAfter();
             return true;
         }
 

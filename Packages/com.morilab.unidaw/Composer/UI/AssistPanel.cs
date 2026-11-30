@@ -24,6 +24,10 @@ namespace UniDAW.Composer
         readonly Button candOriginal, candPrev, candNext;
         readonly Label candName, candComment, checkInfo;
         string shownTableKey;
+        readonly VisualElement changeBox, changeList;
+        readonly Label changeHead;
+        string shownChangeKey;
+        const int MaxChangeRows = 12;
         readonly Button draftNextButton;
         readonly ToggleChip draftAutoChip, draftFinishChip;
         readonly ToggleChip[] lockChips;
@@ -141,6 +145,20 @@ namespace UniDAW.Composer
             candBox.Add(candTable);
             checkInfo = Info();
             candBox.Add(checkInfo);
+            // 変更欄：項目ごとの採用・却下（差分の印は 3 表示に出る）
+            changeBox = new VisualElement();
+            changeBox.AddToClassList("cd-assist-changes");
+            candBox.Add(changeBox);
+            var changeTop = Row(changeBox);
+            changeHead = ComposerContext.StyledLabel("", "cd-assist-change-head");
+            changeTop.Add(changeHead);
+            changeTop.Add(new Button(() => { C.AcceptAllChanges(); ctx.FocusMain(); })
+            {
+                text = Loc.T("すべて採用", "Accept All"),
+                tooltip = Loc.T("差分の印と変更欄を閉じる（曲はそのまま）", "Close the diff marks and this list (the song stays as is)")
+            });
+            changeList = new VisualElement();
+            changeBox.Add(changeList);
 
             // 講評と次の一手
             critiqueBox = new VisualElement();
@@ -257,6 +275,42 @@ namespace UniDAW.Composer
             }
         }
 
+        /// <summary>変更欄（項目・選択が変わったときだけ作り直す）。文面を押すとその行へ、採用で印を消し、却下でその項目を依頼前に戻す。</summary>
+        void RefreshChanges()
+        {
+            var items = C.ChangeItems();
+            Show(changeBox, items.Count > 0);
+            if (items.Count == 0) return;
+            changeHead.text = (C.ShowingBefore ? Loc.T("依頼前を再生中・", "Playing before · ") : "")
+                + Loc.T($"変更 {items.Count} 件（再生中 Tab で前⇄後）", $"{items.Count} change(s) (Tab while playing: before ⇄ after)");
+            var labels = items.Select(it => C.DiffLabel(it)).ToList();
+            string key = C.Chosen + "|" + C.Busy + "|" + string.Join("\n", labels);
+            if (key == shownChangeKey) return;
+            shownChangeKey = key;
+            changeList.Clear();
+            bool canReject = !C.Busy && C.Chosen >= 0;
+            for (int i = 0; i < items.Count && i < MaxChangeRows; i++)
+            {
+                var it = items[i];
+                var row = Row(changeList);
+                row.AddToClassList("cd-assist-change-row");
+                var text = ComposerContext.StyledLabel(labels[i], "cd-assist-change-text");
+                text.enableRichText = true;
+                text.EnableInClassList(it.kind.ToString().ToLowerInvariant(), true);
+                if (it.Row >= 0) text.RegisterCallback<PointerDownEvent>(_ => { C.GoToChange(it); ctx.FocusMain(); });
+                row.Add(text);
+                row.Add(new Button(() => { C.Accept(it); ctx.FocusMain(); }) { text = Loc.T("採用", "Keep"), tooltip = Loc.T("この変更を残して印を消す", "Keep this change and clear its mark") });
+                var reject = new Button(() => { C.Reject(it); ctx.FocusMain(); })
+                {
+                    text = Loc.T("却下", "Reject"),
+                    tooltip = canReject ? Loc.T("この変更だけ依頼前に戻す", "Put just this back to before the request") : Loc.T("案を書き込んでいるときに使えます", "Available while an option is written")
+                };
+                reject.SetEnabled(canReject);
+                row.Add(reject);
+            }
+            if (items.Count > MaxChangeRows) changeList.Add(Info(Loc.T($"ほか {items.Count - MaxChangeRows} 件", $"{items.Count - MaxChangeRows} more")));
+        }
+
         /// <summary>対象の区分・パンくず・できることの表示。</summary>
         void RefreshTarget(ComposerState st)
         {
@@ -327,6 +381,7 @@ namespace UniDAW.Composer
             candComment.text = chosen >= 0 ? C.CandidateComment(chosen) : "";
             Show(candComment, chosen >= 0 && !string.IsNullOrEmpty(candComment.text));
             RefreshTable();
+            RefreshChanges();
             checkInfo.text = C.CheckSummary ?? "";
             Show(checkInfo, C.CheckSummary != null);
 

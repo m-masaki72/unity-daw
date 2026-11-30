@@ -205,6 +205,8 @@ namespace UniDAW.Composer
                 case KeyCode.LeftBracket: s.SetOctave(st.octave - 1); return true;
                 case KeyCode.RightBracket: s.SetOctave(st.octave + 1); return true;
                 case KeyCode.Tab:
+                    // 再生中で AI の案があれば、依頼前 ⇄ 案を切り替えて聴き比べる
+                    if (!shift && claude != null && claude.CandidateCount > 0 && s.Transport.IsPlaying && claude.ToggleBefore()) return true;
                     s.SetCursor(st.cursorRow, (st.cursorCh + (shift ? s.Song.Channels - 1 : 1)) % s.Song.Channels, st.CellMode ? 0 : st.cursorCol);
                     return true;
                 case KeyCode.PageUp: s.SetCursor(Math.Max(0, st.cursorRow - PageRows), st.cursorCh, st.cursorCol); return true;

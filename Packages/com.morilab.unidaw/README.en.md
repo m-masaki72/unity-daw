@@ -153,7 +153,7 @@ For Fx, choose the effect type (V duty, 4 vibrato, etc.) and draw values of that
 | Z–M / Q–P | Note input (two-row keyboard), `1` note-off, Del clear |
 | Shift+1 (!) / Shift+`[` `]` | Toggle "this note only" / previous / next instrument (preview) |
 | 0-9 A-F | Number columns (hex); the Fx column takes `0 1 2 3 4 A V F S G Q R` |
-| `[` `]` | Octave; Tab next channel |
+| `[` `]` | Octave; Tab next channel (while playing with AI ideas: before ⇄ idea) |
 | Ctrl+↑↓ (+Shift) | Transpose by a semitone (an octave) |
 | Ctrl+C / Ctrl+V | Copy / paste a track |
 
@@ -205,6 +205,7 @@ The channel with the cursor is the target, in the tracker and the piano roll ali
 - **What it can do**: buttons per area (Part: Write, Vary, Chords, + Chords / Song: Draft, Structure, Critique / Sound: Design, Tweak / Mix: Mix, Mastering). The selected one explains what will happen
 - **Ask in words**: the request box shows an example for each action and may be left empty. "History" puts an earlier action and request back (10 entries, until the window is closed)
 - **Ideas**: three ideas come back and the first is written in. Switch with `‹ #1 / 3 ›` (Ctrl+Alt+←→), "Original" returns to before the request, and "▶ Preview" plays from the start of the requested range. While an idea is written and the target is the same, the send button becomes "Refine #n" and revises that idea with the words in the request box ("New Request" starts over)
+- **Diff and changes list**: the differences between the idea and the version before the request show in the tracker, step and piano roll views (added notes green, removed red, changed orange; the piano roll draws removed notes and old positions dotted). Press **Tab** while playing to switch between before and the idea; the diff stays visible while the earlier version plays. The changes list under the ideas offers "Keep" (clear the mark) and "Reject" (put just that item back; rejections survive switching back with Tab) per item, and "Accept All" closes the diff. Mix, master, sound and structure changes are one item each
 
 Locked channels / bars, model, connection and the API key are folded under "Settings". Suggestions are written to the pattern and channel you asked about, so you can move the cursor while waiting for the reply. The range to write (the piano roll selection, otherwise the given number of rows from the cursor) glows blue in the tracker, step and piano roll views, and "Ask Claude from here" in the bar right-click menu (right-click a step in the step view) sets it by bars.
 With Draft selected, "Template" fills the song-draft request box with a brief for a boss battle, field, town, dungeon, title screen, victory fanfare or game over (edit it before sending if you like).

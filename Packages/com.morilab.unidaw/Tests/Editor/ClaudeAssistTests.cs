@@ -555,6 +555,76 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ClaudeAssist_DiffItemsRejectAndToggleBefore()
+        {
+            var song = Song.CreateDefault(32);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var p = song.patterns[0];
+                p.tracks[1].cells[8] = Cell.NoteCell(60, 0);
+                p.tracks[1].cells[16] = Cell.NoteCell(64, 0);
+                p.chords = "F";
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { pending = done; return () => { }; });
+                var r = new AiRequest { target = AiTarget.MelodyAndChords, scope = AiScope.Track(0, 0, 1, 0, 32), text = "x" };
+                Assert.IsTrue(c.Request(r));
+                pending(Reply("{\"candidates\":[" + Cand("a", "C", 8, 72) + "," + Cand("b", "G", 10, 74) + "]}"), null);
+                Assert.AreEqual(0, c.Chosen);
+
+                // 案 1：コード F→C、8 行目 60→72、16 行目を消した
+                var items = c.ChangeItems();
+                Assert.AreEqual(3, items.Count);
+                Assert.AreEqual(AiDiffKind.Chords, items[0].kind);
+                Assert.AreEqual(AiDiffKind.Changed, items[1].kind);
+                Assert.AreEqual(AiDiffKind.Removed, items[2].kind);
+                StringAssert.Contains("<s>F</s>", c.DiffLabel(items[0]));
+                var rows = c.DiffRows(out int ch);
+                Assert.AreEqual(1, ch);
+                Assert.AreEqual(AiDiffKind.Changed, rows[8]);
+                Assert.AreEqual(AiDiffKind.Removed, rows[16]);
+
+                // 却下：16 行目だけ依頼前に戻す
+                Assert.IsTrue(c.Reject(items[2]));
+                Assert.AreEqual(64, p.tracks[1].cells[16].note, "消した音が戻る");
+                Assert.AreEqual(72, p.tracks[1].cells[8].note, "ほかの変更はそのまま");
+                Assert.AreEqual(2, c.ChangeItems().Count);
+
+                // 採用：印を消すだけ
+                c.Accept(c.ChangeItems()[0]);
+                Assert.AreEqual(1, c.ChangeItems().Count);
+                Assert.AreEqual("C", p.chords, "採用しても曲はそのまま");
+
+                // Tab：依頼前 ⇄ 案（却下した姿のまま戻る）
+                Assert.IsTrue(c.ToggleBefore());
+                Assert.IsTrue(c.ShowingBefore);
+                Assert.AreEqual(60, p.tracks[1].cells[8].note);
+                Assert.AreEqual("F", p.chords);
+                Assert.AreEqual(1, c.ChangeItems().Count, "依頼前を鳴らしている間も案との差分を出す");
+                Assert.IsTrue(c.DiffRows(out _).ContainsKey(8));
+                Assert.IsFalse(c.Reject(c.ChangeItems()[0]), "依頼前を鳴らしている間は却下しない");
+                Assert.IsTrue(c.ToggleBefore());
+                Assert.AreEqual(0, c.Chosen);
+                Assert.AreEqual(72, p.tracks[1].cells[8].note);
+                Assert.AreEqual(64, p.tracks[1].cells[16].note, "却下は残る");
+                Assert.AreEqual("C", p.chords);
+
+                // 別の案を選ぶと採用の印は消え、すべて採用で閉じる
+                Assert.IsTrue(c.Choose(1));
+                Assert.IsTrue(c.ChangeItems().Exists(x => x.kind == AiDiffKind.Added && x.Row == 10));
+                c.AcceptAllChanges();
+                Assert.AreEqual(0, c.ChangeItems().Count);
+                Assert.IsNull(c.DiffRows(out _));
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void Backend_AutoPrefersKeyThenClaudeCode()
         {
             Assert.AreEqual(ClaudeBackend.Api, ClaudeClient.Resolve(ClaudeBackend.Auto, true, true));

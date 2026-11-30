@@ -410,6 +410,10 @@
 .cd-tgroup.review { background-color: rgba(80, 230, 120, 0.06); }
 .cd-tgroup.ai-scope { background-color: rgba(90, 165, 255, 0.12); border-left-color: rgb(115, 185, 255); }
 .cd-tgroup.diff { background-color: rgba(80, 230, 120, 0.2); }
+/* AI の案と依頼前の差分：足した＝緑、消した＝赤、変えた＝橙 */
+.cd-tgroup.ai-added { background-color: rgba(80, 230, 120, 0.22); border-left-width: 2px; border-left-color: rgb(90, 235, 130); }
+.cd-tgroup.ai-removed { background-color: rgba(255, 90, 90, 0.18); border-left-width: 2px; border-left-color: rgb(255, 100, 100); }
+.cd-tgroup.ai-changed { background-color: rgba(255, 170, 60, 0.18); border-left-width: 2px; border-left-color: rgb(255, 175, 70); }
 .cd-chhead-t {
     flex-direction: row;
     align-items: center;
@@ -460,6 +464,9 @@
 .cd-step.off { background-color: rgb(70, 40, 40); }
 .cd-step.fxonly { border-color: rgb(255, 170, 110); }
 .cd-step.prob { border-color: rgb(255, 120, 220); }
+.cd-step.ai-added { border-color: rgb(90, 235, 130); border-width: 2px; }
+.cd-step.ai-removed { border-color: rgb(255, 100, 100); border-width: 2px; background-color: rgba(255, 90, 90, 0.25); }
+.cd-step.ai-changed { border-color: rgb(255, 175, 70); border-width: 2px; }
 .cd-step.cursor { border-color: rgb(255, 255, 255); border-width: 2px; }
 .cd-step.playing { background-color: rgb(70, 140, 90); }
 .cd-step-note { font-size: 9px; -unity-text-align: lower-center; color: rgb(255, 255, 255); }
@@ -721,6 +728,16 @@
 .cd-assist-cands { margin-top: 6px; padding: 4px 6px; border-width: 1px; border-radius: 3px; border-color: rgb(58, 62, 74); background-color: rgb(36, 38, 48); }
 .cd-assist-cand-name { min-width: 56px; -unity-text-align: middle-center; -unity-font-style: bold; color: rgb(220, 224, 240); }
 /* 案ごとの数値の表 */
+/* 変更欄 */
+.cd-assist-changes { margin-top: 6px; padding-top: 4px; border-top-width: 1px; border-color: rgb(58, 62, 74); }
+.cd-assist-change-head { flex-grow: 1; flex-shrink: 1; white-space: normal; color: rgb(200, 205, 225); font-size: 10px; }
+.cd-assist-change-row { margin: 0; }
+.cd-assist-change-row > Button { padding: 0 4px; font-size: 10px; }
+.cd-assist-change-text { flex-grow: 1; flex-shrink: 1; white-space: normal; font-size: 10px; color: rgb(200, 202, 214); }
+.cd-assist-change-text:hover { color: rgb(240, 242, 255); }
+.cd-assist-change-text.added { color: rgb(120, 235, 150); }
+.cd-assist-change-text.removed { color: rgb(255, 130, 130); }
+.cd-assist-change-text.changed { color: rgb(255, 190, 110); }
 .cd-assist-table { margin-top: 4px; border-width: 1px; border-color: rgb(58, 62, 74); border-radius: 3px; }
 .cd-assist-table-row {
     flex-direction: row; margin: 0; padding: 2px 4px; border-width: 0; border-radius: 0;

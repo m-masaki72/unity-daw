@@ -127,6 +127,7 @@ namespace UniDAW.Composer
             int rpb = song != null ? System.Math.Max(1, song.rowsPerBeat) : 4;
             var claude = ctx.Assist.Claude;
             claude.ShownScope(out var scope);
+            var aiRows = claude.DiffRows(out int aiCh);
             for (int c = 0; c < chs.Length; c++)
             {
                 var ui = chs[c];
@@ -150,6 +151,11 @@ namespace UniDAW.Composer
                     s.root.EnableInClassList("fxonly", !cell.HasNote && !cell.IsOff && !cell.IsBlank);
                     s.root.EnableInClassList("cursor", c == ctx.State.cursorCh && i == ctx.State.cursorRow);
                     s.root.EnableInClassList("ai-scope", ClaudeAssist.InScope(scope, i, c));
+                    var dk = AiDiffKind.Whole;
+                    if (aiRows == null || c != aiCh || !aiRows.TryGetValue(i, out dk)) dk = AiDiffKind.Whole;
+                    s.root.EnableInClassList("ai-added", dk == AiDiffKind.Added);
+                    s.root.EnableInClassList("ai-removed", dk == AiDiffKind.Removed);
+                    s.root.EnableInClassList("ai-changed", dk == AiDiffKind.Changed);
                     s.root.EnableInClassList("locked", claude.IsBarLocked(i / (rpb * 4)));
                     s.root.EnableInClassList("prob", cell.probability < 100 || cell.HasCondition);
                     s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";

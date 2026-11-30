@@ -134,6 +134,7 @@ namespace UniDAW.Composer
             var claude = ctx.Assist.Claude;
             var review0 = claude.ReviewBase;
             claude.ShownScope(out var scope);
+            var aiRows = claude.DiffRows(out int aiCh);
             for (int r = 0; r < rows.Count; r++)
             {
                 var ui = rows[r];
@@ -158,6 +159,11 @@ namespace UniDAW.Composer
                     ui.g[c].EnableInClassList("commented", HasOpenComment(p, bar, c));
                     ui.g[c].EnableInClassList("review", review);
                     ui.g[c].EnableInClassList("ai-scope", ClaudeAssist.InScope(scope, r, c));
+                    var dk = AiDiffKind.Whole;
+                    if (aiRows == null || c != aiCh || !aiRows.TryGetValue(r, out dk)) dk = AiDiffKind.Whole;
+                    ui.g[c].EnableInClassList("ai-added", dk == AiDiffKind.Added);
+                    ui.g[c].EnableInClassList("ai-removed", dk == AiDiffKind.Removed);
+                    ui.g[c].EnableInClassList("ai-changed", dk == AiDiffKind.Changed);
                     ui.g[c].EnableInClassList("diff", review && !ghost && !cell.ContentEquals(review0.tracks[c].cells[r]));
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);

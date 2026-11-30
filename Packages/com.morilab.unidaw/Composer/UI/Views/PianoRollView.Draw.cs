@@ -186,6 +186,7 @@ namespace UniDAW.Composer
                 }
             }
             DrawReviewDiff(p, pat, ch, rpb * 4, notes);
+            DrawAiDiff(p, ch);
         }
 
         void DrawNote(Painter2D p, int from, int to, RollNote n, Color col, bool ghost, bool selected, bool warn)

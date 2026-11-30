@@ -79,14 +79,21 @@ namespace UniDAW.Composer
         /// <summary>コードが依頼前と変わったか。</summary>
         public bool ChordsChanged => chords != null && Pattern is Pattern p && (p.chords ?? "") != chords;
 
-        /// <summary>依頼の範囲のノートの、依頼前からの変化（開始行で対応を取る）。</summary>
-        public NoteDiff NoteChanges()
+        /// <summary>依頼の範囲にいまあるノート（ノートの依頼でなければ、書き込み先が無くなっていれば null）。</summary>
+        public List<RollNote> NotesNow()
+        {
+            var p = Pattern;
+            if (notes == null || p == null || request.scope.channel >= p.tracks.Length) return null;
+            return InRange(RollNotes.Extract(p, request.scope.channel), request.scope);
+        }
+
+        /// <summary>依頼の範囲のノートの、依頼前からの変化（開始行で対応を取る）。now を渡せばいまの代わりにそれと比べる。</summary>
+        public NoteDiff NoteChanges(List<RollNote> now = null)
         {
             var diff = new NoteDiff();
-            var p = Pattern;
-            if (notes == null || p == null || request.scope.channel >= p.tracks.Length) return diff;
+            now = now ?? NotesNow();
+            if (notes == null || now == null) return diff;
             var before = notes.ToDictionary(n => n.start);
-            var now = InRange(RollNotes.Extract(p, request.scope.channel), request.scope);
             foreach (var n in now)
             {
                 if (!before.TryGetValue(n.start, out var b)) diff.added.Add(n);
