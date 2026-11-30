@@ -38,6 +38,9 @@ namespace UniDAW.Composer
         Song builtSong;
         string builtKey;
         int selected = -1;
+        // AI の差分で、いまの順序表に無いエントリの影
+        readonly List<VisualElement> ghostViews = new List<VisualElement>();
+        string ghostKey;
 
         // ドラッグ
         int dragIndex = -1;
@@ -149,7 +152,53 @@ namespace UniDAW.Composer
                 }
                 selected = sel;
             }
+            UpdateAiDiff(song);
             UpdatePlayhead();
+        }
+
+        /// <summary>
+        /// AI の差分：書き換えが鳴るブロックに橙の帯（ミックス・マスターは曲全体）、曲構成は足したエントリを緑、
+        /// 消える側のエントリを赤の取り消し、いまの順序表に無いエントリは差し込み位置に影を出す。
+        /// </summary>
+        void UpdateAiDiff(Song song)
+        {
+            var claude = ctx.Assist.Claude;
+            var touched = claude.TouchedPatterns(out bool whole);
+            var order = claude.OrderChanges();
+            for (int i = 0; i < blockViews.Count; i++)
+            {
+                var v = blockViews[i];
+                var mark = order != null && i < order.entries.Length ? order.entries[i] : null;
+                v.EnableInClassList("ai-touched", touched != null && (whole || touched.Contains(blocks[i].pattern)));
+                v.EnableInClassList("ai-added", mark == AiDiffKind.Added);
+                v.EnableInClassList("ai-removed", mark == AiDiffKind.Removed);
+            }
+
+            string key = null;
+            if (order != null && order.ghosts.Count > 0)
+            {
+                var sb = new System.Text.StringBuilder().Append(zoom);
+                foreach (var g in order.ghosts) sb.Append('|').Append(g.at).Append(',').Append(g.pattern).Append(',').Append(g.kind);
+                key = sb.ToString();
+            }
+            if (key == ghostKey) return;
+            ghostKey = key;
+            foreach (var g in ghostViews) g.RemoveFromHierarchy();
+            ghostViews.Clear();
+            if (key == null) return;
+            int total = ArrangeLayout.TotalRows(blocks);
+            foreach (var (at, pattern, kind) in order.ghosts)
+            {
+                float x = (at < blocks.Count ? blocks[at].start : total) * zoom;
+                bool added = kind == AiDiffKind.Added;
+                var g = new Label(added ? $"+{pattern:X2}" : $"<s>{pattern:X2}</s>") { enableRichText = true, pickingMode = PickingMode.Ignore };
+                g.AddToClassList("cd-arrange-ghost");
+                g.AddToClassList(added ? "added" : "removed");
+                g.style.left = x - 1f;
+                g.style.top = LaneTop;
+                canvas.Add(g);
+                ghostViews.Add(g);
+            }
         }
 
         /// <summary>ブロックの作り直しが要る変化（並び・長さ・移調・名前・倍率）を 1 本の文字列にまとめる。</summary>
@@ -165,6 +214,9 @@ namespace UniDAW.Composer
         void Clear(Song song)
         {
             foreach (var v in blockViews) v.RemoveFromHierarchy();
+            foreach (var g in ghostViews) g.RemoveFromHierarchy();
+            ghostViews.Clear();
+            ghostKey = null;
             blockViews.Clear();
             blocks = new List<ArrangeLayout.Block>();
             notesCache.Clear();
@@ -180,6 +232,9 @@ namespace UniDAW.Composer
         {
             if (song != builtSong) notesCache.Clear();
             foreach (var v in blockViews) v.RemoveFromHierarchy();
+            foreach (var g in ghostViews) g.RemoveFromHierarchy();
+            ghostViews.Clear();
+            ghostKey = null;
             blockViews.Clear();
             blocks = next;
             builtSong = song;

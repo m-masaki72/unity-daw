@@ -33,6 +33,8 @@ namespace UniDAW.Composer
         // 案を書き込んだ後の範囲のノートとコード（依頼前を鳴らす間の差分の相手、Tab で案へ戻す中身）。却下・手直しも含む
         List<RollNote> afterNotes;
         string afterChords;
+        // ミックス・マスター・音色・曲構成の案の姿（依頼前を鳴らす間の比べる相手）
+        AiChange afterWhole;
         // 依頼前へ切り替える直前の案（-1 は無し）
         int afterChosen = -1;
         readonly HashSet<string> accepted = new HashSet<string>();
@@ -42,6 +44,7 @@ namespace UniDAW.Composer
         {
             afterNotes = null;
             afterChords = null;
+            afterWhole = null;
             afterChosen = -1;
             accepted.Clear();
             diffClosed = false;
@@ -59,10 +62,16 @@ namespace UniDAW.Composer
             else if (was >= 0) SnapAfter();
         }
 
-        /// <summary>今の範囲のノートとコードを「案の姿」として控える（ノートの依頼のとき）。</summary>
+        /// <summary>今の姿を「案の姿」として控える（ノートの依頼は範囲のノートとコード、ほかは書き換える対象まるごと）。</summary>
         void SnapAfter()
         {
-            if (change == null || !ClaudePrompt.IsNoteTarget(change.request.target)) return;
+            if (change == null) return;
+            if (!ClaudePrompt.IsNoteTarget(change.request.target))
+            {
+                if (change.request.target != AiTarget.Master || s.Song.master != null)
+                    afterWhole = AiChange.Capture(s.Song, change.request, s.Song.master, change.instrument);
+                return;
+            }
             var p = change.Pattern;
             if (p == null) return;
             afterChords = p.chords ?? "";
@@ -104,6 +113,95 @@ namespace UniDAW.Composer
             foreach (var n in d.removed) rows[n.start] = AiDiffKind.Removed;
             foreach (var x in d.changed) rows[x.before.start] = AiDiffKind.Changed;
             return rows;
+        }
+
+        // ---- ミックス・マスター・音色・曲構成：比べる相手 -----------------------------------
+
+        /// <summary>比べる相手（案を鳴らしているときは依頼前、依頼前を鳴らしているときは控えた案）。その対象の差分を出さないときは null。</summary>
+        AiChange CompareWith(AiTarget target)
+        {
+            if (!DiffLive || change.request.target != target || accepted.Contains(new AiDiffItem(AiDiffKind.Whole).Key)) return null;
+            return Chosen >= 0 ? change : afterWhole;
+        }
+
+        /// <summary>比べる相手の呼び名（ツールチップ用）。</summary>
+        public string CompareCaption => Chosen >= 0 ? Loc.T("依頼前", "Before") : Loc.T("案", "Idea");
+
+        /// <summary>ミキサーのチャンネル ch の比べる相手（無ければ null）。</summary>
+        public ChannelMix MixCompare(int ch)
+        {
+            var c = CompareWith(AiTarget.Mix);
+            return c?.mixer != null && ch >= 0 && ch < c.mixer.Count ? c.mixer[ch] : null;
+        }
+
+        /// <summary>Send FX の比べる相手（無ければ null）。</summary>
+        public SongEffects EffectsCompare => CompareWith(AiTarget.Mix)?.effects;
+
+        /// <summary>マスターの比べる相手（無ければ null）。</summary>
+        public SongMaster MasterCompare => CompareWith(AiTarget.Master)?.master;
+
+        /// <summary>楽器 index の比べる相手（AI が書き換えた楽器でなければ null）。</summary>
+        public Instrument InstrumentCompare(int index)
+        {
+            var c = CompareWith(AiTarget.Instrument);
+            return c != null && c.instrument == index ? c.instrumentBefore : null;
+        }
+
+        /// <summary>
+        /// 順序表の差分（曲構成の依頼）。依頼前と案を (パターン, 移調) の並びで突き合わせ、
+        /// いまの順序表の各エントリの印と、いまの順序表に無い側のエントリ（影）を返す。差分を出さないときは null。
+        /// </summary>
+        public OrderDiff OrderChanges()
+        {
+            var c = CompareWith(AiTarget.Structure);
+            if (c?.order == null) return null;
+            var song = s.Song;
+            var now = new List<(int, int)>();
+            for (int i = 0; i < song.order.Count; i++) now.Add((song.PatternAtOrder(i), song.TransposeAtOrder(i)));
+            var other = new List<(int, int)>();
+            for (int i = 0; i < c.order.Count; i++) other.Add((c.order[i], i < c.transpose.Count ? c.transpose[i] : 0));
+            // 案を鳴らしているとき：いまにだけある＝足した、相手にだけある＝消した。依頼前を鳴らしているときは逆
+            bool nowIsIdea = Chosen >= 0;
+            return OrderDiff.Of(other, now, nowIsIdea ? AiDiffKind.Added : AiDiffKind.Removed, nowIsIdea ? AiDiffKind.Removed : AiDiffKind.Added);
+        }
+
+        /// <summary>
+        /// 曲全体の変更帯：AI が書き換えたものが鳴るパターン（ノートの依頼は書き込み先、音色はその楽器を使うパターン）。
+        /// ミックス・マスターは曲全体（whole = true）。差分を出さないときは null。
+        /// </summary>
+        public HashSet<int> TouchedPatterns(out bool whole)
+        {
+            whole = false;
+            if (!DiffLive) return null;
+            var song = s.Song;
+            switch (change.request.target)
+            {
+                case AiTarget.Mix:
+                case AiTarget.Master:
+                    if (CompareWith(change.request.target) == null) return null;
+                    whole = true;
+                    return new HashSet<int>();
+                case AiTarget.Instrument:
+                {
+                    if (CompareWith(AiTarget.Instrument) == null) return null;
+                    var set = new HashSet<int>();
+                    for (int pi = 0; pi < song.patterns.Count; pi++)
+                        if (UsesInstrument(song.patterns[pi], change.instrument)) set.Add(pi);
+                    return set;
+                }
+                case AiTarget.Structure:
+                    return null;
+                default:
+                    return ChangeItems().Count > 0 ? new HashSet<int> { change.request.scope.pattern } : null;
+            }
+        }
+
+        static bool UsesInstrument(Pattern p, int instrument)
+        {
+            foreach (var t in p.tracks)
+                foreach (var cell in t.cells)
+                    if (cell.HasNote && cell.instrument == instrument) return true;
+            return false;
         }
 
         /// <summary>依頼前のコードと、案のコード（依頼前を鳴らしている間は控えた方）。</summary>

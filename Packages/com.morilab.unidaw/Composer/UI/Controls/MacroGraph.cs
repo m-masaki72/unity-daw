@@ -25,7 +25,11 @@ namespace UniDAW.Composer
         static readonly Color ReleaseColor = new Color(0.95f, 0.62f, 0.32f);
         static readonly Color LaneBg = new Color(0.12f, 0.12f, 0.15f);
 
+        static readonly Color CompareFill = new Color(1f, 0.62f, 0.25f, 0.16f);
+
         Sequence seq = new Sequence();
+        // 比べる相手の形（AI の差分。同じなら null）
+        int[] compare;
         int min, max = 15;
         Color barColor = new Color(0.4f, 0.6f, 1f);
         bool drawing;
@@ -65,8 +69,17 @@ namespace UniDAW.Composer
             MarkDirtyRepaint();
         }
 
+        /// <summary>比べる相手の形（AI の差分）を薄く重ねる。今の形と同じか null なら消す。SetData の後に呼ぶ。</summary>
+        public void SetCompare(int[] values)
+        {
+            if (values != null && seq.values.AsSpan().SequenceEqual(values)) values = null;
+            if (values == compare || (values != null && compare != null && values.AsSpan().SequenceEqual(compare))) return;
+            compare = values != null ? (int[])values.Clone() : null;
+            MarkDirtyRepaint();
+        }
+
         int Length => seq.values.Length;
-        int VisibleColumns => Math.Min(MaxLength, Math.Max(MinColumns, Length + GhostColumns));
+        int VisibleColumns => Math.Min(MaxLength, Math.Max(MinColumns, Math.Max(Length, compare?.Length ?? 0) + GhostColumns));
         float GraphH => Math.Max(1f, contentRect.height - 2 * LaneH - Gap);
         float ColW => contentRect.width / Math.Max(1, columns);
 
@@ -243,6 +256,15 @@ namespace UniDAW.Composer
                 }
                 Fader.Rect(p, c * cw + 1, top, Mathf.Max(1f, cw - 2), h, col);
             }
+
+            // 比べる相手の形：薄い塗りと、値の高さの橙の線
+            if (compare != null)
+                for (int c = 0; c < compare.Length && c < columns; c++)
+                {
+                    float y = YOf(Mathf.Clamp(compare[c], min, max));
+                    Fader.Rect(p, c * cw + 1, Mathf.Min(y, zero), Mathf.Max(1f, cw - 2), Mathf.Abs(zero - y), CompareFill);
+                    Fader.Rect(p, c * cw, y - 1f, cw, 2f, Fader.CompareColor);
+                }
 
             // ループ / リリースのレーン
             float ly = gh + Gap, ry = ly + LaneH;

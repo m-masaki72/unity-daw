@@ -15,11 +15,13 @@ namespace UniDAW.Composer
         static readonly Color FillColor = new Color(0.35f, 0.5f, 0.85f, 0.55f);
         static readonly Color ThumbColor = new Color(0.82f, 0.84f, 0.9f);
         static readonly Color ZeroColor = new Color(1f, 1f, 1f, 0.18f);
+        internal static readonly Color CompareColor = new Color(1f, 0.62f, 0.25f, 0.95f);
         const float Thumb = 10f, Groove = 4f, FineFactor = 0.1f;
 
         readonly bool vertical, bipolar;
         readonly float min, max, defaultValue, wheelStep;
         float value, startValue, startPointer;
+        float? compare;
         bool dragging;
 
         /// <summary>ドラッグ・ホイール中の値（ライブ反映用）。</summary>
@@ -54,6 +56,18 @@ namespace UniDAW.Composer
             if (dragging) return;
             Show(v);
         }
+
+        /// <summary>比べる相手の値（AI の差分）。今の値とほぼ同じなら出さない。null で消す。</summary>
+        public void SetCompare(float? v)
+        {
+            if (v.HasValue && Mathf.Abs(v.Value - value) <= (max - min) * 0.002f) v = null;
+            if (v == compare) return;
+            compare = v;
+            MarkDirtyRepaint();
+        }
+
+        /// <summary>比べる相手の値（印が無ければ null）。</summary>
+        public float? Compare => compare;
 
         void Show(float v)
         {
@@ -124,6 +138,7 @@ namespace UniDAW.Composer
                 float y0 = Y(z), y1 = Y(t);
                 Rect(p, cx - Groove * 0.5f, Mathf.Min(y0, y1), Groove, Mathf.Abs(y1 - y0), FillColor);
                 if (bipolar) Rect(p, 2, y0 - 0.5f, r.width - 4, 1, ZeroColor);
+                if (compare.HasValue) Rect(p, 0, Y(Norm(Mathf.Clamp(compare.Value, min, max))) - 1f, r.width, 2, CompareColor);
                 Rect(p, 1, y1 - Thumb * 0.5f, r.width - 2, Thumb, ThumbColor);
                 Rect(p, 3, y1 - 0.5f, r.width - 6, 1, TrackColor);
             }
@@ -135,6 +150,7 @@ namespace UniDAW.Composer
                 float x0 = X(z), x1 = X(t);
                 Rect(p, Mathf.Min(x0, x1), cy - Groove * 0.5f, Mathf.Abs(x1 - x0), Groove, FillColor);
                 if (bipolar) Rect(p, x0 - 0.5f, 1, 1, r.height - 2, ZeroColor);
+                if (compare.HasValue) Rect(p, X(Norm(Mathf.Clamp(compare.Value, min, max))) - 1f, 0, 2, r.height, CompareColor);
                 Rect(p, x1 - Thumb * 0.3f, 1, Thumb * 0.6f, r.height - 2, ThumbColor);
             }
         }

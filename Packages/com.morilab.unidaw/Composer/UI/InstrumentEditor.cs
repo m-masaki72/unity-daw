@@ -178,6 +178,9 @@ namespace UniDAW.Composer
             var seq = inst?.GetMacro(kind) ?? new Sequence();
             Instrument.MacroRange(kind, out int min, out int max);
             graph.SetData(seq, min, max, MacroColors[(int)kind]);
+            // AI の差分：比べる相手（依頼前 / 案）の形を薄く重ねる
+            var cmp = ctx.Assist.Claude.InstrumentCompare(sel);
+            graph.SetCompare(cmp?.GetMacro(kind)?.values);
             seqField.SyncValue(seq.ToString());
             info.text = Loc.T($"{ctx.State.ChannelName(ctx.State.cursorCh)} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{ctx.State.ChannelName(ctx.State.cursorCh)} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}")
                         + (voiceNote != null ? "\n" + voiceNote : "");
@@ -188,6 +191,7 @@ namespace UniDAW.Composer
             {
                 var w = inst?.PlayWave ?? Instrument.DefaultWave;
                 waveGraph.SetData(new Sequence { values = (int[])w.Clone() }, 0, 15, WaveColor);
+                waveGraph.SetCompare(cmp?.PlayWave);
                 waveField.SyncValue(Instrument.WaveToText(w));
             }
         }

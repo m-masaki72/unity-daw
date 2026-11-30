@@ -23,6 +23,7 @@ namespace UniDAW.Composer
         readonly float min, max, defaultValue, wheelStep;
         readonly Func<float, string> format;
         float value, startValue, startPointer;
+        float? compare;
         bool dragging;
 
         public event Action<float> Dragged;
@@ -74,6 +75,20 @@ namespace UniDAW.Composer
         {
             if (IsDragging) return;
             Show(v);
+        }
+
+        /// <summary>
+        /// 比べる相手の値（AI の差分）：つまみの外に橙の印を描き、値の文字を橙にして相手の値をツールチップに出す。
+        /// 今の値とほぼ同じなら出さない。null で消す。caption は「前」「案」など。
+        /// </summary>
+        public void SetCompare(float? v, string caption = null)
+        {
+            if (v.HasValue && Mathf.Abs(v.Value - value) <= (max - min) * 0.002f) v = null;
+            valueLabel.EnableInClassList("ai-diff", v.HasValue);
+            valueLabel.tooltip = v.HasValue ? $"{caption} {format(v.Value)}" : null;
+            if (v == compare) return;
+            compare = v;
+            dial.MarkDirtyRepaint();
         }
 
         void Show(float v)
@@ -157,6 +172,18 @@ namespace UniDAW.Composer
                 p.strokeColor = ArcColor;
                 p.BeginPath();
                 p.Arc(c, rad, Mathf.Min(a0, a1), Mathf.Max(a0, a1));
+                p.Stroke();
+            }
+
+            if (compare.HasValue)
+            {
+                float ca = AngleOf(Mathf.Clamp(compare.Value, min, max)) * Mathf.Deg2Rad;
+                var cd = new Vector2(Mathf.Cos(ca), Mathf.Sin(ca));
+                p.lineWidth = 2f;
+                p.strokeColor = Fader.CompareColor;
+                p.BeginPath();
+                p.MoveTo(c + cd * (rad - 2.5f));
+                p.LineTo(c + cd * (rad + 2.5f));
                 p.Stroke();
             }
 

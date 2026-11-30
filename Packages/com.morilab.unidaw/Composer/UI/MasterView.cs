@@ -24,6 +24,7 @@ namespace UniDAW.Composer
         readonly ComposerContext ctx;
         readonly ToggleChip onChip, limitChip;
         readonly Fader[] faders = new Fader[SongMaster.ParamCount];
+        string compareCaption = "";
         readonly Label[] values = new Label[SongMaster.ParamCount];
         readonly Label reduction, status, report, liveText, abText;
         readonly ToggleChip abChip;
@@ -150,8 +151,13 @@ namespace UniDAW.Composer
             bool has = m.Master != null;
             onChip.Value = m.Enabled;
             limitChip.Value = m.Limiter;
+            var cmpMaster = ctx.Assist.Claude.MasterCompare;
+            compareCaption = ctx.Assist.Claude.CompareCaption;
             for (int i = 0; i < faders.Length; i++)
+            {
                 if (!faders[i].IsDragging) faders[i].SetValueWithoutNotify(m.Get(Params[i].p));
+                faders[i].SetCompare(cmpMaster?.Get(Params[i].p));
+            }
             target.Text = Loc.T("目標 ", "Target ") + m.TargetLufs.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " LUFS";
             analyze.SetEnabled(has && !m.Busy);
             match.SetEnabled(has && !m.Busy && !ctx.Session.IsReadOnly);
@@ -210,7 +216,10 @@ namespace UniDAW.Composer
             for (int i = 0; i < faders.Length; i++)
             {
                 string t = SongMaster.FormatParam(Params[i].p, faders[i].Value);
+                var cmp = faders[i].Compare;
                 if (values[i].text != t) values[i].text = t;
+                values[i].tooltip = cmp.HasValue ? $"{compareCaption} {SongMaster.FormatParam(Params[i].p, cmp.Value)}" : null;
+                values[i].EnableInClassList("ai-diff", cmp.HasValue);
             }
             string g = "GR " + (grHold > -0.05f ? "0.0" : grHold.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) + " dB";
             if (reduction.text != g) reduction.text = g;

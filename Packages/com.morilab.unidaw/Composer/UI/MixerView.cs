@@ -367,6 +367,8 @@ namespace UniDAW.Composer
         public void Refresh()
         {
             var m = ctx.Mixer;
+            var claude = ctx.Assist.Claude;
+            string cap = claude.CompareCaption;
             for (int c = 0; c < strips.Length; c++)
             {
                 var s = strips[c];
@@ -375,6 +377,13 @@ namespace UniDAW.Composer
                 s.delay.SetValueWithoutNotify(m.SendLevel(c, SendKind.Delay));
                 s.reverb.SetValueWithoutNotify(m.SendLevel(c, SendKind.Reverb));
                 for (int i = 0; i < s.param.Length; i++) s.param[i].SetValueWithoutNotify(m.Param(c, (MixParam)i));
+                // AI の差分：比べる相手（依頼前 / 案）の位置に橙の印
+                var mc = claude.MixCompare(c);
+                s.volume.SetCompare(mc?.volumeDb);
+                s.pan.SetCompare(mc?.pan, cap);
+                s.delay.SetCompare(mc?.Send(SendKind.Delay), cap);
+                s.reverb.SetCompare(mc?.Send(SendKind.Reverb), cap);
+                for (int i = 0; i < s.param.Length; i++) s.param[i].SetCompare(mc?.Get((MixParam)i), cap);
                 // トリガー元自身は下げない
                 s.param[(int)MixParam.Duck].SetEnabled(c != m.SidechainSource);
                 s.mute.EnableInClassList("on", m.IsMuted(c));
@@ -383,7 +392,12 @@ namespace UniDAW.Composer
                 s.root.EnableInClassList("silenced", m.IsSilenced(c));
             }
             master.SetValueWithoutNotify(m.MasterDb);
-            for (int i = 0; i < fxKnobs.Length; i++) fxKnobs[i].SetValueWithoutNotify(m.Fx((FxParam)i));
+            var fc = claude.EffectsCompare;
+            for (int i = 0; i < fxKnobs.Length; i++)
+            {
+                fxKnobs[i].SetValueWithoutNotify(m.Fx((FxParam)i));
+                fxKnobs[i].SetCompare(fc?.Get((FxParam)i), cap);
+            }
             delayTime.Text = SongEffects.DelayBeatNames[m.DelayChoice];
             pingPong.Value = m.PingPong;
             scSource.Text = "← " + ctx.State.ChannelName(m.SidechainSource);
@@ -407,8 +421,12 @@ namespace UniDAW.Composer
         {
             foreach (var s in strips)
             {
-                SetText(s.db, ChannelMix.FormatDb(s.volume.Value));
+                // AI の差分は比べる相手からの差を添える
+                var cmp = s.volume.Compare;
+                string t = ChannelMix.FormatDb(s.volume.Value);
+                SetText(s.db, cmp.HasValue ? $"{t}\n{s.volume.Value - cmp.Value:+0.0;-0.0}" : t);
                 s.db.EnableInClassList("moved", s.volume.Value != 0f);
+                s.db.EnableInClassList("ai-diff", cmp.HasValue);
             }
             SetText(masterDb, ChannelMix.FormatDb(master.Value));
             masterDb.EnableInClassList("moved", master.Value != 0f);

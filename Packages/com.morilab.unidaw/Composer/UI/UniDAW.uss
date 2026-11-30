@@ -728,6 +728,14 @@
 .cd-assist-cands { margin-top: 6px; padding: 4px 6px; border-width: 1px; border-radius: 3px; border-color: rgb(58, 62, 74); background-color: rgb(36, 38, 48); }
 .cd-assist-cand-name { min-width: 56px; -unity-text-align: middle-center; -unity-font-style: bold; color: rgb(220, 224, 240); }
 /* 案ごとの数値の表 */
+/* AI の差分：ミキサー・マスターの値、アレンジ帯 */
+.cd-knob .cd-knob-val.ai-diff, .cd-strip-db.ai-diff, .cd-send-val.ai-diff { color: rgb(255, 170, 90); }
+.cd-arrange-block.ai-touched { border-top-width: 3px; border-top-color: rgb(255, 160, 70); }
+.cd-arrange-block.ai-added { border-width: 2px; border-color: rgb(110, 225, 140); background-color: rgba(60, 150, 90, 0.55); }
+.cd-arrange-block.ai-removed { border-width: 2px; border-color: rgb(255, 110, 110); opacity: 0.5; }
+.cd-arrange-ghost { position: absolute; bottom: 2px; width: 22px; margin-left: -10px; padding: 0; font-size: 9px; -unity-text-align: upper-center; border-left-width: 2px; border-right-width: 2px; border-radius: 2px; }
+.cd-arrange-ghost.added { color: rgb(130, 235, 160); border-color: rgb(110, 225, 140); background-color: rgba(60, 150, 90, 0.35); }
+.cd-arrange-ghost.removed { color: rgb(255, 140, 140); border-color: rgb(255, 110, 110); background-color: rgba(150, 50, 50, 0.35); }
 /* 変更欄 */
 .cd-assist-changes { margin-top: 6px; padding-top: 4px; border-top-width: 1px; border-color: rgb(58, 62, 74); }
 .cd-assist-change-head { flex-grow: 1; flex-shrink: 1; white-space: normal; color: rgb(200, 205, 225); font-size: 10px; }

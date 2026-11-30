@@ -108,6 +108,44 @@ namespace UniDAW.Composer
             a.pitch == b.pitch && a.length == b.length && a.cell.instrument == b.cell.instrument && a.cell.volume == b.cell.volume;
     }
 
+    /// <summary>
+    /// 順序表の差分：いまの順序表の各エントリの印（Added / Removed、変わらなければ null）と、
+    /// いまの順序表に無い側のエントリ（影。at 番目のエントリの前に入る位置）。
+    /// </summary>
+    public sealed class OrderDiff
+    {
+        public AiDiffKind?[] entries;
+        public readonly List<(int at, int pattern, AiDiffKind kind)> ghosts = new List<(int, int, AiDiffKind)>();
+
+        public bool IsEmpty => ghosts.Count == 0 && entries.All(e => e == null);
+
+        /// <summary>
+        /// other（比べる相手）と now を最長共通部分列で突き合わせる。now にだけあるエントリは nowOnly、
+        /// other にだけあるエントリは影として otherOnly の印を付ける。
+        /// </summary>
+        public static OrderDiff Of(List<(int, int)> other, List<(int, int)> now, AiDiffKind nowOnly, AiDiffKind otherOnly)
+        {
+            int n = other.Count, m = now.Count;
+            var len = new int[n + 1, m + 1];
+            for (int i = n - 1; i >= 0; i--)
+                for (int j = m - 1; j >= 0; j--)
+                    len[i, j] = other[i].Equals(now[j]) ? len[i + 1, j + 1] + 1 : System.Math.Max(len[i + 1, j], len[i, j + 1]);
+            var d = new OrderDiff { entries = new AiDiffKind?[m] };
+            int a = 0, b = 0;
+            while (a < n || b < m)
+            {
+                if (a < n && b < m && other[a].Equals(now[b]))
+                {
+                    a++;
+                    b++;
+                }
+                else if (b < m && (a >= n || len[a, b + 1] > len[a + 1, b])) d.entries[b++] = nowOnly;
+                else d.ghosts.Add((b, other[a++].Item1, otherOnly));
+            }
+            return d;
+        }
+    }
+
     /// <summary>ノートの差分：足した・消した・変えた（高さ・長さ・楽器・音量）。</summary>
     public sealed class NoteDiff
     {

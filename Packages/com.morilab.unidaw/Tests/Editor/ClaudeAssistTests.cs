@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -342,6 +343,21 @@ namespace UniDAW.Tests
                 Assert.AreEqual((-6f, -4f), (song.mixer[1].volumeDb, song.mixer[1].eqLowDb));
                 Assert.AreEqual(3, song.effects.sidechainSource);
 
+                // 差分：案を鳴らしている間は依頼前、Tab で依頼前を鳴らしている間は案と比べる
+                Assert.AreEqual(0f, c.MixCompare(1).volumeDb);
+                Assert.IsNotNull(c.EffectsCompare);
+                Assert.IsNull(c.MasterCompare);
+                CollectionAssert.IsEmpty(c.TouchedPatterns(out bool whole));
+                Assert.IsTrue(whole, "ミックスは曲全体");
+                Assert.IsTrue(c.ToggleBefore());
+                Assert.AreEqual(0f, song.mixer[1].volumeDb);
+                Assert.AreEqual(-6f, c.MixCompare(1).volumeDb, "依頼前を鳴らす間は案と比べる");
+                Assert.IsTrue(c.ToggleBefore());
+                Assert.AreEqual(-6f, song.mixer[1].volumeDb);
+                c.AcceptAllChanges();
+                Assert.IsNull(c.MixCompare(1));
+                Assert.IsNull(c.TouchedPatterns(out _));
+
                 song.mixer[1].mute = false;
                 Assert.IsTrue(c.Choose(-1));
                 Assert.AreEqual((0f, 0f), (song.mixer[1].volumeDb, song.mixer[1].eqLowDb));
@@ -352,6 +368,25 @@ namespace UniDAW.Tests
                 Object.DestroyImmediate(w);
                 Object.DestroyImmediate(song);
             }
+        }
+
+        [Test]
+        public void OrderDiff_MatchesEntriesAndPlacesGhosts()
+        {
+            // 依頼前 A B C → 案 A X C C'（C' は移調違い）：X と C' を足し、B を消した
+            var before = new List<(int, int)> { (0, 0), (1, 0), (2, 0) };
+            var idea = new List<(int, int)> { (0, 0), (5, 0), (2, 0), (2, 3) };
+            var d = OrderDiff.Of(before, idea, AiDiffKind.Added, AiDiffKind.Removed);
+            CollectionAssert.AreEqual(new AiDiffKind?[] { null, AiDiffKind.Added, null, AiDiffKind.Added }, d.entries);
+            Assert.AreEqual(1, d.ghosts.Count);
+            Assert.AreEqual((1, 1, AiDiffKind.Removed), d.ghosts[0], "B は 1 番目の前に影");
+
+            // 依頼前を鳴らしているとき：いまの B が案で消え、案の X・C' は影
+            d = OrderDiff.Of(idea, before, AiDiffKind.Removed, AiDiffKind.Added);
+            CollectionAssert.AreEqual(new AiDiffKind?[] { null, AiDiffKind.Removed, null }, d.entries);
+            Assert.AreEqual(2, d.ghosts.Count);
+            Assert.AreEqual((3, 2, AiDiffKind.Added), d.ghosts[1], "C' は末尾に影");
+            Assert.IsTrue(OrderDiff.Of(before, before, AiDiffKind.Added, AiDiffKind.Removed).IsEmpty);
         }
 
         static string Master(float lo, float width, float ratio, string limiter = "true") =>
