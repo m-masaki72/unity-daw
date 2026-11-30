@@ -43,7 +43,7 @@ UniDAW is a DAW for making music with Unity as the editor. It combines the stren
   - Instruments belong to places: a number in the tracker's instrument column is a **change point** from that row on, and notes carry no instrument; they play with the instrument of where they sit (deleting or moving a note keeps the change point, and notes moved in the piano roll or written by AI take the instrument of their new place). A change point in the middle of a note applies from the next note. Every pattern starts with an instrument (if an edit removes it, the previous instrument is filled in). Only noise (drums) keeps an instrument per note. FamiTracker / MIDI import duplicates patterns that are played with different carried instruments so they sound the same
   - Lower zone (F3 / Ctrl+Alt+E to toggle, drag the border to resize)
   - The left zone (pattern list, Ctrl+Alt+L) and right zone (Ctrl+Alt+R) can also be resized by dragging their borders and closed by double-clicking. LEFT / ARRANGE / LOWER / RIGHT at the right end of the toolbar toggle them too
-  - The right zone always shows a summary of the cursor position (channel, row, note, instrument) at the top, and below it tabs for **Inspector** (cell, instrument, Song settings) / **Assist** (input assistance)
+  - The right zone always shows a summary of the cursor position (channel, row, note, instrument) at the top, and below it tabs for **Inspector** (cell, instrument, Song settings) / **Assist** (ask Claude, bar comments) / **Tools** (scale fix, backing, melody)
   - The status bar shows the result of the last action on the left (fades after a few seconds) and what can be done at the cursor on the right. F1 or the ? at the right end of the toolbar overlays the key command list (Esc closes it). The section for the current view comes first, framed, and a search box filters it (space-separated terms are ANDed)
   - With no Song open, the center shows a start screen (New Song / Open… / Import MIDI… / Demo Songs… and the Songs in the project). It never opens a demo song on its own
   - An arrange band above the editing area (Ctrl+Alt+A to toggle, drag the border to resize; blocks stretch to its height)
@@ -110,7 +110,7 @@ Switch the UI language (日本語 / English) with ≡ menu → Language. The fir
 | Alt+C | Toggle the metronome |
 | Ctrl+Alt+E | Toggle the lower zone (mixer / instrument editor / master) |
 | Ctrl+Alt+A | Toggle the arrange band |
-| Ctrl+Alt+L / Ctrl+Alt+R | Toggle the left zone (pattern list) / right zone (Inspector / Assist) |
+| Ctrl+Alt+L / Ctrl+Alt+R | Toggle the left zone (pattern list) / right zone (Inspector / Assist / Tools) |
 
 > **Playback start**: set it by clicking / dragging the ruler above the piano roll, clicking a row number in the tracker, or clicking the ruler of the arrange band (that row of that entry; also the block's right-click "Set the playback start here (top)"). It shows as a green triangle, a green row number, and a green line in the arrange band. The start is remembered as "arrangement (order entry) + row". Song playback starts at that row of that entry, and it doesn't change when follow moves the view to another entry. Cycle playback starts from that row if the shown pattern has the start. The marker only shows while its entry is shown (even when the same pattern appears many times). Selecting an entry in the arrange band moves the start to its top. The marker sticks to its entry: inserting, duplicating and moving order entries carry it along, and replacing the entry's pattern keeps it on that entry. Removing its entry moves it to the top of the entry that slides in. Each order entry has its own ID, so the marker stays on the same entry across Undo / Redo (only if the entry itself is gone does it move to the nearest entry with the same pattern). Setting it during playback jumps there, so you can fix the middle of a pattern while listening.
 >
@@ -184,8 +184,8 @@ For Fx, choose the effect type (V duty, 4 vibrato, etc.) and draw values of that
 - **Match loudness**: sets GAIN to hit the target (-14 streaming / -16 / -11 game BGM / -9 / -23 broadcast) (the master and limiter are turned ON too; Ctrl+Z undoes)
 - **3 ideas from AI**: Claude looks at the analysis and makes three chains (same as "Mastering" in Assist; see "Suggestions from Claude")
 
-## Input assistance (Assist tab, works offline)
-Used from the **Assist** tab of the right zone. Everything can be undone with Ctrl+Z.
+## Input assistance (Tools tab, works offline)
+Used from the **Tools** tab of the right zone. Everything can be undone with Ctrl+Z.
 - **Scale**: the song's key (tonic + scale) is set under Song in the Inspector tab. The piano roll darkens rows outside the scale and highlights tonic rows.
   Conform snaps out-of-scale notes in the selection (or the cursor's channel) to the nearest note; Whole Pattern does it for all channels
 - **Chords → accompaniment**: spreads a per-pattern chord progression (`C G Am F`, `I V vi IV`, `Dm7 G7 Cmaj7 %`, `C/E`, etc.) evenly and
@@ -200,17 +200,23 @@ The sound chip (Famicom / Game Boy, DPCM, VRC6 / N163) and each channel's type a
 Every request starts with a chiptune craft reference (principles such as rhythm first, rests and open voicing; implied harmony on few channels via the Famichord, fast arpeggios, echo and channel sharing; game-music progressions; motif development; triangle bass; drum priority and grooves; instrument macro recipes; mixing; scene recipes and loop form) and one example pattern packed with these techniques. Over an API key this shared part and the system prompt get a 1-hour prompt cache, so later requests are cheaper and faster (the Console shows the tokens used as `[UniDAW] Claude input …, cache read …`).
 The request follows the role of the cursor's channel: a bass channel asks for a **bass** (built around the chord roots, rhythm locked to the kick), a sub channel for a counter-line or harmony, a backing channel for chords or arpeggios, and Noise for **drums** (kick, snare, hi-hat, toms and crash come back as GM drum numbers and are mapped to noise sounds and instruments).
 The channel with the cursor is the target, in the tracker and the piano roll alike.
-"Ask Claude" in the Assist tab runs top to bottom: ① what to ask for → ② how it should sound → ③ send → result. Pick ① with buttons (Write a part: Melody, Harmony, Bass, Drums, Chords, Melody+Chords / Whole song: Draft song, Structure / Finishing: Sound, Mix, Master, Critique). Below it you see what will happen and where it writes (pattern, channel, row range); part buttons move the cursor to that channel. ② shows an example for each kind of request, and the ③ button spells out what it will ask. Locked channels / bars, model, connection and the API key are folded under "More settings". Suggestions are written to the pattern and channel you asked about, so you can move the cursor while waiting for the reply. The range to write (the piano roll selection, otherwise Rows rows from the cursor) glows blue in the tracker, step and piano roll views, and "Ask Claude from here" in the bar right-click menu (right-click a step in the step view) sets it by bars.
-With Draft song selected, "Pick a template" fills the song-draft request box with a brief for a boss battle, field, town, dungeon, title screen, victory fanfare or game over (edit it before sending if you like).
+"Ask Claude" in the Assist tab runs top to bottom: **target → what it can do → ask in words → ideas**.
+- **Target**: pick an area (Part / Song / Sound / Mix) and a breadcrumb appears below it (e.g. `Pulse 2 · Sub › Pattern "A" › Rows 00–0F (from cursor)`). Part and Sound work on the cursor channel; the channel chip picks another one (and moves the cursor)
+- **What it can do**: buttons per area (Part: Write, Vary, Chords, + Chords / Song: Draft, Structure, Critique / Sound: Design, Tweak / Mix: Mix, Mastering). The selected one explains what will happen
+- **Ask in words**: the request box shows an example for each action and may be left empty. "History" puts an earlier action and request back (10 entries, until the window is closed)
+- **Ideas**: three ideas come back and the first is written in. Switch with `‹ #1 / 3 ›` (Ctrl+Alt+←→), "Original" returns to before the request, and "▶ Preview" plays from the start of the requested range. While an idea is written and the target is the same, the send button becomes "Refine #n" and revises that idea with the words in the request box ("New Request" starts over)
+
+Locked channels / bars, model, connection and the API key are folded under "Settings". Suggestions are written to the pattern and channel you asked about, so you can move the cursor while waiting for the reply. The range to write (the piano roll selection, otherwise the given number of rows from the cursor) glows blue in the tracker, step and piano roll views, and "Ask Claude from here" in the bar right-click menu (right-click a step in the step view) sets it by bars.
+With Draft selected, "Template" fills the song-draft request box with a brief for a boss battle, field, town, dungeon, title screen, victory fanfare or game over (edit it before sending if you like).
 **Structure** looks at the existing patterns and proposes sections such as Intro, Verse, Pre-chorus, Chorus, Interlude and Outro, plus an order (with key changes).
 New sections copy the closest existing pattern and get their bar count and chord progression; existing patterns are reused as they are.
-Switch between ideas and the state before the request with the candidate buttons or Ctrl+Alt+←→, then fill the sections with melody / bass / drum suggestions.
+Switch between ideas and the state before the request with ‹ › or Ctrl+Alt+←→, then fill the sections with melody / bass / drum suggestions.
 **Mix** looks at what each channel plays and the current mixer, and proposes three settings for volume, pan, EQ, DUCK, delay / reverb sends and the sidechain.
-Compare them with the candidate buttons or Ctrl+Alt+←→; mute / solo are left as they are.
+Compare them with ‹ › or Ctrl+Alt+←→; mute / solo are left as they are.
 **Mastering** (or "3 ideas from AI" in the Master tab) first analyzes the song without the master chain, then sends loudness, peak, bands, correlation, per-channel levels and observations,
 and gets three master chains (EQ, width, compressor, limiter). Each returned idea has its gain matched to the target loudness before it is written, so you compare tone without being fooled by level.
-**Instrument** proposes three versions of the four macros (volume, arpeggio, duty, pitch) of the instrument used on the cursor's channel, fitted to the tempo and ticks per second (values are clamped, at most 64 steps).
-**Review and next steps** looks at the whole song and returns what works, what to fix, and up to four follow-up requests you can send as they are. Pressing one moves to its pattern and channel and sends it (the review itself doesn't change the song).
+**Design** (Sound) proposes three versions of the four macros (volume, arpeggio, duty, pitch) of the instrument used on the cursor's channel, fitted to the tempo and ticks per second (values are clamped, at most 64 steps).
+**Critique** looks at the whole song and returns what works, what to fix, and up to four follow-up requests you can send as they are. Pressing one moves to its pattern and channel and sends it (the review itself doesn't change the song).
 Suggestions are written straight into the song and can be undone with Ctrl+Z. The model is Opus 5.5 (default, high quality) or Sonnet 5.5 (fast).
 
 ### Song draft
@@ -223,7 +229,7 @@ Melodies of later sections get the first melody attached so the motifs match. Ch
 - "Cancel" keeps everything written so far. Each step's write is one Undo
 
 ### Revising and locking
-- **Revise this idea**: gets three revisions of the written idea (melody, chords, instrument) using the words in the request box ("more bounce in the second half", etc.). "Original" goes back to before the first request
+- **Refine #n**: gets three revisions of the written idea (melody, chords, instrument) using the words in the request box ("more bounce in the second half", etc.). "Original" goes back to before the first request
 - **Lock**: turn on a channel chip (Pulse1 to Noise) and that channel won't be rewritten (drafts skip it too).
   Enter bars (1-based within the pattern, like `1, 3-4`) to keep the notes in those bars, cut notes that would run into them, and have the rest written to connect
 
@@ -240,9 +246,7 @@ Melodies of later sections get the first melody attached so the motifs match. Ch
 ### Automatic check and comparing ideas
 - **Automatic check and re-ask**: melody, bass, drum and chord replies are checked before they are written (no notes, starts outside the row range, two notes on one row, pitch outside the channel range / drum keys, notes in locked bars, more than 30% out-of-key notes, unreadable chords, an idea identical to an earlier one).
   If anything is found, Claude is asked once to fix it, with its previous answer and the problems attached; if the problems don't go down, the first answer is used. A line "Automatic check: found N, re-asked → M left" appears under the result
-- **Per-idea stats**: under the idea buttons, a table shows each idea's note count, in-key share, range, number of note lengths and rest share (drums: kick / snare / hat counts; chords: chord count). Click a row to switch to that idea
-- **Compare with / without knowledge**: turn the chip on to send the same request twice at once, with and without the shared knowledge, and list six ideas A1–A3 and B1–B3 (critiques stay single; requests cost twice as much).
-  Which side had the knowledge is hidden until you vote "A is better / B is better / About the same"; then it is revealed with the tokens used, and the running tally and the knowledge win rate are kept on this PC ("Reset tally" clears them)
+- **Per-idea stats**: under ‹ ›, a table shows each idea's note count, in-key share, range, number of note lengths and rest share (drums: kick / snare / hat counts; chords: chord count). Click a row to switch to that idea
 
 - The "Connection" chip chooses the route. **Auto** (default) uses the API if there is an API key, otherwise the local Claude Code
 - **Claude Code**: runs the installed `claude` command as `claude -p`. No API key needed; it uses the account logged into Claude Code (subscription etc.).

@@ -14,7 +14,7 @@ namespace UniDAW.Composer
     public enum LowerTab { Mixer = 0, Instrument = 1, Assist = 2, Arrange = 3, Master = 4 }
 
     /// <summary>右ゾーンのタブ。</summary>
-    public enum RightTab { Inspector = 0, Assist = 1 }
+    public enum RightTab { Inspector = 0, Assist = 1, Tools = 2 }
 
     /// <summary>
     /// コンポーザーの編集状態（ウィンドウにシリアライズされ、ドメインリロードを越えて残る）。
@@ -199,6 +199,8 @@ namespace UniDAW.Composer
         public float assistTemperature = 1f;
         public int assistSeed;
         public AiTarget aiTarget;
+        /// <summary>Assist の「できること」（<see cref="AiAction.All"/> の添字。対象と食い違えば対象の最初の操作として扱う）。</summary>
+        public int aiAction;
         public int aiModel;
         public string aiPrompt = "";
         /// <summary>Claude に書き換えさせないチャンネル（ビット）と小節（"1, 3-4"、パターン内の 1 始まり）。</summary>
@@ -208,8 +210,6 @@ namespace UniDAW.Composer
         public bool aiDraftAuto = true;
         /// <summary>曲の下書きの後、続けてミックス・マスタリング・講評まで頼む。</summary>
         public bool aiDraftFinish;
-        /// <summary>依頼を共通の音楽知識あり / なしの 2 通りで送り、ブラインドで聴き比べる。</summary>
-        public bool aiCompare;
 
         public Pattern CurrentPattern => song != null ? song.GetPattern(patternIndex) : null;
 
@@ -239,7 +239,8 @@ namespace UniDAW.Composer
             octave = Mathf.Clamp(octave, 0, MaxOctave);
             editStep = Mathf.Clamp(editStep, 0, MaxEditStep);
             if (lowerTab == LowerTab.Arrange || lowerTab == LowerTab.Assist) lowerTab = LowerTab.Mixer;
-            if (rightTab != RightTab.Assist) rightTab = RightTab.Inspector;
+            if (rightTab < RightTab.Inspector || rightTab > RightTab.Tools) rightTab = RightTab.Inspector;
+            aiAction = Mathf.Clamp(aiAction, 0, AiAction.All.Length - 1);
         }
     }
 }

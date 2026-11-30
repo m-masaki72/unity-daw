@@ -3,21 +3,22 @@ using UnityEngine.UIElements;
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// 右ゾーン：上にカーソル位置の要約（タブに関係なく常に表示）、その下を Inspector / Assist のタブで切り替える。
-    /// Inspector はセル・楽器・曲の設定、Assist は入力支援（スケール補正・伴奏・メロディ・Claude）。
+    /// 右ゾーン：上にカーソル位置の要約（タブに関係なく常に表示）、その下を Inspector / Assist / Tools のタブで切り替える。
+    /// Inspector はセル・楽器・曲の設定、Assist は Claude への依頼と小節コメント、Tools は Claude を使わない入力の道具（スケール補正・伴奏・メロディ）。
     /// </summary>
     public sealed class RightPanel : VisualElement
     {
-        static readonly string[] TabNames = { "Inspector", "Assist" };
+        static readonly string[] TabNames = { "Inspector", "Assist", "Tools" };
 
         readonly ComposerContext ctx;
         readonly Label summary;
         readonly SegmentedControl tabs;
-        readonly ScrollView inspectorPage, assistPage;
+        readonly ScrollView inspectorPage, assistPage, toolsPage;
         readonly CellInspector inspector;
         readonly InstrumentPanel instrumentPanel;
         readonly SongPanel songPanel;
         readonly AssistPanel assistPanel;
+        readonly ToolsPanel toolsPanel;
 
         public RightPanel(ComposerContext ctx)
         {
@@ -30,7 +31,7 @@ namespace UniDAW.Composer
 
             tabs = new SegmentedControl(TabNames, i => ctx.Session.ShowRightTab((RightTab)i));
             tabs.AddToClassList("cd-right-tabs");
-            tabs.tooltip = Loc.T("Inspector：セル・楽器・曲の設定 / Assist：入力支援（スケール補正・伴奏・メロディ・Claude）", "Inspector: cell, instrument and song settings / Assist: writing aids (scale fix, backing, melody, Claude)");
+            tabs.tooltip = Loc.T("Inspector：セル・楽器・曲の設定 / Assist：Claude に頼む・小節コメント / Tools：スケール補正・伴奏・メロディ", "Inspector: cell, instrument and song settings / Assist: ask Claude, bar comments / Tools: scale fix, backing, melody");
             Add(tabs);
 
             inspectorPage = Page();
@@ -40,6 +41,9 @@ namespace UniDAW.Composer
 
             assistPage = Page();
             assistPage.Add(assistPanel = new AssistPanel(ctx));
+
+            toolsPage = Page();
+            toolsPage.Add(toolsPanel = new ToolsPanel(ctx));
         }
 
         ScrollView Page()
@@ -57,6 +61,7 @@ namespace UniDAW.Composer
             tabs.SetIndex((int)tab);
             inspectorPage.style.display = tab == RightTab.Inspector ? DisplayStyle.Flex : DisplayStyle.None;
             assistPage.style.display = tab == RightTab.Assist ? DisplayStyle.Flex : DisplayStyle.None;
+            toolsPage.style.display = tab == RightTab.Tools ? DisplayStyle.Flex : DisplayStyle.None;
             if (st.song == null || st.CurrentPattern == null)
             {
                 summary.text = "—";
@@ -66,13 +71,16 @@ namespace UniDAW.Composer
             var c = st.CursorCell;
             string inst = c.instrument >= 0 ? $"Inst {c.instrument:X2}" : "Inst --";
             summary.text = $"{ctx.State.ChannelName(ch)}   Row {st.cursorRow:X2}   {NoteText.Format(c.note, ctx.State.Kind(ch))}   {inst}";
-            if (tab == RightTab.Inspector)
+            switch (tab)
             {
-                inspector.Refresh();
-                instrumentPanel.Refresh();
-                songPanel.Refresh();
+                case RightTab.Inspector:
+                    inspector.Refresh();
+                    instrumentPanel.Refresh();
+                    songPanel.Refresh();
+                    break;
+                case RightTab.Assist: assistPanel.Refresh(); break;
+                default: toolsPanel.Refresh(); break;
             }
-            else assistPanel.Refresh();
         }
     }
 }

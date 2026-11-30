@@ -180,19 +180,27 @@ namespace UniDAW.Tests
                 StringAssert.Contains("bass line", sent);
                 Assert.AreEqual("ベース＋コード", ClaudePrompt.TargetLabel(AiTarget.MelodyAndChords, song, 2));
 
-                // メニュー：パートを名指しする項目はカーソルもそのチャンネルへ
-                Assert.AreEqual(ClaudePrompt.Tasks.Length, ClaudePrompt.TaskNames.Length);
-                c.SetTask(1);
+                // 対象の区分 → パート（チャンネル）→ できること
+                c.SetAction(AiAction.First(AiArea.Part));
+                c.SetPartChannel(1);
                 Assert.AreEqual((AiTarget.Melody, 1), (w.State.aiTarget, w.State.cursorCh));
-                Assert.AreEqual("ハモリを書く（Pulse2）", ClaudePrompt.TaskLabel(w.State.aiTarget, song, w.State.cursorCh));
-                Assert.AreEqual(1, ClaudePrompt.TaskIndex(w.State.aiTarget, w.State.cursorCh));
-                c.SetTask(4);
-                Assert.AreEqual((AiTarget.Chords, 1), (w.State.aiTarget, w.State.cursorCh), "曲全体・カーソル基準の項目はカーソルを動かさない");
-                Assert.AreEqual("コード進行を直す", ClaudePrompt.TaskLabel(w.State.aiTarget, song, 1));
+                Assert.AreEqual(w.State.ChannelName(1) + "・" + ClaudePrompt.PartName(song, 1), c.PartLabel(1));
+                int vary = System.Array.FindIndex(AiAction.All, a => a.hint != null && a.target == AiTarget.Melody);
+                c.SetAction(vary);
+                Assert.AreEqual(vary, c.ActionIndex);
+                w.State.aiPrompt = "華やかに";
+                StringAssert.StartsWith(AiAction.All[vary].hint, c.CurrentRequest().text, "操作の指示を依頼の頭に足す");
+                StringAssert.EndsWith("華やかに", c.CurrentRequest().text);
+                c.SetArea(AiArea.Song);
+                Assert.AreEqual(AiArea.Song, c.Action.area);
+                Assert.AreEqual(1, w.State.cursorCh, "曲全体はカーソルを動かさない");
+                w.State.aiTarget = AiTarget.Chords;
+                Assert.AreEqual(AiTarget.Chords, c.Action.target);
                 c.UseDraftPreset(0);
                 Assert.AreEqual(AiTarget.Draft, w.State.aiTarget);
                 StringAssert.Contains("ボス戦", w.State.aiPrompt);
-                Assert.AreEqual(ClaudePrompt.Tasks.Length, System.Enum.GetValues(typeof(AiTarget)).Length + 3, "どの対象もメニューに出る");
+                foreach (AiTarget t in System.Enum.GetValues(typeof(AiTarget)))
+                    Assert.IsTrue(System.Array.Exists(AiAction.All, a => a.target == t), $"{t} の操作がある");
             }
             finally
             {
