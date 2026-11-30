@@ -491,6 +491,9 @@ namespace UniDAW.Composer
         /// <summary>編集中の楽器が鳴らす波形の種類を決める。</summary>
         public void SetVoice(InstrumentVoice v) => ModifyInstrument("Instrument Voice", i => i.voice = v);
 
+        /// <summary>編集中の楽器の表示の色（0 で自動）。</summary>
+        public void SetInstrumentColor(int color) => ModifyInstrument("Instrument Color", i => i.color = color);
+
         /// <summary>DPCM サンプルを末尾に足す（上限 <see cref="DpcmSample.MaxSamples"/>）。</summary>
         public void AddSample(DpcmSample smp)
         {
@@ -640,6 +643,8 @@ namespace UniDAW.Composer
                 var p = preset.Clone();
                 i.name = p.name;
                 foreach (MacroKind k in Enum.GetValues(typeof(MacroKind))) i.SetMacro(k, p.GetMacro(k));
+                i.voice = p.voice;
+                i.color = p.color;
             });
         }
 

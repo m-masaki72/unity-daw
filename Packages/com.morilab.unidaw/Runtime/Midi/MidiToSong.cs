@@ -55,7 +55,26 @@ namespace UniDAW.Midi
             public int vol;
             public int instrument;
             public int priority;
+            public int program;
             public bool drum;
+        }
+
+        /// <summary>
+        /// Program Change の音色がチャンネルの種類と違えば、その波形の種類を持つ楽器の複製を使う（無ければ作る）。
+        /// 例：矩形波のチャンネルに Saw Lead（81）のノート → 「Lead (Sawtooth)」。
+        /// </summary>
+        static int VoiceVariant(Song song, int baseIndex, InstrumentVoice voice, ChannelKind kind, Dictionary<(int, InstrumentVoice), int> made)
+        {
+            var src = song.GetInstrument(baseIndex);
+            if (src == null || voice == InstrumentVoice.Track || voice.ToKind() == kind) return baseIndex;
+            if (made.TryGetValue((baseIndex, voice), out int idx)) return idx;
+            var inst = src.Clone();
+            inst.voice = voice;
+            inst.name = $"{src.name} ({InstrumentVoices.Name(voice)})";
+            song.instruments.Add(inst);
+            idx = song.instruments.Count - 1;
+            made[(baseIndex, voice)] = idx;
+            return idx;
         }
 
         public static Song Import(byte[] smf, MidiImportOptions opt, string title, out MidiImportReport report)
@@ -84,7 +103,7 @@ namespace UniDAW.Midi
                 int e = (int)Math.Min(int.MaxValue / 2, Math.Round(n.endTick / ticksPerRow));
                 if (e <= r) e = r + 1;
                 int vol = opt.velocityToVolume ? Math.Max(1, Math.Min(15, (int)Math.Round(n.velocity / 127.0 * 15))) : 15;
-                return new RowNote { row = r, endRow = e, note = n.note + opt.transpose, vol = vol, instrument = instrument };
+                return new RowNote { row = r, endRow = e, note = n.note + opt.transpose, vol = vol, instrument = instrument, program = n.program };
             }
 
             var melodic = data.notes.Where(n => n.channel != 9).ToList();
@@ -182,6 +201,7 @@ namespace UniDAW.Midi
             int rpp = Math.Max(1, Math.Min(Pattern.MaxRows, opt.rowsPerPattern));
             int patternCount = (totalRows + rpp - 1) / rpp;
             var flat = new Cell[Song.BaseChannels, patternCount * rpp];
+            var variants = new Dictionary<(int, InstrumentVoice), int>();
             for (int c = 0; c < Song.BaseChannels; c++)
                 for (int r = 0; r < patternCount * rpp; r++)
                     flat[c, r] = Cell.Blank;
@@ -204,7 +224,8 @@ namespace UniDAW.Midi
                 {
                     var n = byRow[i];
                     int note = n.drum ? n.note : Math.Max(NoteText.MinNote, Math.Min(NoteText.MaxNote, n.note));
-                    var cell = Cell.NoteCell(note, n.instrument, n.vol < 15 ? n.vol : -1);
+                    int inst = n.drum ? n.instrument : VoiceVariant(song, n.instrument, SongToMidi.VoiceOfProgram(n.program), song.Kind(c), variants);
+                    var cell = Cell.NoteCell(note, inst, n.vol < 15 ? n.vol : -1);
                     flat[c, n.row] = cell;
                     report.placedNotes[c]++;
 

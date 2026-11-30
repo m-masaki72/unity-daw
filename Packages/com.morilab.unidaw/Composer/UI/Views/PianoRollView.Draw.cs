@@ -164,7 +164,7 @@ namespace UniDAW.Composer
             // ノート：ドラッグ中は移動・長さ変更後の姿を描く。折り返し部分は薄く繰り返す
             var notes = preview ?? Roll.Notes();
             var selected = previewSelection ?? Roll.Selection;
-            var col = ChColors[ch % ChColors.Length];
+            var track = pat.tracks[ch];
             for (int offset = 0; offset < len; offset += tl)
             {
                 foreach (var n in notes)
@@ -172,6 +172,10 @@ namespace UniDAW.Composer
                     int from = n.start + offset;
                     if (from >= len) continue;
                     int to = Math.Min(len, n.End + offset);
+                    // ノートの色はその場所で鳴る楽器の色（ドラッグ中は移動先の楽器）
+                    int at = Math.Max(0, Math.Min(tl - 1, n.start));
+                    int inst = n.cell.instrument >= 0 && (n.cell.instrumentOnce || !song.IsPitched(ch)) ? n.cell.instrument : InstrumentPlace.PlaceAt(track, at);
+                    var col = InstrumentColors.Of(song, ch, inst);
                     DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start), HardwareWarning.Any(song, ch, n.cell));
                 }
             }

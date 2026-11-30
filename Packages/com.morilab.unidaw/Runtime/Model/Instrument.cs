@@ -132,6 +132,10 @@ namespace UniDAW
         public int[] wave = Array.Empty<int>();
         /// <summary>鳴らす波形の種類（Track ならチャンネルに従う）。<see cref="Song.VoiceKind"/> で決まる。</summary>
         public InstrumentVoice voice;
+        /// <summary>表示の色（0 なら波形の種類で自動。決めたときは 0xRRGGBB に <see cref="ColorSet"/> を立てる）。</summary>
+        public int color;
+
+        public const int ColorSet = 0x1000000;
 
         public const int WaveLength = 32;
         /// <summary>波形を描いていない楽器の波形（4 ビットのサイン波）。</summary>
@@ -146,6 +150,28 @@ namespace UniDAW
 
         /// <summary>鳴らす波形（未設定・長さ違いは既定の波形）。</summary>
         public int[] WaveOrDefault => wave != null && wave.Length == WaveLength ? wave : DefaultWave;
+
+        static readonly int[] SquareWave = WavePreset(3), TriangleWave = WavePreset(1), SawWave = WavePreset(2);
+
+        /// <summary>
+        /// 波形メモリで鳴らす波形。描いた波形があればそれ、無ければ楽器の波形の種類の形（矩形・三角・ノコギリ）、
+        /// それも無ければ既定のサイン波。実機準拠の曲で、波形メモリのチャンネルが楽器の種類の音を真似るのに使う。
+        /// </summary>
+        public int[] PlayWave
+        {
+            get
+            {
+                if (wave != null && wave.Length == WaveLength) return wave;
+                switch (voice)
+                {
+                    case InstrumentVoice.Pulse:
+                    case InstrumentVoice.VrcPulse: return SquareWave;
+                    case InstrumentVoice.Triangle: return TriangleWave;
+                    case InstrumentVoice.Saw: return SawWave;
+                    default: return DefaultWave;
+                }
+            }
+        }
 
         /// <summary>波形のひな形の名前（<see cref="WavePreset"/> の番号順）。</summary>
         public static readonly string[] WavePresetNames = { "Sine", "Triangle", "Saw", "Square", "Pulse 25%" };
@@ -220,7 +246,7 @@ namespace UniDAW
 
         public Instrument Clone() => new Instrument
         {
-            name = name, volume = volume.Clone(), arpeggio = arpeggio.Clone(), duty = duty.Clone(), pitch = pitch.Clone(), wave = (int[])(wave ?? Array.Empty<int>()).Clone(), voice = voice,
+            name = name, volume = volume.Clone(), arpeggio = arpeggio.Clone(), duty = duty.Clone(), pitch = pitch.Clone(), wave = (int[])(wave ?? Array.Empty<int>()).Clone(), voice = voice, color = color,
         };
 
         public Sequence GetMacro(MacroKind kind)

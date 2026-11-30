@@ -145,6 +145,9 @@ namespace UniDAW.Composer
                     s.note.text = cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, ctx.State.Kind(c)) : "";
                     float v = cell.HasNote ? (cell.volume >= 0 ? cell.volume : 15) / 15f : 0f;
                     s.vol.style.height = Length.Percent(v * 100f);
+                    s.vol.style.backgroundColor = cell.HasNote
+                        ? new StyleColor(InstrumentColors.Of(song, c, InstrumentPlace.SoundingAt(p.tracks[c], ghost ? i % tl : i)))
+                        : new StyleColor(StyleKeyword.Null);
                     // 楽器のロック＝このノートで楽器が替わる（変化点・この音だけ）。先頭行の楽器は数えない
                     int ci = ghost ? i % tl : i;
                     bool locks = cell.HasNote && cell.instrument >= 0 && ci > 0 &&

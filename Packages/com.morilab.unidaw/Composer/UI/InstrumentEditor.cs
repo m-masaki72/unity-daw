@@ -36,7 +36,7 @@ namespace UniDAW.Composer
         int presetSel = -1;
         readonly TextField nameField, seqField;
         readonly SegmentedControl macroSeg;
-        readonly MenuChip voiceChip;
+        readonly MenuChip voiceChip, colorChip;
         readonly MacroGraph graph;
         readonly Label info;
         readonly VisualElement waveBox;
@@ -95,6 +95,16 @@ namespace UniDAW.Composer
                 "Waveform this instrument plays (Follow track = the channel's own voice; ignored on noise / DPCM)"));
             voiceChip.AddToClassList("cd-rolechip");
             head.Add(voiceChip);
+            colorChip = new MenuChip(a =>
+            {
+                var cur = ctx.Session.CursorInstrument;
+                ctx.ShowChoiceMenu(a, InstrumentColors.PaletteNames, cur != null ? InstrumentColors.PaletteIndex(cur.color) : 0,
+                    i => s.SetInstrumentColor(InstrumentColors.PaletteColor(i)));
+            }, Loc.T("ノートの色（自動は波形の種類で決める：矩形波 青・ノコギリ波 橙・三角波 緑・ノイズ 灰・波形メモリ 紫）",
+                "Note colour (Auto follows the waveform: pulse blue, saw orange, triangle green, noise gray, wavetable purple)"));
+            colorChip.AddToClassList("cd-rolechip");
+            colorChip.Text = "■";
+            head.Add(colorChip);
             var audition = new Button(s.Audition) { text = "▶ Audition", tooltip = Loc.T("楽器を試聴（曲で使っているチャンネル、無ければ楽器に合う音源で鳴らす）", "Preview the instrument (on a channel that uses it, otherwise a matching voice)") };
             head.Add(audition);
             right.Add(head);
@@ -163,20 +173,37 @@ namespace UniDAW.Composer
             var voice = inst?.voice ?? InstrumentVoice.Track;
             voiceChip.Text = InstrumentVoices.Name(voice);
             voiceChip.EnableInClassList("auto", voice == InstrumentVoice.Track);
+            colorChip.style.color = InstrumentColors.Of(song, ctx.State.cursorCh, sel);
+            string voiceNote = VoiceNote(song, ctx.State.cursorCh, inst);
             var seq = inst?.GetMacro(kind) ?? new Sequence();
             Instrument.MacroRange(kind, out int min, out int max);
             graph.SetData(seq, min, max, MacroColors[(int)kind]);
             seqField.SyncValue(seq.ToString());
-            info.text = Loc.T($"{ctx.State.ChannelName(ctx.State.cursorCh)} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{ctx.State.ChannelName(ctx.State.cursorCh)} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}");
+            info.text = Loc.T($"{ctx.State.ChannelName(ctx.State.cursorCh)} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{ctx.State.ChannelName(ctx.State.cursorCh)} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}")
+                        + (voiceNote != null ? "\n" + voiceNote : "");
 
             bool wave = song.HasWaveChannel || voice == InstrumentVoice.Wave;
             Show(waveBox, wave);
             if (wave && !waveGraph.IsDrawing)
             {
-                var w = inst?.WaveOrDefault ?? Instrument.DefaultWave;
+                var w = inst?.PlayWave ?? Instrument.DefaultWave;
                 waveGraph.SetData(new Sequence { values = (int[])w.Clone() }, 0, 15, WaveColor);
                 waveField.SyncValue(Instrument.WaveToText(w));
             }
+        }
+
+        /// <summary>楽器の波形の指定がこのチャンネルでどう効くか（指定が無ければ null）。</summary>
+        static string VoiceNote(Song song, int ch, Instrument inst)
+        {
+            if (inst == null || inst.voice == InstrumentVoice.Track || ch < 0 || ch >= song.Channels) return null;
+            if (!song.IsPitched(ch)) return Loc.T("このチャンネル（ノイズ・DPCM）では波形の指定は効きません", "The waveform setting has no effect on this channel (noise / DPCM)");
+            if (song.NesHardware)
+                return song.Kind(ch) == ChannelKind.Wave
+                    ? Loc.T("FC 実機準拠：波形メモリでこの形を鳴らします", "FC hardware: the wavetable plays this shape")
+                    : Loc.T("FC 実機準拠では、波形の指定は波形メモリ（N163）のチャンネルでだけ効きます", "With FC hardware on, the waveform setting only applies on wavetable (N163) channels");
+            return song.VoiceKind(ch, inst) != song.Kind(ch)
+                ? Loc.T("⚠ 実機にない鳴らし方です。NSF・FamiTracker には書き出せません", "⚠ Not possible on hardware. NSF / FamiTracker export is disabled")
+                : null;
         }
 
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -255,6 +282,7 @@ namespace UniDAW.Composer
                 var row = (Label)list[i];
                 string t = $"{i:X2} {song.instruments[i]?.name}";
                 if (row.text != t) row.text = t;
+                row.style.borderLeftColor = InstrumentColors.Of(song, ctx.State.cursorCh, i);
                 row.EnableInClassList("on", i == Mathf.Clamp(sel, 0, Math.Max(0, n - 1)));
             }
         }

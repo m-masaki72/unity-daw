@@ -621,7 +621,7 @@
 .cd-insted-left { width: 170px; flex-shrink: 0; margin-right: 6px; }
 .cd-insted-left > .cd-roll-tools { margin: 0 0 3px 0; }
 .cd-insted-list { flex-grow: 1; background-color: rgb(18, 18, 24); border-radius: 3px; }
-.cd-insted-item { padding: 1px 6px; font-size: 11px; }
+.cd-insted-item { padding: 1px 6px; font-size: 11px; border-left-width: 4px; }
 .cd-insted-item:hover { background-color: rgb(40, 40, 52); }
 .cd-insted-item.on { background-color: rgb(50, 70, 110); color: rgb(255, 255, 255); }
 .cd-insted-right { flex-grow: 1; min-width: 0; }

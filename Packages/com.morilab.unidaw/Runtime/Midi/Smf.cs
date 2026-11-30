@@ -14,6 +14,8 @@ namespace UniDAW.Midi
         public int velocity;
         public long startTick;
         public long endTick;
+        /// <summary>鳴り始めに効いていた Program Change（0-127。無ければ 0）。</summary>
+        public int program;
     }
 
     public struct TempoChange
@@ -72,16 +74,17 @@ namespace UniDAW.Midi
             long tick = 0;
             int running = 0;
             string name = "";
-            var open = new Dictionary<int, Queue<(long tick, int vel)>>();
+            var open = new Dictionary<int, Queue<(long tick, int vel, int prog)>>();
+            var programs = new int[16];
 
             void CloseNote(int ch, int note, long at)
             {
                 int key = ch * 128 + note;
                 if (!open.TryGetValue(key, out var q) || q.Count == 0) return;
-                var (st, vel) = q.Dequeue();
+                var (st, vel, prog) = q.Dequeue();
                 d.notes.Add(new MidiNote
                 {
-                    track = trackIndex, channel = ch, note = note, velocity = vel, startTick = st, endTick = Math.Max(st, at),
+                    track = trackIndex, channel = ch, note = note, velocity = vel, startTick = st, endTick = Math.Max(st, at), program = prog,
                 });
             }
 
@@ -141,8 +144,12 @@ namespace UniDAW.Midi
                 if (kind == 0x90 && d2 > 0)
                 {
                     int key = chn * 128 + d1;
-                    if (!open.TryGetValue(key, out var q)) open[key] = q = new Queue<(long, int)>();
-                    q.Enqueue((tick, d2));
+                    if (!open.TryGetValue(key, out var q)) open[key] = q = new Queue<(long, int, int)>();
+                    q.Enqueue((tick, d2, programs[chn]));
+                }
+                else if (kind == 0xC0)
+                {
+                    programs[chn] = d1;
                 }
                 else if (kind == 0x80 || (kind == 0x90 && d2 == 0))
                 {
@@ -196,6 +203,8 @@ namespace UniDAW.Midi
         {
             public string name = "";
             public readonly List<MidiNote> notes = new List<MidiNote>();
+            /// <summary>Program Change（同じ tick のノートオンより前に書く）。</summary>
+            public readonly List<(long tick, int channel, int program)> programs = new List<(long, int, int)>();
         }
 
         public static byte[] Write(IList<TrackData> tracks, double bpm, int division = 480)
@@ -232,9 +241,11 @@ namespace UniDAW.Midi
                     var evs = new List<(long tick, int order, byte[] data)>();
                     foreach (var n in t.notes)
                     {
-                        evs.Add((n.startTick, 1, new[] { (byte)(0x90 | n.channel), (byte)n.note, (byte)Math.Max(1, n.velocity) }));
+                        evs.Add((n.startTick, 2, new[] { (byte)(0x90 | n.channel), (byte)n.note, (byte)Math.Max(1, n.velocity) }));
                         evs.Add((n.endTick, 0, new[] { (byte)(0x80 | n.channel), (byte)n.note, (byte)0 }));
                     }
+                    foreach (var pc in t.programs)
+                        evs.Add((pc.tick, 1, new[] { (byte)(0xC0 | pc.channel), (byte)(pc.program & 0x7F) }));
                     evs.Sort((a, b) => a.tick != b.tick ? a.tick.CompareTo(b.tick) : a.order.CompareTo(b.order));
                     long last = 0;
                     foreach (var e in evs)

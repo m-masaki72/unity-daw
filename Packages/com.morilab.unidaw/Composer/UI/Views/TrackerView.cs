@@ -160,6 +160,7 @@ namespace UniDAW.Composer
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
                     Set(ui.f[c, 1], cell.instrument >= 0 ? cell.instrument.ToString("X2") : "..", cell.instrument < 0, ghost);
+                    ui.f[c, 1].style.color = cell.instrument >= 0 ? new StyleColor(InstrumentColors.Of(song, c, cell.instrument)) : new StyleColor(StyleKeyword.Null);
                     Set(ui.f[c, 2], cell.volume >= 0 ? cell.volume.ToString("X") : ".", cell.volume < 0, ghost);
                     ui.f[c, 0].EnableInClassList("hw-warn", HardwareWarning.NoteRange(song, c, cell) != 0);
                     ui.f[c, 2].EnableInClassList("hw-warn", HardwareWarning.IgnoredVolume(song, c, cell));

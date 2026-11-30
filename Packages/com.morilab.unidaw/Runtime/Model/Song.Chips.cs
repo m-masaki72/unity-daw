@@ -161,13 +161,36 @@ namespace UniDAW
 
         /// <summary>
         /// その楽器でチャンネルが鳴らす波形の種類。音程のあるチャンネルで楽器が波形を指定していればそれ、
-        /// それ以外はチャンネルの種類。オーディオスレッドから読むのでアロケーションしない。
+        /// それ以外はチャンネルの種類。「FC 実機準拠」では実機にない鳴らし方をしないので、いつもチャンネルの種類
+        /// （波形メモリのチャンネルは <see cref="Instrument.PlayWave"/> で楽器の種類の形を鳴らす）。
+        /// オーディオスレッドから読むのでアロケーションしない。
         /// </summary>
         public ChannelKind VoiceKind(int ch, Instrument inst)
         {
             var k = Kind(ch);
-            if (inst == null || inst.voice == InstrumentVoice.Track || !k.IsPitched()) return k;
+            if (inst == null || inst.voice == InstrumentVoice.Track || !k.IsPitched() || NesHardware) return k;
             return inst.voice.ToKind() ?? k;
+        }
+
+        /// <summary>
+        /// 実機にない鳴らし方（楽器の波形の指定でチャンネルの種類を替える）を使っているか。
+        /// 使っていると NSF・FamiTracker には書き出せない。
+        /// </summary>
+        public bool HasFreeVoices()
+        {
+            if (NesHardware) return false;
+            foreach (var p in patterns)
+            {
+                if (p == null) continue;
+                for (int c = 0; c < Channels && c < p.tracks.Length; c++)
+                {
+                    if (!IsPitched(c)) continue;
+                    var k = Kind(c);
+                    foreach (var cell in p.tracks[c].cells)
+                        if (cell.instrument >= 0 && VoiceKind(c, GetInstrument(cell.instrument)) != k) return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>チャンネル ch のノートを移調（ノイズ・DPCM は番号なので移調しない）。再生と書き出しで共用。</summary>

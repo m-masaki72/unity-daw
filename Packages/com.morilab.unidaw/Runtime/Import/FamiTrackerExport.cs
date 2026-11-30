@@ -286,7 +286,7 @@ namespace UniDAW
                         insts.Append(F("INSTN163 {0,3} {1,5} {2,3} {3,3} {4,3} {5,3} {6,3} {7,3} {8,3} ", k, vol, arp, pitch, -1, -1, N163WaveSize, pos, 1))
                             .Append(Quote(inst.name)).Append('\n');
                         insts.Append(F("N163WAVE {0,3} {1,3} :", k, 0));
-                        foreach (int v in inst.WaveOrDefault) insts.Append(' ').Append(Math.Clamp(v, 0, 15).ToString(CultureInfo.InvariantCulture));
+                        foreach (int v in inst.PlayWave) insts.Append(' ').Append(Math.Clamp(v, 0, 15).ToString(CultureInfo.InvariantCulture));
                         insts.Append('\n');
                         break;
                     }

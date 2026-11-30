@@ -164,8 +164,9 @@ namespace UniDAW.Composer
             Item(m, "Export WAV...", has, f.ExportWav);
             Item(m, "Export Stems (WAV per channel)...", has, f.ExportStems);
             Item(m, "Export MIDI...", has, f.ExportMidi);
-            Item(m, "Export FamiTracker Text (.txt)...", has, f.ExportFamiTracker);
-            Item(m, "Export NSF (.nsf)...", has, f.ExportNsf);
+            bool hw = has && SongFilesBase.HardwareExportBlock(ctx.State.song) == null;
+            Item(m, "Export FamiTracker Text (.txt)...", hw, f.ExportFamiTracker);
+            Item(m, "Export NSF (.nsf)...", hw, f.ExportNsf);
             if (f.CanExportVideo)
             {
                 var st = ctx.State;

@@ -279,7 +279,7 @@ namespace UniDAW
                 // 実機準拠なら周期レジスタに丸めた音程（実機で鳴らない短い周期は無音）
                 voice.freq = !hardware || !nes ? hz : !audible ? 0 : tri ? NesApu.TriangleHz(t) : saw ? NesApu.SawHz(t) : NesApu.PulseHz(t);
                 voice.duty = voice.kind == ChannelKind.VrcPulse ? duty & 7 : duty & 3;
-                if (voice.kind == ChannelKind.Wave) voice.wave = (inst?.WaveOrDefault) ?? UniDAW.Instrument.DefaultWave;
+                if (voice.kind == ChannelKind.Wave) voice.wave = (inst?.PlayWave) ?? UniDAW.Instrument.DefaultWave;
                 HwPeriod = t;
                 HwDuty = voice.duty;
                 HwVolume = audible ? hwVol : 0;

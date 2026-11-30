@@ -118,18 +118,26 @@ namespace UniDAW.Composer
         {
             var report = SongIO.ExportFamiTracker(song, path);
             Debug.Log($"[UniDAW] export {System.IO.Path.GetFileName(path)}: {report}");
-        });
+        }, true);
 
         public void ExportNsf() => Export("Export NSF", ".nsf", "NSF", (song, path) =>
         {
             var report = SongIO.ExportNsf(song, path);
             Debug.Log($"[UniDAW] export {System.IO.Path.GetFileName(path)}: {report}");
-        });
+        }, true);
 
-        void Export(string title, string ext, string what, Action<Song, string> write)
+        /// <summary>実機にない鳴らし方を使う曲は NSF・FamiTracker に書き出せない（音程が壊れる）。</summary>
+        public static string HardwareExportBlock(Song song) => song != null && song.HasFreeVoices()
+            ? Loc.T("楽器の波形の指定でチャンネルの種類を替えているので、NSF・FamiTracker には書き出せませんわ（曲の「FC 実機準拠」をオンにすると、波形メモリのチャンネルだけに効かせて書き出せます）",
+                "Instruments change the channel's waveform, so this song cannot be exported to NSF / FamiTracker (turn on FC hardware in the song settings to keep it on wavetable channels only)")
+            : null;
+
+        void Export(string title, string ext, string what, Action<Song, string> write, bool hardware = false)
         {
             var song = s.Song;
             if (song == null) return;
+            var block = hardware ? HardwareExportBlock(song) : null;
+            if (block != null) { s.Notify(block); return; }
             PickExportPath(title, SongIO.BaseName(song), ext, path =>
             {
                 if (string.IsNullOrEmpty(path)) return;

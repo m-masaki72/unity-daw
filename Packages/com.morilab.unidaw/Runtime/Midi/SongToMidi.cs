@@ -18,6 +18,31 @@ namespace UniDAW.Midi
             return 42;
         }
 
+        /// <summary>波形の種類 → GM の音色（矩形波 80 Square Lead・ノコギリ波 81 Saw Lead・三角波 79 Ocarina・波形メモリ 82 Calliope）。</summary>
+        public static int ProgramOf(ChannelKind k)
+        {
+            switch (k)
+            {
+                case ChannelKind.Saw: return 81;
+                case ChannelKind.Triangle: return 79;
+                case ChannelKind.Wave: return 82;
+                default: return 80;
+            }
+        }
+
+        /// <summary>GM の音色 → 楽器の波形の種類（<see cref="ProgramOf"/> の逆。それ以外はトラックに従う）。</summary>
+        public static InstrumentVoice VoiceOfProgram(int program)
+        {
+            switch (program)
+            {
+                case 80: return InstrumentVoice.Pulse;
+                case 81: return InstrumentVoice.Saw;
+                case 79: return InstrumentVoice.Triangle;
+                case 82: return InstrumentVoice.Wave;
+                default: return InstrumentVoice.Track;
+            }
+        }
+
         public static byte[] Export(Song song, int division = 480)
         {
             if (song == null) throw new ArgumentNullException(nameof(song));
@@ -30,10 +55,12 @@ namespace UniDAW.Midi
             var tracks = new List<SmfWriter.TrackData>();
             var open = new MidiNote?[song.Channels];
             var lastInst = new int[song.Channels];
+            var lastProgram = new int[song.Channels];
             for (int c = 0; c < song.Channels; c++)
             {
                 tracks.Add(new SmfWriter.TrackData { name = song.ChannelName(c) });
                 lastInst[c] = -1;
+                lastProgram[c] = -1;
             }
 
             long tick = 0;
@@ -65,6 +92,13 @@ namespace UniDAW.Midi
                             velocity = Math.Max(1, Math.Min(127, (int)Math.Round(vol / 15.0 * 127))),
                             startTick = at,
                         };
+                        // 楽器の波形の種類が替わったら Program Change（ドラムは書かない）
+                        int program = noise ? -1 : ProgramOf(song.VoiceKind(c, song.GetInstrument(lastInst[c])));
+                        if (program >= 0 && program != lastProgram[c])
+                        {
+                            tracks[c].programs.Add((at, open[c].Value.channel, program));
+                            lastProgram[c] = program;
+                        }
                         if (noise)
                         {
                             // ドラムは短く
