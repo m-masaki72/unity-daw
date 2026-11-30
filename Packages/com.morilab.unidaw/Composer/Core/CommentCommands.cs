@@ -34,15 +34,17 @@ namespace UniDAW.Composer
             p?.comments == null ? Enumerable.Empty<BarComment>() : p.comments.Where(c => c != null && c.bar == bar && c.channel == ch);
 
         /// <summary>カーソルの小節・チャンネルにコメントを付ける。</summary>
-        public bool Add(string text)
+        public bool Add(string text) => Add(s, State.patternIndex, CursorBar, State.cursorCh, text);
+
+        /// <summary>パターン pattern の小節 bar・チャンネル ch にコメントを付ける。</summary>
+        public static bool Add(ComposerSession s, int pattern, int bar, int ch, string text)
         {
             text = (text ?? "").Trim();
-            if (text.Length == 0 || s.CurrentPattern == null) return false;
-            int bar = CursorBar, ch = State.cursorCh;
+            if (text.Length == 0 || s.Song?.GetPattern(pattern) == null) return false;
             bool ok = false;
-            s.ModifyPattern("Add Comment", p =>
+            s.ModifySong("Add Comment", song =>
             {
-                p.comments.Add(new BarComment { bar = bar, channel = ch, text = text });
+                song.patterns[pattern].comments.Add(new BarComment { bar = bar, channel = ch, text = text });
                 ok = true;
             });
             return ok;

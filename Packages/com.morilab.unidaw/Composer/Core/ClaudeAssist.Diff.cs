@@ -3,25 +3,44 @@ using System.Linq;
 
 namespace UniDAW.Composer
 {
-    /// <summary>AI の変更の 1 項目の種類：足した・消した・変えたノート、コード進行、まとめて 1 つ（ミックス・マスター・音色・曲構成）。</summary>
-    public enum AiDiffKind { Added, Removed, Changed, Chords, Whole }
+    /// <summary>
+    /// AI の変更の 1 項目の種類：足した・消した・変えたノート、コード進行、まとめて 1 つ（ミックス・マスター・音色・曲構成）、
+    /// 小節コメントの直し（小節×チャンネル）。
+    /// </summary>
+    public enum AiDiffKind { Added, Removed, Changed, Chords, Whole, Bar }
 
-    /// <summary>変更欄の 1 項目。ノートは依頼前（before）と案（after）の姿を持つ。</summary>
+    /// <summary>変更欄の 1 項目。ノートは依頼前（before）と案（after）の姿、コメントの直しは小節とチャンネルを持つ。</summary>
     public readonly struct AiDiffItem
     {
         public readonly AiDiffKind kind;
         public readonly RollNote before, after;
+        public readonly int bar, channel;
+        readonly int row;
 
         public AiDiffItem(AiDiffKind kind, RollNote before = default, RollNote after = default)
         {
             this.kind = kind;
             this.before = before;
             this.after = after;
+            bar = channel = -1;
+            row = kind == AiDiffKind.Added ? after.start : kind == AiDiffKind.Removed || kind == AiDiffKind.Changed ? before.start : -1;
         }
 
-        /// <summary>ノートの項目の開始行（それ以外は -1）。</summary>
-        public int Row => kind == AiDiffKind.Added ? after.start : kind == AiDiffKind.Removed || kind == AiDiffKind.Changed ? before.start : -1;
-        internal string Key => kind + ":" + Row;
+        AiDiffItem(int bar, int channel, int row)
+        {
+            kind = AiDiffKind.Bar;
+            before = after = default;
+            this.bar = bar;
+            this.channel = channel;
+            this.row = row;
+        }
+
+        /// <summary>小節コメントの直し 1 つ（小節 bar・チャンネル channel、rowsPerBar は 1 小節の行数）。</summary>
+        public static AiDiffItem BarFix(int bar, int channel, int rowsPerBar) => new AiDiffItem(bar, channel, bar * rowsPerBar);
+
+        /// <summary>項目の頭の行（ノートは開始行、コメントの直しは小節の頭。それ以外は -1）。</summary>
+        public int Row => row;
+        internal string Key => kind + ":" + Row + ":" + channel;
     }
 
     /// <summary>
@@ -208,10 +227,16 @@ namespace UniDAW.Composer
         public string ChordsBefore => change?.chords;
         public string ChordsAfter => Chosen >= 0 ? change?.Pattern?.chords ?? "" : afterChords;
 
-        /// <summary>変更欄の項目。</summary>
+        /// <summary>変更欄の項目（コメント対応の直しが残っていれば、小節×チャンネルごとの直し）。</summary>
         public List<AiDiffItem> ChangeItems()
         {
             var items = new List<AiDiffItem>();
+            if (ReviewLive)
+            {
+                int rpb = RowsPerBar;
+                items.AddRange(reviewItems.OrderBy(x => x.ch).ThenBy(x => x.bar).Select(x => AiDiffItem.BarFix(x.bar, x.ch, rpb)));
+                return items;
+            }
             if (!DiffLive) return items;
             if (!ClaudePrompt.IsNoteTarget(change.request.target))
             {
@@ -249,6 +274,8 @@ namespace UniDAW.Composer
                 }
                 case AiDiffKind.Chords:
                     return Loc.T("コード  ", "Chords  ") + $"<s>{Blank(ChordsBefore)}</s> → {Blank(ChordsAfter)}";
+                case AiDiffKind.Bar:
+                    return CommentCommands.Where(s.Song, it.bar, it.channel) + Loc.T("  コメントの直し", "  comment fix");
                 default:
                     return WholeLabel() + "  " + Loc.T("（まとめて）", "(as a whole)");
             }
@@ -271,20 +298,44 @@ namespace UniDAW.Composer
         /// <summary>この項目を採用する（印を消すだけで、曲はそのまま）。</summary>
         public void Accept(in AiDiffItem it)
         {
+            if (it.kind == AiDiffKind.Bar)
+            {
+                if (ReviewLive && reviewItems.Remove((it.bar, it.channel))) ReviewDecided();
+                return;
+            }
             accepted.Add(it.Key);
             s.NotifyChanged();
         }
 
-        /// <summary>その項目の行へカーソルを移す（書き込み先のパターンを表示しているとき）。</summary>
+        /// <summary>その項目の行へカーソルを移す（コメントの直しはそのパターンへ。ノートは書き込み先のパターンを表示しているとき）。</summary>
         public void GoToChange(in AiDiffItem it)
         {
+            if (it.kind == AiDiffKind.Bar)
+            {
+                if (!ReviewLive) return;
+                if (State.patternIndex != reviewPattern) s.SelectPattern(reviewPattern);
+                s.SetCursor(it.Row, it.channel, 0);
+                return;
+            }
             if (change == null || it.Row < 0 || State.patternIndex != change.request.scope.pattern) return;
             s.SetCursor(it.Row, change.request.scope.channel, 0);
         }
 
-        /// <summary>すべて採用：差分の表示と変更欄を閉じる（別の案を選ぶとまた出る）。</summary>
+        /// <summary>この項目を今却下できるか（コメントの直しはいつでも、ほかは案を書き込んでいるとき）。</summary>
+        public bool CanReject(in AiDiffItem it) => !Busy && (it.kind == AiDiffKind.Bar || Chosen >= 0);
+
+        /// <summary>変更欄がコメント対応の直しを並べているか。</summary>
+        public bool ReviewingComments => ReviewLive;
+
+        /// <summary>すべて採用：差分の表示と変更欄を閉じる（別の案を選ぶとまた出る）。コメントの直しは残りを全部採用する。</summary>
         public void AcceptAllChanges()
         {
+            if (ReviewLive)
+            {
+                reviewItems.Clear();
+                ReviewDecided();
+                return;
+            }
             if (!DiffLive) return;
             diffClosed = true;
             SetStatus(Loc.T("変更をすべて採用しましたわ", "Accepted all changes"), false);
@@ -296,6 +347,7 @@ namespace UniDAW.Composer
         /// </summary>
         public bool Reject(in AiDiffItem it)
         {
+            if (it.kind == AiDiffKind.Bar) return !Busy && RejectBar(it.bar, it.channel);
             if (Busy || Chosen < 0 || change == null) return false;
             string why = Mismatch();
             if (why != null)

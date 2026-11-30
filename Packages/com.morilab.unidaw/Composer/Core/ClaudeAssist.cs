@@ -86,17 +86,17 @@ namespace UniDAW.Composer
 
         public void SetTarget(AiTarget t) => SetOption(() => State.aiTarget = t);
 
-        /// <summary>メニューの項目を選ぶ：パートを名指しする項目ならカーソルもそのチャンネルへ。</summary>
         /// <summary>今の「できること」（<see cref="AiAction.All"/> の添字）。State.aiAction が対象と食い違えば対象の最初の操作。</summary>
         public int ActionIndex => AiAction.Find(State.aiTarget, State.aiAction);
         public AiAction Action => AiAction.All[ActionIndex];
 
-        /// <summary>できること i を選ぶ（対象もそれに合わせる）。</summary>
+        /// <summary>できること i を選ぶ（対象もそれに合わせる。ピン留めできない区分へ移るとピンは外れる）。</summary>
         public void SetAction(int index)
         {
             if (index < 0 || index >= AiAction.All.Length) return;
             SetOption(() =>
             {
+                if (!Pinnable(AiAction.All[index].area)) Unpin();
                 State.aiAction = index;
                 State.aiTarget = AiAction.All[index].target;
             });
@@ -108,9 +108,10 @@ namespace UniDAW.Composer
             if (Action.area != area) SetAction(AiAction.First(area));
         }
 
-        /// <summary>パート・音色を頼むチャンネルを選ぶ（カーソルをそのチャンネルへ）。</summary>
+        /// <summary>パート・音色を頼むチャンネルを選ぶ（ピン留めを外し、カーソルをそのチャンネルへ）。</summary>
         public void SetPartChannel(int ch) => SetOption(() =>
         {
+            Unpin();
             State.cursorCh = ch;
             State.Clamp();
         });
@@ -122,20 +123,22 @@ namespace UniDAW.Composer
         public string ScopeLine()
         {
             var song = s.Song;
-            var p = State.CurrentPattern;
-            if (song == null || p == null) return "";
+            if (song == null || State.CurrentPattern == null) return "";
             var t = State.aiTarget;
+            var sc = PartScope;
             if (ClaudePrompt.IsNoteTarget(t))
             {
-                NoteScope(out int from, out int to, out bool selected);
-                int last = Math.Max(from, to - 1);
-                return Loc.T($"パターン「{p.name}」 › 行 {from}〜{last}", $"Pattern \"{p.name}\" › rows {from}-{last}")
-                       + (selected ? Loc.T("（選択）", " (selection)") : Loc.T("（カーソルから）", " (from the cursor)"));
+                var p = song.GetPattern(sc.pattern);
+                bool selected = false;
+                if (!Pinned) NoteScope(out _, out _, out selected);
+                int last = Math.Max(sc.from, sc.to - 1);
+                return Loc.T($"パターン「{p.name}」 › 行 {sc.from}〜{last}", $"Pattern \"{p.name}\" › rows {sc.from}-{last}")
+                       + (Pinned ? Loc.T("（ピン留め）", " (pinned)") : selected ? Loc.T("（選択）", " (selection)") : Loc.T("（カーソルから）", " (from the cursor)"));
             }
             switch (t)
             {
                 case AiTarget.Instrument:
-                    int i = s.ChannelInstrument(State.cursorCh);
+                    int i = s.ChannelInstrument(sc.channel);
                     return i >= 0 && i < song.instruments.Count
                         ? Loc.T($"楽器 {i:X2} {song.instruments[i].name}", $"Instrument {i:X2} {song.instruments[i].name}")
                         : Loc.T("楽器なし", "No instrument");
@@ -188,12 +191,8 @@ namespace UniDAW.Composer
         {
             var target = State.aiTarget;
             var r = new AiRequest { target = target, text = AiAction.Compose(Action.hint, State.aiPrompt) };
-            if (ClaudePrompt.IsNoteTarget(target))
-            {
-                NoteScope(out int from, out int to, out _);
-                r.scope = AiScope.Track(State.patternIndex, State.orderIndex, State.cursorCh, from, to);
-            }
-            else if (target == AiTarget.Instrument) r.scope = AiScope.Channel(State.cursorCh);
+            if (ClaudePrompt.IsNoteTarget(target)) r.scope = PartScope;
+            else if (target == AiTarget.Instrument) r.scope = AiScope.Channel(PartScope.channel);
             return r;
         }
 
@@ -215,6 +214,8 @@ namespace UniDAW.Composer
             // 下書きの途中でほかの依頼をしたら、下書きはそこで終える（ここまでの内容は残る）
             if (AddressingComments) EndComments(null, false);
             if (Drafting) EndDraft(null, false);
+            // 決めていないコメントの直しは、新しい依頼で採用扱いにする（変更欄は直近の依頼の分だけ出す）
+            ClearReview();
             return Dispatch(song, r);
         }
 
@@ -245,11 +246,7 @@ namespace UniDAW.Composer
             var p = State.CurrentPattern;
             if (s.Song == null || p == null) return false;
             if (Busy) scope = pendingScope;
-            else if (State.rightOpen && State.rightTab == RightTab.Assist && ClaudePrompt.IsNoteTarget(State.aiTarget))
-            {
-                NoteScope(out int from, out int to, out _);
-                scope = AiScope.Track(State.patternIndex, State.orderIndex, State.cursorCh, from, to);
-            }
+            else if (State.rightOpen && State.rightTab == RightTab.Assist && ClaudePrompt.IsNoteTarget(State.aiTarget)) scope = PartScope;
             return scope.IsTrack && scope.pattern == State.patternIndex && scope.to > scope.from;
         }
 

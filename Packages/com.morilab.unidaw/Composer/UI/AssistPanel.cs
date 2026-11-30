@@ -18,7 +18,7 @@ namespace UniDAW.Composer
         readonly Button[] actionButtons = new Button[AiAction.All.Length];
         string shownPlaceholder;
         readonly TextField aiPrompt, keyField;
-        readonly Button aiSend, aiNew, aiCancel;
+        readonly Button aiSend, aiNew, aiCancel, aiLater, pinButton, suggestButton;
         readonly Label aiStatus, keyInfo;
         readonly VisualElement candBox, candTable, keyRow;
         readonly Button candOriginal, candPrev, candNext;
@@ -56,9 +56,17 @@ namespace UniDAW.Composer
             ai.Add(areaTabs);
             var crumbRow = Row(ai);
             crumbRow.AddToClassList("cd-assist-crumb");
-            channelChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Enumerable.Range(0, ctx.State.Channels).Select(C.PartLabel).ToArray(), ctx.State.cursorCh, C.SetPartChannel),
+            channelChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Enumerable.Range(0, ctx.State.Channels).Select(C.PartLabel).ToArray(), C.PartScope.channel, C.SetPartChannel),
                 Loc.T("頼むチャンネル（カーソルのチャンネル）。パート名は役割から", "The channel to ask about (the cursor channel). The part name comes from its role"));
             crumbRow.Add(channelChip);
+            pinButton = new Button(() => { C.TogglePin(); Refresh(); })
+            {
+                text = Loc.T("ピン", "Pin"),
+                tooltip = Loc.T("今の場所（パターン・チャンネル・範囲）を留める。留めている間はカーソルを動かしても頼む場所は変わらない",
+                    "Pin the current place (pattern, channel, range). While pinned, moving the cursor does not change where the request goes")
+            };
+            pinButton.AddToClassList("cd-assist-pin");
+            crumbRow.Add(pinButton);
             crumb = Info();
             crumb.AddToClassList("cd-assist-crumb-text");
             crumbRow.Add(crumb);
@@ -79,6 +87,13 @@ namespace UniDAW.Composer
             actionHelp = Info();
             actionHelp.AddToClassList("cd-assist-help");
             ai.Add(actionHelp);
+            // 下ゾーンで開いている画面に合う「できること」を勧める（押したときだけ切り替える）
+            suggestButton = new Button(() => { int k = C.SuggestedAction; if (k >= 0) C.SetAction(k); Refresh(); })
+            {
+                tooltip = Loc.T("下で開いている画面に合わせて、頼むことを切り替える", "Switch what to ask to match the view open below")
+            };
+            suggestButton.AddToClassList("cd-assist-suggest");
+            ai.Add(suggestButton);
 
             // ---- 自然言語の依頼
             aiPrompt = new TextField { multiline = true, tooltip = Loc.T("頼みたいことを自由に書く。空欄でも頼めます", "Describe what you want in your own words. It can be left empty") };
@@ -96,6 +111,12 @@ namespace UniDAW.Composer
                 text = Loc.T("新しく頼む", "New Request"),
                 tooltip = Loc.T("今の案を直すのでなく、依頼欄の言葉で新しく 3 案をもらう", "Get 3 new options from the request box instead of revising the current one"),
             };
+            aiLater = new Button(() => { C.SaveAsComment(); Refresh(); })
+            {
+                text = Loc.T("あとで頼む", "Later"),
+                tooltip = Loc.T("依頼欄の言葉を、頼む場所の頭の小節へコメントとして残す。小節コメントの「全部 Claude に直してもらう」でまとめて頼めます",
+                    "Save the request as a comment on the first bar of the place. Ask for all of them later with \"Have Claude address all\" under Bar Comments")
+            };
             aiCancel = new Button(C.Cancel) { text = Loc.T("中止", "Cancel"), tooltip = Loc.T("Claude への依頼を取り消す", "Cancel the request to Claude") };
             historyChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Enumerable.Range(0, C.HistoryCount).Select(C.HistoryLabel).ToArray(), -1, i => { C.UseHistory(i); Refresh(); }),
                 Loc.T("前に頼んだ操作と言葉を依頼欄に戻す（送りはしない）", "Put an earlier action and request back in the box (does not send)")) { Text = Loc.T("履歴", "History") };
@@ -103,6 +124,7 @@ namespace UniDAW.Composer
                 Loc.T("曲の下書きのひな形（ボス戦・フィールドなど）。選ぶと依頼欄に入る。書き足してから頼んでよい", "Song draft templates (boss battle, overworld, ...). Picking one fills the request box; edit it before sending if you like")) { Text = Loc.T("ひな形", "Template") };
             sendRow.Add(aiSend);
             sendRow.Add(aiNew);
+            sendRow.Add(aiLater);
             sendRow.Add(aiCancel);
             sendRow.Add(historyChip);
             sendRow.Add(templateChip);
@@ -148,7 +170,7 @@ namespace UniDAW.Composer
             // 変更欄：項目ごとの採用・却下（差分の印は 3 表示に出る）
             changeBox = new VisualElement();
             changeBox.AddToClassList("cd-assist-changes");
-            candBox.Add(changeBox);
+            ai.Add(changeBox);
             var changeTop = Row(changeBox);
             changeHead = ComposerContext.StyledLabel("", "cd-assist-change-head");
             changeTop.Add(changeHead);
@@ -281,17 +303,19 @@ namespace UniDAW.Composer
             var items = C.ChangeItems();
             Show(changeBox, items.Count > 0);
             if (items.Count == 0) return;
-            changeHead.text = (C.ShowingBefore ? Loc.T("依頼前を再生中・", "Playing before · ") : "")
-                + Loc.T($"変更 {items.Count} 件（再生中 Tab で前⇄後）", $"{items.Count} change(s) (Tab while playing: before ⇄ after)");
+            changeHead.text = C.ReviewingComments
+                ? Loc.T($"コメントの直し {items.Count} 件（緑＝足した音、赤枠＝消した音）", $"{items.Count} comment fix(es) (green = added, red outline = removed)")
+                : (C.ShowingBefore ? Loc.T("依頼前を再生中・", "Playing before · ") : "")
+                  + Loc.T($"変更 {items.Count} 件（再生中 Tab で前⇄後）", $"{items.Count} change(s) (Tab while playing: before ⇄ after)");
             var labels = items.Select(it => C.DiffLabel(it)).ToList();
             string key = C.Chosen + "|" + C.Busy + "|" + string.Join("\n", labels);
             if (key == shownChangeKey) return;
             shownChangeKey = key;
             changeList.Clear();
-            bool canReject = !C.Busy && C.Chosen >= 0;
             for (int i = 0; i < items.Count && i < MaxChangeRows; i++)
             {
                 var it = items[i];
+                bool canReject = C.CanReject(it);
                 var row = Row(changeList);
                 row.AddToClassList("cd-assist-change-row");
                 var text = ComposerContext.StyledLabel(labels[i], "cd-assist-change-text");
@@ -319,13 +343,17 @@ namespace UniDAW.Composer
             areaTabs.SetIndex((int)act.area);
             areaTabs.SetEnabled(!C.Busy);
             bool perChannel = act.area == AiArea.Part || act.area == AiArea.Sound;
+            bool pinned = C.Pinned;
             Show(channelChip, perChannel);
-            channelChip.Text = C.PartLabel(st.cursorCh);
+            channelChip.Text = C.PartLabel(C.PartScope.channel);
+            Show(pinButton, perChannel);
+            pinButton.EnableInClassList("on", pinned);
+            pinButton.SetEnabled(!C.Busy);
             crumb.text = C.ScopeLine();
             bool notes = ClaudePrompt.IsNoteTarget(st.aiTarget);
             bool selected = false;
             if (notes && st.CurrentPattern != null) C.NoteScope(out _, out _, out selected);
-            Show(aiRowsBox, notes && !selected);
+            Show(aiRowsBox, notes && !selected && !pinned);
             aiRowsBox.SetValueWithoutNotify(st.assistRows);
             for (int i = 0; i < actionButtons.Length; i++)
             {
@@ -334,6 +362,9 @@ namespace UniDAW.Composer
                 actionButtons[i].SetEnabled(!C.Busy);
             }
             actionHelp.text = act.Help;
+            int suggest = C.SuggestedAction;
+            Show(suggestButton, suggest >= 0);
+            if (suggest >= 0) suggestButton.text = Loc.T("開いている画面に合わせる：", "Match the open view: ") + AiAction.All[suggest].Name;
         }
 
         public void Refresh()
@@ -356,6 +387,8 @@ namespace UniDAW.Composer
                 : Loc.T("曲の内容と頼みごとを送り、3 案を書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write 3 options in (Ctrl+Z undoes)");
             aiSend.SetEnabled(!C.Busy);
             Show(aiNew, refine && !C.Busy);
+            Show(aiLater, ClaudePrompt.IsNoteTarget(st.aiTarget) && !refine && !C.Busy);
+            aiLater.SetEnabled(!string.IsNullOrWhiteSpace(st.aiPrompt) && ctx.Session.CanEdit());
             aiCancel.SetEnabled(C.Busy || C.Drafting);
             historyChip.SetEnabled(!C.Busy && C.HistoryCount > 0);
             Show(templateChip, st.aiTarget == AiTarget.Draft);

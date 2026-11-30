@@ -80,6 +80,7 @@ namespace UniDAW.Composer
             if (song == null || s.CurrentPattern == null) return;
             if (to < from) (from, to) = (to, from);
             int rpb = RowsPerBar;
+            Unpin();
             roll.ClearSelection();
             State.assistRows = Math.Max(1, (to - from + 1) * rpb);
             if (State.aiTarget != AiTarget.Melody && State.aiTarget != AiTarget.MelodyAndChords && State.aiTarget != AiTarget.Chords)
@@ -202,6 +203,8 @@ namespace UniDAW.Composer
             AddressingComments = false;
             commentChannels = null;
             BuildReview();
+            // 直しは変更欄に小節×チャンネルで並べる（最後のチャンネルの依頼の差分は重ねない）
+            if (reviewItems.Count > 0) diffClosed = true;
             if (message == null)
             {
                 int n = reviewItems.Count;
@@ -254,16 +257,19 @@ namespace UniDAW.Composer
 
         bool ReviewLive => reviewItems.Count > 0 && !AddressingComments && ReviewTarget() != null;
 
-        /// <summary>まだ決めていない小節×チャンネル（レビュー中でなければ空）。</summary>
+        /// <summary>まだ決めていない小節×チャンネル（レビュー中でなければ空）。変更欄にはこれが並ぶ。</summary>
         public IReadOnlyList<(int bar, int ch)> ReviewItems => ReviewLive ? reviewItems : (IReadOnlyList<(int bar, int ch)>)Array.Empty<(int, int)>();
 
         /// <summary>今表示中のパターンがレビュー中なら依頼前の姿（差分の表示用）。違えば null。</summary>
         public Pattern ReviewBase => ReviewLive && State.patternIndex == reviewPattern ? reviewBefore : null;
 
-        /// <summary>確認待ちの直しがあるパターンの名前。</summary>
-        public string ReviewPatternName => ReviewTarget()?.name ?? "";
-
         public bool InReview(int bar, int ch) => ReviewBase != null && reviewItems.Contains((bar, ch));
+
+        void ClearReview()
+        {
+            reviewItems.Clear();
+            reviewBefore = null;
+        }
 
         /// <summary>この小節×チャンネルの直しを採用する（曲はそのまま、レビューから外す）。</summary>
         public bool AcceptBar(int bar, int ch)
@@ -279,23 +285,6 @@ namespace UniDAW.Composer
             if (!ReviewLive || !reviewItems.Contains((bar, ch)) || !s.CanEdit()) return false;
             Restore(new[] { (bar, ch) }, "Reject Comment Fix");
             reviewItems.Remove((bar, ch));
-            ReviewDecided();
-            return true;
-        }
-
-        public bool AcceptAll()
-        {
-            if (!ReviewLive) return false;
-            reviewItems.Clear();
-            ReviewDecided();
-            return true;
-        }
-
-        public bool RejectAll()
-        {
-            if (!ReviewLive || !s.CanEdit()) return false;
-            Restore(reviewItems.ToList(), "Reject Comment Fixes");
-            reviewItems.Clear();
             ReviewDecided();
             return true;
         }
@@ -317,7 +306,7 @@ namespace UniDAW.Composer
         {
             if (reviewItems.Count == 0)
             {
-                reviewBefore = null;
+                ClearReview();
                 SetStatus(Loc.T("差分のレビューが終わりましたわ", "Diff review finished"), false);
             }
             else s.NotifyChanged();

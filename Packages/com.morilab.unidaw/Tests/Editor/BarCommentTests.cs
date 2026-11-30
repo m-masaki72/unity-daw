@@ -133,13 +133,124 @@ namespace UniDAW.Tests
 
                 CollectionAssert.AreEquivalent(new[] { (1, 0), (2, 1) }, c.ReviewItems);
                 Assert.IsNotNull(c.ReviewBase);
-                Assert.IsTrue(c.RejectBar(1, 0));
+                // 直しは Claude の変更欄に小節×チャンネルで並ぶ（最後のチャンネルのノート差分は閉じる）
+                Assert.IsTrue(c.ReviewingComments);
+                var items = c.ChangeItems();
+                Assert.AreEqual(2, items.Count);
+                Assert.IsTrue(items.TrueForAll(x => x.kind == AiDiffKind.Bar));
+                Assert.AreEqual((1, 0, 16), (items[0].bar, items[0].channel, items[0].Row));
+                Assert.IsTrue(c.CanReject(items[0]));
+                StringAssert.Contains("2", c.DiffLabel(items[0]));
+                Assert.IsTrue(c.Reject(items[0]));
                 Assert.IsFalse(song.patterns[0].tracks[0].cells[16].HasNote, "却下で直す前に戻す");
                 Assert.AreEqual(60, song.patterns[0].tracks[0].cells[0].note);
-                Assert.IsTrue(c.AcceptBar(2, 1));
+                items = c.ChangeItems();
+                Assert.AreEqual(1, items.Count);
+                c.Accept(items[0]);
+                Assert.IsFalse(c.ReviewingComments);
+                Assert.AreEqual(0, c.ChangeItems().Count);
                 Assert.AreEqual(64, song.patterns[0].tracks[1].cells[32].note, "採用はそのまま");
                 Assert.AreEqual(0, c.ReviewItems.Count);
                 Assert.IsNull(c.ReviewBase);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
+        public void Pin_KeepsPlaceWhenCursorMoves()
+        {
+            var song = Song.CreateDefault(64);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var c = new ClaudeAssist(w.Session, w.Roll, (m, msg, done) => () => { });
+                c.SetAction(AiAction.Find(AiTarget.Melody, -1));
+                w.State.cursorCh = 1;
+                w.State.cursorRow = 16;
+                c.TogglePin();
+                Assert.IsTrue(c.Pinned);
+                w.State.cursorCh = 3;
+                w.State.cursorRow = 40;
+                Assert.AreEqual(1, c.PartScope.channel, "カーソルを動かしても留めた場所");
+                Assert.AreEqual(16, c.PartScope.from);
+                Assert.AreEqual(-1, c.SuggestedAction, "ピン留め中は勧めない");
+                c.TogglePin();
+                Assert.IsFalse(c.Pinned);
+                Assert.AreEqual(3, c.PartScope.channel, "外すとカーソルに追従");
+
+                c.TogglePin();
+                c.SetArea(AiArea.Mix);
+                Assert.IsFalse(c.Pinned, "ピン留めできない区分へ移ると外れる");
+                c.SetArea(AiArea.Part);
+                Assert.IsFalse(c.Pinned);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
+        public void SuggestedAction_FollowsLowerTab()
+        {
+            var song = Song.CreateDefault(64);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var c = new ClaudeAssist(w.Session, w.Roll, (m, msg, done) => () => { });
+                c.SetAction(AiAction.Find(AiTarget.Melody, -1));
+                w.State.lowerOpen = false;
+                Assert.AreEqual(-1, c.SuggestedAction, "下ゾーンが閉じていれば勧めない");
+                w.State.lowerOpen = true;
+                w.State.lowerTab = LowerTab.Mixer;
+                int k = c.SuggestedAction;
+                Assert.AreEqual(AiTarget.Mix, AiAction.All[k].target);
+                w.State.lowerTab = LowerTab.Master;
+                Assert.AreEqual(AiTarget.Master, AiAction.All[c.SuggestedAction].target);
+                w.State.lowerTab = LowerTab.Arrange;
+                Assert.AreEqual(-1, c.SuggestedAction);
+                w.State.lowerTab = LowerTab.Mixer;
+                c.SetAction(k);
+                Assert.AreEqual(-1, c.SuggestedAction, "もう同じ対象なら勧めない");
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
+        public void SaveAsComment_LeavesRequestOnFirstBar()
+        {
+            var song = Song.CreateDefault(64);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var c = new ClaudeAssist(w.Session, w.Roll, (m, msg, done) => () => { });
+                c.SetAction(AiAction.Find(AiTarget.Melody, -1));
+                w.State.cursorCh = 2;
+                w.State.cursorRow = 36;
+                w.State.aiPrompt = "  ";
+                Assert.IsFalse(c.SaveAsComment(), "空なら残さない");
+                w.State.aiPrompt = "もっと明るく";
+                Assert.IsTrue(c.SaveAsComment());
+                var list = song.patterns[0].comments;
+                Assert.AreEqual(1, list.Count);
+                Assert.AreEqual((2, 2, "もっと明るく"), (list[0].bar, list[0].channel, list[0].text));
+                Assert.AreEqual("", w.State.aiPrompt);
+
+                c.SetArea(AiArea.Mix);
+                w.State.aiPrompt = "x";
+                Assert.IsFalse(c.SaveAsComment(), "ノートの対象だけ");
             }
             finally
             {
