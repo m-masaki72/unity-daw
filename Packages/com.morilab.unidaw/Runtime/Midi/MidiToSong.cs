@@ -50,7 +50,7 @@ namespace UniDAW.Midi
     public static class MidiToSong
     {
         /// <summary>取り込む長さの上限（行）。これより後ろのノートは捨てる（壊れたファイルでの巨大な確保を防ぐ）。</summary>
-        public const int MaxImportRows = Pattern.MaxRows * 256;
+        public const int MaxImportRows = 256 * 256;
 
         struct RowNote
         {

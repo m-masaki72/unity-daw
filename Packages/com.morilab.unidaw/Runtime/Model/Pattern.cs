@@ -38,7 +38,7 @@ namespace UniDAW
     [Serializable]
     public class Pattern
     {
-        public const int MaxRows = 256;
+        public const int MaxRows = 1024;
 
         public string name = "";
         public int length = 16;

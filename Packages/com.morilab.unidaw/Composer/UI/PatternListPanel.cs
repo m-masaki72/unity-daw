@@ -199,7 +199,7 @@ namespace UniDAW.Composer
 
         /// <summary>行数メニューの候補：1・2・4・8 小節と 16〜128 行（重複なし、最大行数まで）。</summary>
         static IEnumerable<int> Lengths(Song song) =>
-            new[] { 1, 2, 4, 8 }.Select(b => b * song.BarRows).Concat(new[] { 16, 32, 64, 128 })
+            new[] { 1, 2, 4, 8, 16 }.Select(b => b * song.BarRows).Concat(new[] { 16, 32, 64, 128 })
                 .Where(r => r <= Pattern.MaxRows).Distinct().OrderBy(r => r);
     }
 }

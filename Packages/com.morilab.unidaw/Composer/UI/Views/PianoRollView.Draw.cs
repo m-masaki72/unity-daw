@@ -78,7 +78,23 @@ namespace UniDAW.Composer
             }
         }
 
-        public void UpdatePlayhead() => PlaceOverlay(playhead, ctx.Transport.PlayheadRow, ctx.State.CurrentPattern?.length ?? 0);
+        public void UpdatePlayhead()
+        {
+            int row = ctx.Transport.PlayheadRow;
+            PlaceOverlay(playhead, row, ctx.State.CurrentPattern?.length ?? 0);
+            if (ctx.State.follow && ctx.Transport.IsPlaying && row >= 0) FollowRow(row);
+        }
+
+        /// <summary>再生追従：再生位置が見えている幅から出たら、そこが左端に来るようにめくる。</summary>
+        void FollowRow(int row)
+        {
+            float vw = scroll.contentViewport.layout.width;
+            if (float.IsNaN(vw) || vw <= 0) return;
+            float keysW = keys.layout.width;
+            float x = keysW + row * CellW, off = scroll.scrollOffset.x;
+            if (x >= off + keysW && x <= off + vw - CellW * 2) return;
+            scroll.scrollOffset = new Vector2(Mathf.Max(0, x - keysW), scroll.scrollOffset.y);
+        }
 
         static void PlaceOverlay(VisualElement e, int row, int len)
         {

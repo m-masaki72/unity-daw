@@ -38,6 +38,7 @@ namespace UniDAW.Composer
         readonly VisualElement canvas;
         // 再生位置・カーソル列・範囲選択枠は重ね置きの要素にして、移動のたびにキャンバス全体を描き直さない
         readonly VisualElement playhead, cursorCol, marquee, startLine;
+        readonly ScrollView scroll;
         // 上のルーラー（小節番号と再生開始位置。クリック／ドラッグで開始位置を置く）
         readonly VisualElement ruler;
         int rulerPointer = -1;
@@ -116,7 +117,7 @@ namespace UniDAW.Composer
             rulerRow.Add(rulerClip);
             Add(rulerRow);
 
-            var scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
+            scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
             scroll.style.flexGrow = 1;
             var content = new VisualElement();
             content.style.flexDirection = FlexDirection.Row;

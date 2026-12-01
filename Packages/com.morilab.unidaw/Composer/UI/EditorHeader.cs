@@ -33,7 +33,9 @@ namespace UniDAW.Composer
 
             octaveBox = new NumberBox("OCT", 0, ComposerState.MaxOctave, 1, "0", v => s.SetOctave((int)v), Loc.T("ノート入力のオクターブ（[ ]）", "Octave for note input ([ ])"));
             stepBox = new NumberBox("STEP", 0, ComposerState.MaxEditStep, 1, "0", v => s.SetEditStep((int)v), Loc.T("ノート入力後に進む行数", "Rows to advance after note input"));
-            followChip = new ToggleChip("FOLLOW", v => s.SetFollow(v), Loc.T("再生位置に表示を追従", "Follow the play position"));
+            followChip = new ToggleChip("▶ FOLLOW", v => s.SetFollow(v), Loc.T("再生追従：再生中は表示が再生位置に付いていく（トラッカーは縦、ピアノロールは横にめくり、別のパターンに移ればその表示へ）",
+                "Follow playback: while playing, the view follows the play position (the tracker scrolls down, the piano roll pages across, and the view switches when playback moves to another pattern)"));
+            followChip.AddToClassList("cd-follow");
             Add(Group(octaveBox, stepBox, followChip));
 
             var spacer = new VisualElement();

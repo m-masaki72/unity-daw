@@ -200,6 +200,9 @@
 }
 .cd-tchip:hover { color: rgb(220, 220, 235); }
 .cd-tchip.on { background-color: rgb(46, 64, 108); border-color: rgb(90, 124, 210); color: rgb(190, 212, 255); }
+/* 再生追従は再生位置（黄）と同じ色で、オンかどうかが一目で分かるように */
+.cd-tchip.cd-follow { color: rgb(150, 140, 110); border-color: rgb(90, 80, 50); }
+.cd-tchip.cd-follow.on { background-color: rgb(110, 88, 20); border-color: rgb(255, 216, 51); color: rgb(255, 236, 160); }
 
 .cd-mchip {
     flex-direction: row;

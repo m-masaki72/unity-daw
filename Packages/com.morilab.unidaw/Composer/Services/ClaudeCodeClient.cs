@@ -127,7 +127,7 @@ namespace UniDAW.Composer
                 Arguments = (script != null ? Quote(script) + " " : "") + string.Join(" ",
                     "-p", "--output-format", "json",
                     "--model", Quote(model),
-                    "--effort", "high",
+                    "--effort", "medium",
                     "--tools", Quote(""),
                     "--setting-sources", Quote(""),
                     "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",

@@ -79,7 +79,7 @@ namespace UniDAW.Composer
                 ? ClaudeCodeClient.Send(model, string.Join("\n\n", system), schema, userMessage, done, platform)
                 : SendApi(BuildApiBody(model, system, schema, userMessage), done, platform ?? DawPlatform.Current);
 
-        /// <summary>Messages API へのリクエスト本文（構造化出力・effort high・サーバー側フォールバック）。</summary>
+        /// <summary>Messages API へのリクエスト本文（構造化出力・effort medium・サーバー側フォールバック）。</summary>
         public static string BuildApiBody(string model, string system, string schema, string userMessage) =>
             BuildApiBody(model, new[] { system }, schema, userMessage);
 
@@ -93,7 +93,7 @@ namespace UniDAW.Composer
             ",\"system\":[" + string.Join(",", System.Linq.Enumerable.Select(system, t =>
                 "{\"type\":\"text\",\"text\":" + JsonString(t) + ",\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}}")) + "]" +
             ",\"messages\":[{\"role\":\"user\",\"content\":" + JsonString(userMessage) + "}]" +
-            ",\"output_config\":{\"effort\":\"high\",\"format\":{\"type\":\"json_schema\",\"schema\":" + schema + "}}" +
+            ",\"output_config\":{\"effort\":\"medium\",\"format\":{\"type\":\"json_schema\",\"schema\":" + schema + "}}" +
             ",\"fallbacks\":\"default\"}";
 
         /// <summary>JSON 文字列リテラル。</summary>

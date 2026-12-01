@@ -164,7 +164,7 @@ namespace UniDAW
 
             int rows = 1;
             foreach (int pi in song.order)
-                if (pi >= 0 && pi < song.patterns.Count) rows = Math.Max(rows, Math.Min(Pattern.MaxRows, song.patterns[pi].length));
+                if (pi >= 0 && pi < song.patterns.Count) rows = Math.Max(rows, Math.Min(256, song.patterns[pi].length)); // FamiTracker の上限
 
             // フレームごとに列を作り、同じ中身は同じパターン番号にする
             int ncol = layout.columns.Length;
