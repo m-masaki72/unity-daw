@@ -11,8 +11,8 @@ namespace UniDAW.Composer
 
         readonly ComposerContext ctx;
         readonly Label title, fxHelp;
-        readonly TextField noteField, fx1Field, fx2Field;
-        readonly IntegerField instField, volField, condAField, condBField, trackLenField;
+        readonly TextField noteField, instField, volField, fx1Field, fx2Field;
+        readonly IntegerField condAField, condBField, trackLenField;
         readonly SliderInt probField;
 
         public CellInspector(ComposerContext ctx)
@@ -30,12 +30,10 @@ namespace UniDAW.Composer
                 else Refresh();
             });
             Add(noteField);
-            instField = new IntegerField("Instrument") { isDelayed = true, tooltip = Loc.T("-1 = 変更なし", "-1 = no change") };
-            instField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Instrument", (ref Cell c) => c.instrument = Mathf.Clamp(e.newValue, -1, 255)));
-            Add(instField);
-            volField = new IntegerField("Volume") { isDelayed = true, tooltip = Loc.T("0-15、-1 = 既定（パラメータロック解除）", "0-15, -1 = default (clears the lock)") };
-            volField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Volume", (ref Cell c) => c.volume = Mathf.Clamp(e.newValue, -1, 15)));
-            Add(volField);
+            instField = HexField("Instrument", 0xFF, Loc.T("16 進（トラッカーと同じ）。空 = 変更なし", "Hex (as in the tracker). Empty = no change"),
+                (ref Cell c, int v) => c.instrument = v);
+            volField = HexField("Volume", 0xF, Loc.T("16 進 0〜F。空 = 既定（パラメータロック解除）", "Hex 0-F. Empty = default (clears the lock)"),
+                (ref Cell c, int v) => c.volume = v);
             fx1Field = FxField("Fx 1", (ref Cell c, Fx fx) => c.fx1 = fx);
             fx2Field = FxField("Fx 2", (ref Cell c, Fx fx) => c.fx2 = fx);
             probField = new SliderInt("Probability", 0, 100) { showInputField = true, tooltip = Loc.T("発音確率（%）", "Chance to play (%)") };
@@ -44,7 +42,7 @@ namespace UniDAW.Composer
 
             var condRow = new VisualElement();
             condRow.AddToClassList("cd-condrow");
-            condAField = new IntegerField("Condition A:B") { isDelayed = true, tooltip = Loc.T("B 回に 1 回、A 回目だけ鳴らす（B ≤ 1 で無効）", "Play only on pass A of every B (off when B ≤ 1)") };
+            condAField = new IntegerField("Cond A:B") { isDelayed = true, tooltip = Loc.T("条件：B 回に 1 回、A 回目だけ鳴らす（B ≤ 1 で無効）", "Condition: play only on pass A of every B (off when B ≤ 1)") };
             condBField = new IntegerField { isDelayed = true };
             condAField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Condition", (ref Cell c) => c.condA = Mathf.Clamp(e.newValue, 0, 16)));
             condBField.RegisterValueChangedCallback(e => s.ModifyCell("Edit Condition", (ref Cell c) => c.condB = Mathf.Clamp(e.newValue, 0, 16)));
@@ -53,7 +51,7 @@ namespace UniDAW.Composer
             condRow.Add(condBField);
             Add(condRow);
 
-            trackLenField = new IntegerField("Track Length") { isDelayed = true, tooltip = Loc.T("このチャンネルのループ長（0 = パターン長）", "Loop length of this channel (0 = pattern length)") };
+            trackLenField = new IntegerField("Loop") { isDelayed = true, tooltip = Loc.T("トラック長：このチャンネルのループ長（0 = パターン長）", "Track length: loop length of this channel (0 = pattern length)") };
             trackLenField.RegisterValueChangedCallback(e => s.SetTrackLength(ctx.State.cursorCh, e.newValue));
             Add(trackLenField);
 
@@ -67,6 +65,24 @@ namespace UniDAW.Composer
         }
 
         delegate void FxAssign(ref Cell c, Fx fx);
+        delegate void IntAssign(ref Cell c, int v);
+
+        /// <summary>16 進の数値欄。空・「-」で -1（未設定）。</summary>
+        TextField HexField(string label, int max, string tip, IntAssign assign)
+        {
+            var f = new TextField(label) { isDelayed = true, tooltip = tip };
+            f.RegisterValueChangedCallback(e =>
+            {
+                string t = e.newValue.Trim().TrimStart('-');
+                if (t.Length == 0) ctx.Session.ModifyCell("Edit " + label, (ref Cell c) => assign(ref c, -1));
+                else if (int.TryParse(t, System.Globalization.NumberStyles.HexNumber, null, out int v)) ctx.Session.ModifyCell("Edit " + label, (ref Cell c) => assign(ref c, Mathf.Clamp(v, 0, max)));
+                else Refresh();
+            });
+            Add(f);
+            return f;
+        }
+
+        static string Hex(int v, int digits) => v < 0 ? new string('-', digits) : v.ToString(digits == 1 ? "X1" : "X2");
 
         TextField FxField(string label, FxAssign assign)
         {
@@ -91,8 +107,8 @@ namespace UniDAW.Composer
             var c = st.CursorCell;
             title.text = $"Cell  {ctx.State.ChannelName(ch)}  Row {st.cursorRow:X2}";
             noteField.SyncValue(NoteText.Format(c.note, ctx.State.Kind(ch)));
-            instField.SetValueWithoutNotify(c.instrument);
-            volField.SetValueWithoutNotify(c.volume);
+            instField.SyncValue(Hex(c.instrument, 2));
+            volField.SyncValue(Hex(c.volume, 1));
             fx1Field.SyncValue(FxText.Format(c.fx1));
             fx2Field.SyncValue(FxText.Format(c.fx2));
             probField.SetValueWithoutNotify(c.probability);

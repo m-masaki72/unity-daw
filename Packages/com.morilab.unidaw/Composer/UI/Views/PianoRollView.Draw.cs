@@ -40,8 +40,7 @@ namespace UniDAW.Composer
 
             int tl = p.TrackLength(ch);
             int sel = Roll.Selection.Count;
-            info.text = (tl < p.length ? $"poly {tl}/{p.length}   " : "") + (sel > 0 ? Loc.T($"{sel} 選択   ", $"{sel} selected   ") : "") +
-                        Loc.T("ダブルクリック: 作成/削除   ドラッグ: 移動 (Alt 複製)   右端: 長さ   右クリック: メニュー", "Double-click: add/delete   Drag: move (Alt copies)   Right edge: length   Right-click: menu");
+            info.text = (tl < p.length ? $"poly {tl}/{p.length}   " : "") + (sel > 0 ? Loc.T($"{sel} 選択", $"{sel} selected") : "");
 
             string labels = IsDpcm ? string.Join("|", ctx.State.song.samples.Select(x => x?.name)) : null;
             if (keysBuilt != (lo, hi, noise, labels)) RebuildKeys(noise, labels);
@@ -167,6 +166,7 @@ namespace UniDAW.Composer
             var track = pat.tracks[ch];
             for (int offset = 0; offset < len; offset += tl)
             {
+                int prevInst = -1;
                 foreach (var n in notes)
                 {
                     int from = n.start + offset;
@@ -177,8 +177,10 @@ namespace UniDAW.Composer
                     int inst = n.cell.instrument >= 0 && (n.cell.instrumentOnce || !song.IsPitched(ch)) ? n.cell.instrument : InstrumentPlace.PlaceAt(track, at);
                     var col = InstrumentColors.Of(song, ch, inst);
                     DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start), HardwareWarning.Any(song, ch, n.cell));
-                    // 幅があれば楽器名
-                    if (offset == 0 && inst >= 0 && n.pitch >= lo && n.pitch <= hi)
+                    // 楽器が替わるノートにだけ楽器名（幅があれば）
+                    bool changed = inst != prevInst;
+                    prevInst = inst;
+                    if (changed && offset == 0 && inst >= 0 && n.pitch >= lo && n.pitch <= hi)
                     {
                         string name = CellLaneView.Clip(song.GetInstrument(inst)?.name, (to - from) * CellW - 10f);
                         if (name.Length > 0) mgc.DrawText(name, new Vector2(from * CellW + 5f, YOf(n.pitch)), 8f, new Color(0f, 0f, 0f, 0.75f));

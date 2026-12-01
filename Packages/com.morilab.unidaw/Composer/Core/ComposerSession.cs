@@ -96,6 +96,7 @@ namespace UniDAW.Composer
             if (s != null) s.Validate();
             State.Clamp();
             Transport.Attach(s);
+            if (s != null) for (int c = 0; c < s.Channels; c++) FollowInstrument(c);
             Changed?.Invoke();
             if (s != null && s.IsNewerFormat)
                 Notify(Loc.T($"新しい版の UniDAW で保存された曲です（データ版 {s.formatVersion}）。壊さないよう読み取り専用で開きます。UniDAW を更新してください", $"This song was saved by a newer UniDAW (data version {s.formatVersion}). It opens read-only to keep it safe. Please update UniDAW"));
@@ -122,6 +123,7 @@ namespace UniDAW.Composer
             State.cursorCh = ch;
             State.cursorCol = col;
             State.Clamp();
+            FollowInstrument(State.cursorCh);
             ClaimMidiInput();
             Changed?.Invoke();
         }
@@ -578,6 +580,15 @@ namespace UniDAW.Composer
             var p = CurrentPattern;
             int k = p != null && row >= 0 && row < p.length ? InstrumentPlace.SoundingAt(p, ch, p.CellIndex(ch, row)) : -1;
             return k >= 0 ? k : ChannelInstrument(ch);
+        }
+
+        /// <summary>編集する楽器をカーソル位置で鳴る楽器に合わせる（鳴る楽器が無い・DPCM なら今のまま）。</summary>
+        void FollowInstrument(int ch)
+        {
+            var p = CurrentPattern;
+            if (p == null || ch >= p.tracks.Length || InstrumentPlace.Exempt(Song.Kind(ch))) return;
+            int k = InstrumentPlace.SoundingAt(p, ch, p.CellIndex(ch, Math.Min(State.cursorRow, p.length - 1)));
+            if (k >= 0 && k < Song.instruments.Count) channelInstrument[ch] = k;
         }
 
         public Instrument CursorInstrument => Song != null ? Song.GetInstrument(ChannelInstrument(State.cursorCh)) : null;

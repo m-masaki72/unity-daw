@@ -9,9 +9,6 @@ namespace UniDAW.Composer
     /// </summary>
     public sealed class CellCommands
     {
-        /// <summary>トラックに音が無いときの既定ノート（ch 毎）。</summary>
-        static readonly int[] DefaultNotes = { 72, 67, 48, 9 };
-
         /// <summary>Ctrl+C/V のトラッククリップボード（ウィンドウ間で共有）。</summary>
         static Cell[] clipboard;
         static int clipboardLength;
@@ -69,17 +66,27 @@ namespace UniDAW.Composer
             var cell = p.tracks[ch].cells[row];
             var kind = s.Song.Kind(ch);
             if (cell.HasNote || cell.IsOff) s.ModifyCell("Toggle Step", (ref Cell c) => InstrumentPlace.ClearNote(ref c, kind));
-            else PlaceNote("Toggle Step", ch, LastNoteInTrack(p, ch, row), 0.15);
+            else PlaceNote("Toggle Step", ch, LastNoteInTrack(p, ch, row) ?? DefaultNote(kind), 0.15);
         }
 
-        static int LastNoteInTrack(Pattern p, int ch, int row)
+        /// <summary>トラックに音が無いときの既定ノート（音源の種類ごと）。</summary>
+        static int DefaultNote(ChannelKind kind) => kind switch
+        {
+            ChannelKind.Triangle or ChannelKind.Wave => 48,
+            ChannelKind.Noise => 9,
+            ChannelKind.Dpcm => 0,
+            ChannelKind.Saw => 60,
+            _ => 72,
+        };
+
+        static int? LastNoteInTrack(Pattern p, int ch, int row)
         {
             var cells = p.tracks[ch].cells;
             for (int i = row - 1; i >= 0; i--)
                 if (cells[i].HasNote) return cells[i].note;
             for (int i = cells.Length - 1; i > row; i--)
                 if (cells[i].HasNote) return cells[i].note;
-            return DefaultNotes[ch];
+            return null;
         }
 
         /// <summary>トラッカー列（0 = ノート…6 = Fx2 パラメータ）の内容を消す。ノート列なら進む。</summary>

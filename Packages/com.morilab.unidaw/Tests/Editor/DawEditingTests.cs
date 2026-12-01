@@ -106,6 +106,36 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void StepClick_ExpansionChannels_UseKindDefaultNote()
+        {
+            WithWindow((w, song) =>
+            {
+                w.Session.SetExpansion(ChipExpansion.Vrc6, 4);
+                for (int ch = Song.BaseChannels; ch < song.Channels; ch++)
+                {
+                    w.StepClick(ch, 0, true);
+                    Assert.IsTrue(song.patterns[0].tracks[ch].cells[0].HasNote, "ch " + ch);
+                }
+                Assert.AreEqual(60, song.patterns[0].tracks[song.Channels - 1].cells[0].note, "ノコギリ波");
+            });
+        }
+
+        [Test]
+        public void Cursor_EditingInstrumentFollowsSoundingInstrument()
+        {
+            WithWindow((w, song) =>
+            {
+                var cells = song.patterns[0].tracks[0].cells;
+                cells[4].instrument = 1;
+                cells[8].instrument = 2;
+                w.SetCursor(9, 0, 0);
+                Assert.AreEqual(2, w.Session.ChannelInstrument(0));
+                w.SetCursor(5, 0, 0);
+                Assert.AreEqual(1, w.Session.ChannelInstrument(0));
+            });
+        }
+
+        [Test]
         public void Roll_CreateSelectMoveDeleteUndo_EditsTrackerCells()
         {
             WithWindow((w, song) =>

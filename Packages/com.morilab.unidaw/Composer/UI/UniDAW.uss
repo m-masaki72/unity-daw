@@ -350,7 +350,6 @@
 .cd-ibtn.cd-roll-ch.ch3.on { background-color: rgb(78, 36, 80); border-color: rgb(230, 130, 230); color: rgb(245, 185, 245); }
 .cd-lcd-link:hover { background-color: rgba(120, 160, 255, 0.15); }
 .cd-songpanel { margin-top: 6px; }
-.cd-songpanel-cap { width: 90px; min-width: 90px; padding-left: 3px; }
 .cd-patlabel { -unity-font-style: bold; margin: 0 6px; font-size: 13px; }
 .cd-patnav { width: 28px; height: 24px; padding: 0; font-size: 13px; }
 .cd-edhead-group > Button { height: 24px; padding: 0 8px; }

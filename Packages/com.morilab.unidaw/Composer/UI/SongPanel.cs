@@ -46,9 +46,6 @@ namespace UniDAW.Composer
             var keyRow = new VisualElement();
             keyRow.style.flexDirection = FlexDirection.Row;
             keyRow.style.alignItems = Align.Center;
-            var cap = new Label("Key");
-            cap.AddToClassList("cd-songpanel-cap");
-            keyRow.Add(cap);
             var A = ctx.Assist;
             rootChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Scale.RootNames, A.Key.root, i => A.SetKey(i, A.Key.IsChromatic ? ScaleMode.Major : A.Key.mode)), Loc.T("主音", "Key root"));
             modeChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Scale.ModeNames, (int)A.Key.mode, i => A.SetKey(A.Key.root, (ScaleMode)i)), Loc.T("スケール（Chromatic = 指定なし）", "Scale (Chromatic = none)"));
@@ -59,9 +56,6 @@ namespace UniDAW.Composer
             var chipRow = new VisualElement();
             chipRow.style.flexDirection = FlexDirection.Row;
             chipRow.style.alignItems = Align.Center;
-            var chipCap = new Label("Chip");
-            chipCap.AddToClassList("cd-songpanel-cap");
-            chipRow.Add(chipCap);
             chipChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ChipNames, (int)(ctx.State.song?.chip ?? ChipBase.Famicom), i => s.SetChip((ChipBase)i)),
                 Loc.T("音源。Famicom = 矩形波 2・三角波・ノイズ、Game Boy = 矩形波 2・波形メモリ（Wave）・ノイズ。切り替えてもトラックはそのまま", "Sound chip. Famicom = 2 pulse, triangle, noise; Game Boy = 2 pulse, wave RAM, noise. Tracks are kept when switching"));
             chipRow.Add(chipChip);

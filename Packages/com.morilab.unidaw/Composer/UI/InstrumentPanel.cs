@@ -85,7 +85,8 @@ namespace UniDAW.Composer
             here.SetEnabled(!InstrumentPlace.Exempt(song.Kind(ch)));
             int n = ctx.Instruments.SharedCount();
             shared.style.display = n > 1 ? DisplayStyle.Flex : DisplayStyle.None;
-            sharedText.text = Loc.T($"共有 ×{n}：楽器の変更は他の出現にも効く", $"Shared ×{n}: instrument changes affect every use");
+            sharedText.text = Loc.T($"共有 ×{n}", $"Shared ×{n}");
+            sharedText.tooltip = Loc.T($"この楽器は {n} か所で使われている。楽器の変更はすべてに効く（ここだけ変えるなら「ここだけ複製」）", $"This instrument is used in {n} places. Changes affect all of them (use Make unique to change only this one)");
         }
     }
 }
