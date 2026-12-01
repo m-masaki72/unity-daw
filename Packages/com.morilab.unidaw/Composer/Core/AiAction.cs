@@ -59,7 +59,7 @@ namespace UniDAW.Composer
                 "Writes this part together with a chord progression.",
                 "例：明るいサビ、王道進行で", "e.g. a bright chorus with a classic progression"),
             new AiAction(AiArea.Song, AiTarget.Draft, null, "下書き", "Draft",
-                "依頼欄の概要から、曲構成 → セクションごとに各パート の順で曲を丸ごと作ります。「ひな形」から選ぶと楽ですわ。",
+                "依頼欄の概要から、曲構成 → セクションごとに各パート の順で曲を丸ごと作ります。「ひな形」から選ぶと楽です。",
                 "Builds a whole song from the outline in the request box: structure first, then every part per section. Pick a Template to get started.",
                 "例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ", "e.g. bright overworld theme, BPM 150, intro, verse, bridge, chorus"),
             new AiAction(AiArea.Song, AiTarget.Structure, null, "曲構成", "Structure",

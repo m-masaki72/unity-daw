@@ -107,7 +107,7 @@ namespace UniDAW.Composer
             string script = cachedScript;
             if (exe == null)
             {
-                done(null, Loc.T("Claude Code（claude コマンド）が見つかりませんわ。インストールしてログインするか、API キーを使ってくださいまし", "Claude Code (the claude command) was not found. Install it and log in, or use an API key"));
+                done(null, Loc.T("Claude Code（claude コマンド）が見つかりません。インストールしてログインするか、API キーを使ってください", "Claude Code (the claude command) was not found. Install it and log in, or use an API key"));
                 return () => { };
             }
 

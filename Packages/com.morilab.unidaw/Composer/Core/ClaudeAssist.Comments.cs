@@ -104,7 +104,7 @@ namespace UniDAW.Composer
             var open = p.comments.Where(c => c != null && !c.resolved && c.channel >= 0 && c.channel < song.Channels).ToList();
             if (open.Count == 0)
             {
-                SetStatus(Loc.T("未対応のコメントがありませんわ。小節を右クリックしてコメントを付けてくださいまし", "No open comments. Right-click a bar to add one"), true);
+                SetStatus(Loc.T("未対応のコメントがありません。小節を右クリックしてコメントを付けてください", "No open comments. Right-click a bar to add one"), true);
                 return false;
             }
             if (Drafting) EndDraft(null, false);
@@ -124,7 +124,7 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song != commentSong || commentPattern >= song.patterns.Count)
             {
-                EndComments(Loc.T("曲かパターンが変わったので、コメント対応を止めましたわ", "The song or pattern changed, so the comment pass was stopped"), true);
+                EndComments(Loc.T("曲かパターンが変わったので、コメント対応を止めました", "The song or pattern changed, so the comment pass was stopped"), true);
                 return false;
             }
             var p = song.patterns[commentPattern];
@@ -216,7 +216,7 @@ namespace UniDAW.Composer
             if (message == null)
             {
                 int n = ChangeItems().Count;
-                message = Loc.T($"コメントに対応しましたわ。変わった音が {n} 箇所あります。差分を見て採用 / 却下してくださいまし", $"Comments addressed. {n} note change(s); review the diff and accept or reject each") +
+                message = Loc.T($"コメントに対応しました。変わった音が {n} 箇所あります。差分を見て採用 / 却下してください", $"Comments addressed. {n} note change(s); review the diff and accept or reject each") +
                           (commentSkipped > 0 ? Loc.T($"（固定中などで飛ばしたチャンネル {commentSkipped}）", $" ({commentSkipped} channel(s) skipped: locked or not writable)") : "");
             }
             SetStatus(message, error);
@@ -234,7 +234,7 @@ namespace UniDAW.Composer
         {
             if (!ReviewingComments || ChangeItems().Count > 0) return false;
             ClearReview();
-            SetStatus(Loc.T("コメントの直しの確認が終わりましたわ", "Comment fix review finished"), false);
+            SetStatus(Loc.T("コメントの直しの確認が終わりました", "Comment fix review finished"), false);
             return true;
         }
     }

@@ -238,7 +238,7 @@ namespace UniDAW
                     }
                 }
             }
-            if (tracks.Count == 0) throw new FormatException("TRACK が見つかりません（FamiTracker の File > Export text で書き出した .txt を選んでくださいませ）");
+            if (tracks.Count == 0) throw new FormatException("TRACK が見つかりません（FamiTracker の File > Export text で書き出した .txt を選んでください）");
 
             var t = tracks[0];
             report.tracks = tracks.Count;

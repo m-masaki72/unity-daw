@@ -165,18 +165,18 @@ namespace UniDAW.Composer
                     fx = (second ? p.tracks[ch].cells[r].fx2 : p.tracks[ch].cells[r].fx1).type;
                 if (fx == FxType.None)
                 {
-                    s.Notify(Loc.T("補間するエフェクトが見つかりませんわ（この列の上と下に同じエフェクトを書いてくださいまし）", "No effect to interpolate (write the same effect above and below in this column)"));
+                    s.Notify(Loc.T("補間するエフェクトが見つかりません（この列の上と下に同じエフェクトを書いてください）", "No effect to interpolate (write the same effect above and below in this column)"));
                     return;
                 }
             }
             var values = CellLane.Ramp(p, ch, kind, fx, State.cursorRow);
             if (values == null)
             {
-                s.Notify(Loc.T("補間するには、カーソルの上と下（またはカーソルと下）に値を書いてくださいまし", "To interpolate, write values above and below the cursor (or at the cursor and below)"));
+                s.Notify(Loc.T("補間するには、カーソルの上と下（またはカーソルと下）に値を書いてください", "To interpolate, write values above and below the cursor (or at the cursor and below)"));
                 return;
             }
             CellLane.Apply(s, ch, kind, fx, values, second, "Interpolate");
-            s.Notify(Loc.T($"{values.Count} 行を補間しましたわ", $"Interpolated {values.Count} rows"));
+            s.Notify(Loc.T($"{values.Count} 行を補間しました", $"Interpolated {values.Count} rows"));
         }
 
         /// <summary>カーソルのノートを移調（ノイズは周期を 1 段ずつ）して試聴する。</summary>
@@ -203,7 +203,7 @@ namespace UniDAW.Composer
             int ch = State.cursorCh;
             clipboard = (Cell[])p.tracks[ch].cells.Clone();
             clipboardLength = p.tracks[ch].length;
-            s.Notify(Loc.T($"{s.Song.ChannelName(ch)} をコピーしましたわ", $"Copied {s.Song.ChannelName(ch)}"));
+            s.Notify(Loc.T($"{s.Song.ChannelName(ch)} をコピーしました", $"Copied {s.Song.ChannelName(ch)}"));
         }
 
         public void PasteTrack()

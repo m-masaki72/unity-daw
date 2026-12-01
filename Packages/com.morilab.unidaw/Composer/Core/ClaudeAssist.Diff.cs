@@ -379,12 +379,12 @@ namespace UniDAW.Composer
             if (ReviewingComments)
             {
                 ClearReview();
-                SetStatus(Loc.T("コメントの直しの確認が終わりましたわ", "Comment fix review finished"), false);
+                SetStatus(Loc.T("コメントの直しの確認が終わりました", "Comment fix review finished"), false);
                 return;
             }
             if (!DiffLive) return;
             diffClosed = true;
-            SetStatus(Loc.T("変更をすべて採用しましたわ", "Accepted all changes"), false);
+            SetStatus(Loc.T("変更をすべて採用しました", "Accepted all changes"), false);
         }
 
         /// <summary>
@@ -399,7 +399,7 @@ namespace UniDAW.Composer
             var p = change.Pattern;
             s.ModifySong("AI Reject", _ => p.chords = change.chords);
             SnapAfter();
-            SetStatus(Loc.T("1 件を依頼前に戻しましたわ", "Reverted one change to before the request"), false);
+            SetStatus(Loc.T("1 件を依頼前に戻しました", "Reverted one change to before the request"), false);
             return true;
         }
 
@@ -438,8 +438,8 @@ namespace UniDAW.Composer
                 return true;
             }
             SnapAfter();
-            SetStatus(items.Count == 1 ? Loc.T("1 件を依頼前に戻しましたわ", "Reverted one change to before the request")
-                : Loc.T($"{items.Count} 件を依頼前に戻しましたわ", $"Reverted {items.Count} changes to before the request"), false);
+            SetStatus(items.Count == 1 ? Loc.T("1 件を依頼前に戻しました", "Reverted one change to before the request")
+                : Loc.T($"{items.Count} 件を依頼前に戻しました", $"Reverted {items.Count} changes to before the request"), false);
             return true;
         }
 
@@ -463,7 +463,7 @@ namespace UniDAW.Composer
             {
                 int back = Chosen;
                 if (!Choose(-1)) return false;
-                SetStatus(Loc.T($"依頼前を鳴らしていますわ（Tab で{CandidateLabel(back)}へ）", $"Playing the version before the request (Tab: back to {CandidateLabel(back)})"), false);
+                SetStatus(Loc.T($"依頼前を鳴らしています（Tab で{CandidateLabel(back)}へ）", $"Playing the version before the request (Tab: back to {CandidateLabel(back)})"), false);
                 return true;
             }
             if (afterChosen < 0) return false;
@@ -482,7 +482,7 @@ namespace UniDAW.Composer
             if (afterChords != null && (p.chords ?? "") != afterChords) s.ModifySong("AI After", _ => p.chords = afterChords);
             if (afterNotes != null) roll.ReplaceRange("AI After", sc.pattern, sc.channel, sc.from, sc.to, afterNotes);
             Chosen = afterChosen;
-            SetStatus(Loc.T($"{CandidateLabel(Chosen)}を鳴らしていますわ（Tab で依頼前へ）", $"Playing {CandidateLabel(Chosen)} (Tab: before the request)"), false);
+            SetStatus(Loc.T($"{CandidateLabel(Chosen)}を鳴らしています（Tab で依頼前へ）", $"Playing {CandidateLabel(Chosen)} (Tab: before the request)"), false);
             return true;
         }
     }

@@ -69,9 +69,9 @@ namespace UniDAW.Editor
         /// <summary>録画を始める（曲を頭から再生する）。始められなければ理由を返す。</summary>
         public static string Begin(EditorWindow window, ComposerSession session, string path, VideoOptions options = null)
         {
-            if (Current != null) return Loc.T("録画中ですわ", "Already recording");
+            if (Current != null) return Loc.T("録画中です", "Already recording");
             var song = session.Song;
-            if (song == null || window == null) return Loc.T("曲がありませんわ", "No song");
+            if (song == null || window == null) return Loc.T("曲がありません", "No song");
             options ??= new VideoOptions();
             var audio = OfflineRenderer.RenderOrdersStereo(song, SampleRate, options.fromOrder, options.toOrder);
             var r = new VideoRecorder(window, session, path, audio, options);
@@ -241,17 +241,17 @@ namespace UniDAW.Editor
             if (!keep || written == 0)
             {
                 if (File.Exists(tmpPath)) File.Delete(tmpPath);
-                session.Notify(Loc.T("録画を中止しましたわ", "Recording cancelled"));
+                session.Notify(Loc.T("録画を中止しました", "Recording cancelled"));
                 return;
             }
             try
             {
                 AtomicFile.Commit(tmpPath, path);
-                session.Notify(Loc.T($"動画を書き出しましたわ（{written / (float)Fps:0.0} 秒）: {path}", $"Exported video ({written / (float)Fps:0.0} s): {path}"));
+                session.Notify(Loc.T($"動画を書き出しました（{written / (float)Fps:0.0} 秒）: {path}", $"Exported video ({written / (float)Fps:0.0} s): {path}"));
             }
             catch (Exception ex)
             {
-                session.Notify(Loc.T("動画を書き出せませんでしたわ… ", "Could not export the video… ") + ex.Message);
+                session.Notify(Loc.T("動画を書き出せませんでした… ", "Could not export the video… ") + ex.Message);
             }
         }
 

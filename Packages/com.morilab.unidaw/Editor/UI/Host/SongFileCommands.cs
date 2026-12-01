@@ -34,7 +34,7 @@ namespace UniDAW.Editor
                     string error;
                     try { error = VideoRecorder.Begin(window, s, path, options); }
                     catch (Exception ex) { error = ex.Message; }
-                    if (error != null) ReportError(Loc.T("動画を書き出せませんでしたわ… ", "Could not export the video… ") + error);
+                    if (error != null) ReportError(Loc.T("動画を書き出せませんでした… ", "Could not export the video… ") + error);
                 };
             });
         }
@@ -76,7 +76,7 @@ namespace UniDAW.Editor
             var song = string.IsNullOrEmpty(rel) ? null : AssetDatabase.LoadAssetAtPath<Song>(rel);
             if (song == null)
             {
-                s.Notify(Loc.T("プロジェクト内の Song アセットを選んでくださいませ", "Pick a Song asset in the project"));
+                s.Notify(Loc.T("プロジェクト内の Song アセットを選んでください", "Pick a Song asset in the project"));
                 return;
             }
             s.SetSong(song);
@@ -102,7 +102,7 @@ namespace UniDAW.Editor
             var song = AssetDatabase.LoadAssetAtPath<Song>(dst + "/PixelParade.asset");
             if (song != null) s.SetSong(song);
             EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(dst));
-            s.Notify(added > 0 ? Loc.T($"デモを {dst} に取り込みましたわ（{added} ファイル）", $"Imported the demos into {dst} ({added} files)") : Loc.T($"デモは取り込み済みですわ（{dst}）", $"The demos are already imported ({dst})"));
+            s.Notify(added > 0 ? Loc.T($"デモを {dst} に取り込みました（{added} ファイル）", $"Imported the demos into {dst} ({added} files)") : Loc.T($"デモは取り込み済みです（{dst}）", $"The demos are already imported ({dst})"));
         }
 
         /// <summary>前に取り込んだ Demo があればそこ（GUID が重複しないように）、無ければ今のバージョンのフォルダ。</summary>

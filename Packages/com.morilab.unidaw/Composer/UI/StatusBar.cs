@@ -51,7 +51,7 @@ namespace UniDAW.Composer
         /// <summary>カーソル位置・表示に応じた操作の説明（テストからも使う）。</summary>
         public static string Hint(ComposerState st, string fxHelp)
         {
-            if (st.song == null) return Loc.T("New / Open / Import MIDI から始めてくださいませ   F1 キー一覧", "Start with New / Open / Import MIDI   F1 keys");
+            if (st.song == null) return Loc.T("New / Open / Import MIDI から始めてください   F1 キー一覧", "Start with New / Open / Import MIDI   F1 keys");
             if (!string.IsNullOrEmpty(fxHelp)) return fxHelp + Loc.T("   F1 キー一覧", "   F1 keys");
             switch (st.view)
             {

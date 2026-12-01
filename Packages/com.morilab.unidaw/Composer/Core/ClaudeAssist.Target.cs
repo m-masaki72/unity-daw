@@ -79,7 +79,7 @@ namespace UniDAW.Composer
             int bar = sc.from / s.Song.BarRows;
             if (!CommentCommands.Add(s, sc.pattern, bar, sc.channel, State.aiPrompt)) return false;
             State.aiPrompt = "";
-            SetStatus(Loc.T($"{CommentCommands.Where(song, bar, sc.channel)} にコメントとして残しましたわ。小節コメントの「全部 Claude に直してもらう」でまとめて頼めます",
+            SetStatus(Loc.T($"{CommentCommands.Where(song, bar, sc.channel)} にコメントとして残しました。小節コメントの「全部 Claude に直してもらう」でまとめて頼めます",
                 $"Saved as a comment on {CommentCommands.Where(song, bar, sc.channel)}. Use \"Have Claude address all\" under Bar Comments to ask later"), false);
             return true;
         }

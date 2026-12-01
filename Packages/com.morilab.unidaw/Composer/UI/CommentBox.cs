@@ -23,7 +23,7 @@ namespace UniDAW.Composer
         {
             this.ctx = ctx;
             AddToClassList("cd-comments");
-            Add(ComposerContext.StyledLabel(Loc.T("小節を右クリックでもコメント・固定できますわ", "Right-click a bar to comment or lock it as well"), "cd-assist-info"));
+            Add(ComposerContext.StyledLabel(Loc.T("小節を右クリックでもコメント・固定できます", "Right-click a bar to comment or lock it as well"), "cd-assist-info"));
 
             var row = new VisualElement();
             row.AddToClassList("cd-assist-row");

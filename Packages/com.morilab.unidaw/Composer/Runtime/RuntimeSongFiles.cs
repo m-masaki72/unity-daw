@@ -163,7 +163,7 @@ namespace UniDAW.Composer
             catch (Exception ex)
             {
                 Debug.LogException(ex);
-                s.Notify(Loc.T("曲を読み込めませんでしたわ… ", "Could not load the song… ") + ex.Message);
+                s.Notify(Loc.T("曲を読み込めませんでした… ", "Could not load the song… ") + ex.Message);
             }
         }
 
@@ -182,7 +182,7 @@ namespace UniDAW.Composer
             var list = ListSongs();
             if (list.Count == 0)
             {
-                s.Notify(Loc.T("保存された曲がまだありませんわ", "No saved songs yet"));
+                s.Notify(Loc.T("保存された曲がまだありません", "No saved songs yet"));
                 return;
             }
             var menu = new DawMenu(platform);
@@ -210,7 +210,7 @@ namespace UniDAW.Composer
                 .OrderBy(p => p).ToArray();
             if (files.Length == 0)
             {
-                s.Notify(Loc.T($"{what} を {ImportFolder} に置いてから選んでくださいませ", $"Put the {what} in {ImportFolder}, then pick it"));
+                s.Notify(Loc.T($"{what} を {ImportFolder} に置いてから選んでください", $"Put the {what} in {ImportFolder}, then pick it"));
                 return;
             }
             var menu = new DawMenu(platform);

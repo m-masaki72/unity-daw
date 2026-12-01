@@ -1,9 +1,10 @@
 {
   "name": "com.morilab.unidaw",
-  "version": "0.88.0",
+  "version": "0.89.0",
   "displayName": "UniDAW",
   "description": "Chiptune DAW for the Unity Editor and in-game: tracker, step sequencer and piano roll on the same song, NES-style channels plus DPCM / VRC6 / N163 / Game Boy, tracker effects, mixer and mastering, Claude suggestions, MIDI and FamiTracker text import/export, MIDI input (Windows).",
-  "unity": "6000.0",
+  "unity": "6000.6",
+  "unityRelease": "7f1",
   "license": "MIT",
   "author": { "name": "Masaki Mori" },
   "keywords": ["audio", "music", "chiptune", "tracker", "sequencer", "midi"],

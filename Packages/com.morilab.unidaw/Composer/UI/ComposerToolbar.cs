@@ -225,7 +225,7 @@ namespace UniDAW.Composer
                 string n = names[i];
                 Item(m, $"{i}: {n}", true, () =>
                 {
-                    if (!MidiInput.Open(idx)) s.Notify(Loc.T($"MIDI デバイス {n} を開けませんでしたわ", $"Could not open MIDI device {n}"));
+                    if (!MidiInput.Open(idx)) s.Notify(Loc.T($"MIDI デバイス {n} を開けませんでした", $"Could not open MIDI device {n}"));
                     s.NotifyChanged();
                 }, MidiInput.OpenDeviceName == n);
             }

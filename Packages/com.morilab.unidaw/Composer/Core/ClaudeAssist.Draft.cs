@@ -54,7 +54,7 @@ namespace UniDAW.Composer
             string brief = (text ?? "").Trim();
             if (brief.Length == 0)
             {
-                SetStatus(Loc.T("どんな曲にしたいか依頼欄に書いてくださいまし（例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ）", "Describe the song in the request box (e.g. bright overworld theme, BPM 150, intro / verse / bridge / chorus)"), true);
+                SetStatus(Loc.T("どんな曲にしたいか依頼欄に書いてください（例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ）", "Describe the song in the request box (e.g. bright overworld theme, BPM 150, intro / verse / bridge / chorus)"), true);
                 return false;
             }
             Drafting = true;
@@ -103,7 +103,7 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song != draftSong)
             {
-                EndDraft(Loc.T("曲が変わったので、下書きを終えましたわ", "The song changed, so the draft was stopped"), true);
+                EndDraft(Loc.T("曲が変わったので、下書きを終えました", "The song changed, so the draft was stopped"), true);
                 return false;
             }
             if (!s.CanEdit()) return false;
@@ -127,8 +127,8 @@ namespace UniDAW.Composer
                     }
                 }
                 EndDraft(draftFinish > 0
-                    ? Loc.T("仕上げまでできましたわ。講評の「次の一手」から気になるところを直してくださいまし", "Finished. Use the critique's next steps to polish what bothers you")
-                    : Loc.T("下書きができましたわ。気になるところは「この案を直す」や講評で整えてくださいまし", "Draft done. Polish it with Refine This or a critique"), false);
+                    ? Loc.T("仕上げまでできました。講評の「次の一手」から気になるところを直してください", "Finished. Use the critique's next steps to polish what bothers you")
+                    : Loc.T("下書きができました。気になるところは「この案を直す」や講評で整えてください", "Draft done. Polish it with Refine This or a critique"), false);
                 return true;
             }
             var st = draftSteps[draftNext];

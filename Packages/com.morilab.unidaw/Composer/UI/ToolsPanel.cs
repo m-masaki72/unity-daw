@@ -63,7 +63,7 @@ namespace UniDAW.Composer
             mel.Add(ComposerContext.ButtonRow(
                 new Button(() => { A.ContinueMelody(false); ctx.FocusMain(); }) { text = Loc.T("続きを提案", "Continue"), tooltip = Loc.T("カーソルのチャンネルで、選択の直後（なければカーソル行）からメロディを提案。曲中のフレーズから学習します", "Suggest a melody on the cursor channel, after the selection (or from the cursor row). Learns from phrases in the song") },
                 rerollButton));
-            mel.Add(Info(Loc.T("曲の中のフレーズから音の動きとリズムを学びます。キーとコードを入れると、より音楽的になりますわ。", "Learns note movement and rhythm from phrases in the song. Setting a key and chords makes it more musical.")));
+            mel.Add(Info(Loc.T("曲の中のフレーズから音の動きとリズムを学びます。キーとコードを入れると、より音楽的になります。", "Learns note movement and rhythm from phrases in the song. Setting a key and chords makes it more musical.")));
         }
 
         VisualElement Section(string title)

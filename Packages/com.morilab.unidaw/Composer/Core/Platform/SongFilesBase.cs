@@ -59,7 +59,7 @@ namespace UniDAW.Composer
             PickImportFile("Import MIDI", Loc.T("MIDI ファイル（.mid）", "MIDI file (.mid)"), new[] { ".mid", ".midi" }, p => ImportMidiFrom(p, mode));
 
         public void ImportMidiFrom(string path, VoiceAssignMode mode) =>
-            Import(path, Loc.T("MIDI の読み込みに失敗しましたわ… ", "Failed to read the MIDI file… "), () =>
+            Import(path, Loc.T("MIDI の読み込みに失敗しました… ", "Failed to read the MIDI file… "), () =>
             {
                 var song = SongIO.ImportMidi(path, new MidiImportOptions { mode = mode }, out var report);
                 return (song, $"{report.patterns} patterns, dropped {report.droppedNotes}");
@@ -67,7 +67,7 @@ namespace UniDAW.Composer
 
         public void ImportFamiTracker() =>
             PickImportFile("Import FamiTracker Text", Loc.T("FamiTracker の Export text（.txt）", "FamiTracker Export text (.txt)"), new[] { ".txt" }, path =>
-                Import(path, Loc.T("FamiTracker テキストの読み込みに失敗しましたわ… ", "Failed to read the FamiTracker text… "), () =>
+                Import(path, Loc.T("FamiTracker テキストの読み込みに失敗しました… ", "Failed to read the FamiTracker text… "), () =>
                 {
                     var song = SongIO.ImportFamiTracker(path, out var report);
                     return (song, report.ToString());
@@ -84,7 +84,7 @@ namespace UniDAW.Composer
                 catch (Exception ex)
                 {
                     Debug.LogException(ex);
-                    ReportError(Loc.T("WAV の読み込みに失敗しましたわ… ", "Failed to read the WAV file… ") + ex.Message);
+                    ReportError(Loc.T("WAV の読み込みに失敗しました… ", "Failed to read the WAV file… ") + ex.Message);
                 }
             });
 
@@ -128,7 +128,7 @@ namespace UniDAW.Composer
 
         /// <summary>実機にない鳴らし方を使う曲は NSF・FamiTracker に書き出せない（音程が壊れる）。</summary>
         public static string HardwareExportBlock(Song song) => song != null && song.HasFreeVoices()
-            ? Loc.T("楽器の波形の指定でチャンネルの種類を替えているので、NSF・FamiTracker には書き出せませんわ（曲の「FC 実機準拠」をオンにすると、波形メモリのチャンネルだけに効かせて書き出せます）",
+            ? Loc.T("楽器の波形の指定でチャンネルの種類を替えているので、NSF・FamiTracker には書き出せません（曲の「FC 実機準拠」をオンにすると、波形メモリのチャンネルだけに効かせて書き出せます）",
                 "Instruments change the channel's waveform, so this song cannot be exported to NSF / FamiTracker (turn on FC hardware in the song settings to keep it on wavetable channels only)")
             : null;
 
@@ -144,12 +144,12 @@ namespace UniDAW.Composer
                 try
                 {
                     RunWithProgress(Loc.T($"{what} を書き出しています…", $"Exporting {what}…"), () => write(song, path));
-                    s.Notify(Loc.T($"{what} を書き出しましたわ: {path}", $"Exported {what}: {path}"));
+                    s.Notify(Loc.T($"{what} を書き出しました: {path}", $"Exported {what}: {path}"));
                 }
                 catch (Exception ex)
                 {
                     Debug.LogException(ex);
-                    ReportError(Loc.T($"{what} を書き出せませんでしたわ… ", $"Could not export {what}… ") + ex.Message);
+                    ReportError(Loc.T($"{what} を書き出せませんでした… ", $"Could not export {what}… ") + ex.Message);
                 }
             });
         }
@@ -166,12 +166,12 @@ namespace UniDAW.Composer
                 {
                     string[] paths = null;
                     RunWithProgress(Loc.T("ステムを書き出しています…", "Exporting stems…"), () => paths = SongIO.ExportStems(song, dir, baseName));
-                    s.Notify(Loc.T($"ステムを {paths.Length} 本書き出しましたわ: {dir}", $"Exported {paths.Length} stems: {dir}"));
+                    s.Notify(Loc.T($"ステムを {paths.Length} 本書き出しました: {dir}", $"Exported {paths.Length} stems: {dir}"));
                 }
                 catch (Exception ex)
                 {
                     Debug.LogException(ex);
-                    ReportError(Loc.T("ステムを書き出せませんでしたわ… ", "Could not export the stems… ") + ex.Message);
+                    ReportError(Loc.T("ステムを書き出せませんでした… ", "Could not export the stems… ") + ex.Message);
                 }
             });
         }

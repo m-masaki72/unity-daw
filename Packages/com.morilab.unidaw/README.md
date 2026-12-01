@@ -285,7 +285,7 @@ player.PlaySfx(hitSfx, 10);    // 被弾音は優先度を上げて、ほかの�
 - 拡大率は `uiScale`（0 なら画面の DPI から決める。デスクトップは 96 dpi、モバイルは 160 dpi を 1 倍）。パネルを自分で指定したときはそのパネルの設定のまま
 - タッチ画面では右下の「右」ボタンを押してから触ると、その 1 回のタッチを右クリックとして扱う（ピアノロールの消去・各所のメニュー）。`touchRightClick` が Auto ならモバイルのときだけ出す
 - UIDocument に PanelSettings が無ければ、同梱のパネル（`UniDAWPanel.asset`。日本語の改行に使う ICU データ入り）を複製し、テーマ（`UniDAWRuntimeTheme.tss`）を当てて使う。フォントは同梱のもの（下記）を使い、`font` に入れればそれに差し替える
-- ウィンドウ全体のキー（Ctrl+Alt+L 等）も画面の中で効く。Claude による提案は API キー方式を使う（`claude -p` はデスクトップでのみ動く。配布するゲームでは API キーの扱いをゲームごとに決める）。`enableClaude` を切ると Claude の機能を画面から外す
+- ウィンドウ全体のキー（Ctrl+Alt+L 等）も画面の中で効く。Claude による提案は API キー方式を使う（`claude -p` はデスクトップでのみ動く。配布するゲームでは API キーの扱いをゲームごとに決める）。`enableClaude` を切ると Claude の機能を画面から外す（WebGL ではブラウザから API につなげないので常に外す）
 - Undo・保存は画面ごと。エディタの Play 中にゲーム内 DAW を開いても、エディタの UniDAW ウィンドウの Undo とは混ざらない
 
 ゲームのスクリプトから：

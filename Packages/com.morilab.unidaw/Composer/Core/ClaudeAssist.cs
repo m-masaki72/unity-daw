@@ -306,22 +306,22 @@ namespace UniDAW.Composer
             int ch = sc.channel, from = sc.from, to = sc.to, pi = sc.pattern;
             if (song.GetPattern(pi) == null || ch < 0 || ch >= song.Channels)
             {
-                SetStatus(Loc.T("書き込み先のパターン・チャンネルがありませんわ", "The target pattern / channel does not exist"), true);
+                SetStatus(Loc.T("書き込み先のパターン・チャンネルがありません", "The target pattern / channel does not exist"), true);
                 return false;
             }
             if (target != AiTarget.Chords && IsChannelLocked(ch))
             {
-                SetStatus(Loc.T($"ch{ch} {s.Song.ChannelName(ch)} は固定中ですわ。固定を外してから頼んでくださいまし", $"ch{ch} {s.Song.ChannelName(ch)} is locked. Unlock it before asking"), true);
+                SetStatus(Loc.T($"ch{ch} {s.Song.ChannelName(ch)} は固定中です。固定を外してから頼んでください", $"ch{ch} {s.Song.ChannelName(ch)} is locked. Unlock it before asking"), true);
                 return false;
             }
             if (target != AiTarget.Chords && s.Song.Kind(ch) == ChannelKind.Dpcm)
             {
-                SetStatus(Loc.T("DPCM のチャンネルには提案を書けませんわ。サンプルの番号は手で置いてくださいまし", "Suggestions cannot be written on the DPCM channel. Place the sample numbers by hand"), true);
+                SetStatus(Loc.T("DPCM のチャンネルには提案を書けません。サンプルの番号は手で置いてください", "Suggestions cannot be written on the DPCM channel. Place the sample numbers by hand"), true);
                 return false;
             }
             if (target != AiTarget.Chords && to <= from)
             {
-                SetStatus(Loc.T("トラックの終わりですわ。カーソルを手前に置いてくださいまし", "End of the track. Move the cursor earlier"), true);
+                SetStatus(Loc.T("トラックの終わりです。カーソルを手前に置いてください", "End of the track. Move the cursor earlier"), true);
                 return false;
             }
 
@@ -352,13 +352,13 @@ namespace UniDAW.Composer
         /// <summary>ノートの依頼：書き込み先（依頼したパターン・チャンネル）がまだあるか。カーソルがよそへ移っていても書き込む。</summary>
         Func<string> NoteStale(Song song, int pi, ClaudePrompt.Request req) =>
             () => s.Song == song && NoteTargetExists(pi, req.channel)
-                ? null : Loc.T("返答の間に曲が変わったか、書き込み先のパターン・チャンネルが無くなったので、提案は書き込みませんでしたわ", "The song changed or the target pattern / channel is gone, so the suggestion was not written");
+                ? null : Loc.T("返答の間に曲が変わったか、書き込み先のパターン・チャンネルが無くなったので、提案は書き込みませんでした", "The song changed or the target pattern / channel is gone, so the suggestion was not written");
 
         bool NoteTargetExists(int pi, int ch) => s.Song?.GetPattern(pi) != null && ch >= 0 && ch < s.Song.Channels;
 
         /// <summary>曲全体への依頼：返答までに曲が替わっていたら書き込まない。</summary>
         Func<string> SongStale(Song song) =>
-            () => s.Song == song ? null : Loc.T("返答の間に曲が変わったので、提案は書き込みませんでしたわ", "The song changed while waiting, so the suggestion was not written");
+            () => s.Song == song ? null : Loc.T("返答の間に曲が変わったので、提案は書き込みませんでした", "The song changed while waiting, so the suggestion was not written");
 
         /// <summary>返答が届いて書き込む直前に、依頼の文面と依頼前の状態を覚える。</summary>
         void Remember(ClaudePrompt.Request req, AiChange c)
@@ -381,7 +381,7 @@ namespace UniDAW.Composer
             var inst = index >= 0 && index < song.instruments.Count ? song.instruments[index] : null;
             if (inst == null)
             {
-                SetStatus(Loc.T("このチャンネルの楽器がありませんわ", "This channel has no instrument"), true);
+                SetStatus(Loc.T("このチャンネルの楽器がありません", "This channel has no instrument"), true);
                 return false;
             }
             string text = r.text;
@@ -393,11 +393,11 @@ namespace UniDAW.Composer
 
         Func<string> InstrumentStale(Song song, int ch, int index) =>
             () => s.Song == song && s.ChannelInstrument(ch) == index && index < song.instruments.Count
-                ? null : Loc.T("返答の間に曲かチャンネルの楽器が変わったので、提案は書き込みませんでしたわ", "The song or the channel instrument changed while waiting, so the suggestion was not written");
+                ? null : Loc.T("返答の間に曲かチャンネルの楽器が変わったので、提案は書き込みませんでした", "The song or the channel instrument changed while waiting, so the suggestion was not written");
 
         bool RequestCritique(Song song, AiRequest r) =>
             Send(AiTarget.Critique, ClaudeCritique.BuildUserMessage(song, r.text), Loc.T("講評", "critique"),
-                () => s.Song == song ? null : Loc.T("返答の間に曲が変わったので、講評は捨てましたわ", "The song changed while waiting, so the critique was dropped"), () => { }, written: r.written);
+                () => s.Song == song ? null : Loc.T("返答の間に曲が変わったので、講評は捨てました", "The song changed while waiting, so the critique was dropped"), () => { }, written: r.written);
 
         // ---- 選んだ案を言葉で直す
 
@@ -425,7 +425,7 @@ namespace UniDAW.Composer
             string feedback = State.aiPrompt;
             if (string.IsNullOrWhiteSpace(feedback))
             {
-                SetStatus(Loc.T("直してほしいことを依頼欄に書いてくださいまし", "Write what to change in the request box"), true);
+                SetStatus(Loc.T("直してほしいことを依頼欄に書いてください", "Write what to change in the request box"), true);
                 return false;
             }
             string why = Mismatch();
@@ -468,7 +468,7 @@ namespace UniDAW.Composer
             var target = ClaudeCritique.ParseTarget(n.target);
             if (target == null)
             {
-                SetStatus(Loc.T($"知らない依頼の種類ですわ（{n.target}）", $"Unknown request type ({n.target})"), true);
+                SetStatus(Loc.T($"知らない依頼の種類です（{n.target}）", $"Unknown request type ({n.target})"), true);
                 return false;
             }
             if (n.pattern >= 0 && n.pattern < song.patterns.Count)
@@ -528,18 +528,18 @@ namespace UniDAW.Composer
                 Busy = false;
                 if (error != null)
                 {
-                    SetStatus(Loc.T("解析に失敗しましたわ：", "Analysis failed: ") + error, true);
+                    SetStatus(Loc.T("解析に失敗しました：", "Analysis failed: ") + error, true);
                     return;
                 }
                 if (report.mix.Silent)
                 {
-                    SetStatus(Loc.T("音が出ていないので、マスタリングできませんわ", "The song is silent, so it cannot be mastered"), true);
+                    SetStatus(Loc.T("音が出ていないので、マスタリングできません", "The song is silent, so it cannot be mastered"), true);
                     written?.Invoke(); // 下書きの仕上げなら、マスタリングを飛ばして次へ
                     return;
                 }
                 if (s.Song != song)
                 {
-                    SetStatus(Loc.T("解析の間に曲が変わったので、送りませんでしたわ", "The song changed during analysis, so nothing was sent"), true);
+                    SetStatus(Loc.T("解析の間に曲が変わったので、送りませんでした", "The song changed during analysis, so nothing was sent"), true);
                     return;
                 }
                 Send(AiTarget.Master, ClaudeMaster.BuildUserMessage(song, report, request), Loc.T("マスタリング", "mastering"),
@@ -610,7 +610,7 @@ namespace UniDAW.Composer
                     c.next = (c.next ?? new ClaudeReply.NextAction[0]).Where(x => x != null && ClaudeCritique.ParseTarget(x.target) != null)
                         .Take(ClaudeCritique.MaxNext).ToArray();
                     Critique = c;
-                    SetStatus(Loc.T($"講評が届きましたわ（指摘 {c.points.Length} 件・次の一手 {c.next.Length} 件）", $"Critique received ({c.points.Length} notes, {c.next.Length} next steps)"), false);
+                    SetStatus(Loc.T($"講評が届きました（指摘 {c.points.Length} 件・次の一手 {c.next.Length} 件）", $"Critique received ({c.points.Length} notes, {c.next.Length} next steps)"), false);
                     written?.Invoke();
                     return;
                 }
@@ -690,27 +690,27 @@ namespace UniDAW.Composer
                 cancel = null;
                 c?.Invoke();
             }
-            if (wasComments) EndComments(Loc.T("コメント対応を止めましたわ。ここまでの直しは差分で確かめられます", "Comment pass stopped. Review what was changed so far in the diff"), false);
-            else if (wasDrafting) EndDraft(Loc.T("下書きを止めましたわ。ここまでの内容は残っています", "Draft stopped. What was written so far is kept"), false);
-            else SetStatus(Loc.T("中止しましたわ", "Cancelled"), false);
+            if (wasComments) EndComments(Loc.T("コメント対応を止めました。ここまでの直しは差分で確かめられます", "Comment pass stopped. Review what was changed so far in the diff"), false);
+            else if (wasDrafting) EndDraft(Loc.T("下書きを止めました。ここまでの内容は残っています", "Draft stopped. What was written so far is kept"), false);
+            else SetStatus(Loc.T("中止しました", "Cancelled"), false);
         }
 
         /// <summary>候補を書き込める状態か（だめなら理由）。</summary>
         string Mismatch()
         {
-            if (change == null || s.Song != change.song) return Loc.T("曲が変わったので、候補は切り替えられませんわ", "The song changed, so options cannot be switched");
+            if (change == null || s.Song != change.song) return Loc.T("曲が変わったので、候補は切り替えられません", "The song changed, so options cannot be switched");
             switch (lastReq.target)
             {
                 case AiTarget.Structure:
-                    return s.Song.patterns.Count < change.patternCount ? Loc.T("パターンが減ったので、候補は切り替えられませんわ", "Patterns were removed, so options cannot be switched") : null;
+                    return s.Song.patterns.Count < change.patternCount ? Loc.T("パターンが減ったので、候補は切り替えられません", "Patterns were removed, so options cannot be switched") : null;
                 case AiTarget.Mix:
                 case AiTarget.Master:
                     return null;
                 case AiTarget.Instrument:
-                    return change.instrument < s.Song.instruments.Count ? null : Loc.T("楽器が減ったので、候補は切り替えられませんわ", "Instruments were removed, so options cannot be switched");
+                    return change.instrument < s.Song.instruments.Count ? null : Loc.T("楽器が減ったので、候補は切り替えられません", "Instruments were removed, so options cannot be switched");
                 default:
                     return NoteTargetExists(LastPattern, lastReq.channel)
-                        ? null : Loc.T("書き込み先のパターン・チャンネルが無くなったので、候補は切り替えられませんわ", "The target pattern / channel is gone, so options cannot be switched");
+                        ? null : Loc.T("書き込み先のパターン・チャンネルが無くなったので、候補は切り替えられません", "The target pattern / channel is gone, so options cannot be switched");
             }
         }
 
@@ -742,7 +742,7 @@ namespace UniDAW.Composer
                 if (req.target != AiTarget.Melody && target.chords != change.chords)
                     s.ModifySong("AI Original", _ => target.chords = change.chords);
                 if (change.notes != null) roll.ReplaceRange("AI Original", LastPattern, req.channel, req.from, req.to, change.notes);
-                SetStatus(Loc.T("依頼前の内容に戻しましたわ", "Restored the content from before the request"), false);
+                SetStatus(Loc.T("依頼前の内容に戻しました", "Restored the content from before the request"), false);
                 return true;
             }
             ShowOption(i, ApplyNotes(candidates[i], req));
@@ -764,8 +764,8 @@ namespace UniDAW.Composer
             });
             // 順序表が組み直されたので開始位置は曲の頭へ
             if (s.Song != null) State.SetStart(0, s.Song.order[0], 0);
-            if (i < 0) SetStatus(Loc.T("依頼前の構成に戻しましたわ", "Restored the structure from before the request"), false);
-            else if (order == null) SetStatus(OptionPrefix(i) + Loc.T("構成が空でしたわ", "the structure was empty"), true);
+            if (i < 0) SetStatus(Loc.T("依頼前の構成に戻しました", "Restored the structure from before the request"), false);
+            else if (order == null) SetStatus(OptionPrefix(i) + Loc.T("構成が空でした", "the structure was empty"), true);
             else ShowOption(i, order);
         }
 
@@ -776,7 +776,7 @@ namespace UniDAW.Composer
                 ? change.instrumentBefore.Clone()
                 : ClaudeInstrument.Build(change.instrumentBefore, candidates[i].instrument, s.Song.Kind(lastReq.channel));
             s.ModifySong(i < 0 ? "AI Original" : "AI Instrument", song => song.instruments[change.instrument] = inst);
-            if (i < 0) SetStatus(Loc.T("依頼前の音色に戻しましたわ", "Restored the sound from before the request"), false);
+            if (i < 0) SetStatus(Loc.T("依頼前の音色に戻しました", "Restored the sound from before the request"), false);
             else ShowOption(i, $"#{change.instrument} {inst.name}");
         }
 
@@ -785,7 +785,7 @@ namespace UniDAW.Composer
         {
             var m = i < 0 ? change.master.Clone() : ClaudeMaster.Build(change.master, candidates[i].master);
             s.ModifySong(i < 0 ? "AI Original" : "AI Master", song => song.master = m.Clone());
-            if (i < 0) SetStatus(Loc.T("依頼前のマスターに戻しましたわ", "Restored the master from before the request"), false);
+            if (i < 0) SetStatus(Loc.T("依頼前のマスターに戻しました", "Restored the master from before the request"), false);
             else ShowOption(i, ClaudeMaster.Label(m));
         }
 
@@ -798,8 +798,8 @@ namespace UniDAW.Composer
                 change.WriteBack(song);
                 if (i >= 0) label = ClaudeMix.Apply(song, candidates[i]);
             });
-            if (i < 0) SetStatus(Loc.T("依頼前のミックスに戻しましたわ", "Restored the mix from before the request"), false);
-            else if (label == null) SetStatus(OptionPrefix(i) + Loc.T("ミックスが空でしたわ", "the mix was empty"), true);
+            if (i < 0) SetStatus(Loc.T("依頼前のミックスに戻しました", "Restored the mix from before the request"), false);
+            else if (label == null) SetStatus(OptionPrefix(i) + Loc.T("ミックスが空でした", "the mix was empty"), true);
             else ShowOption(i, label);
         }
 

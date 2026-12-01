@@ -153,7 +153,7 @@ namespace UniDAW.Composer
 
             readOnlyBanner = new VisualElement();
             readOnlyBanner.AddToClassList("cd-banner");
-            readOnlyBanner.Add(new Label(Loc.T("この Song は読み取り専用ですわ（MIDI ファイルから読み込んだままの曲など）。編集するには複製してくださいませ。", "This Song is read-only (for example, a song read straight from a MIDI file). Make a copy to edit it.")));
+            readOnlyBanner.Add(new Label(Loc.T("この Song は読み取り専用です（MIDI ファイルから読み込んだままの曲など）。編集するには複製してください。", "This Song is read-only (for example, a song read straight from a MIDI file). Make a copy to edit it.")));
             readOnlyBanner.Add(new Button(Files.MakeEditableCopy) { text = Loc.T("編集用に複製", "Make Editable Copy"), tooltip = Loc.T("この Song を編集できる曲として複製して開く", "Copy this Song as an editable song and open it") });
             Add(readOnlyBanner);
 

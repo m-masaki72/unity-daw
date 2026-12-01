@@ -20,7 +20,7 @@ namespace UniDAW.Composer
             var title = new Label("UniDAW");
             title.AddToClassList("cd-start-title");
             card.Add(title);
-            var sub = new Label(Loc.T("Song を作るか開いて始めてくださいませ。.mid をウィンドウへドロップしても読み込めますわ。", "Create or open a Song to begin. You can also drop a .mid file onto the window."));
+            var sub = new Label(Loc.T("Song を作るか開いて始めてください。.mid をウィンドウへドロップしても読み込めます。", "Create or open a Song to begin. You can also drop a .mid file onto the window."));
             sub.AddToClassList("cd-start-sub");
             card.Add(sub);
             var f = ctx.Files;

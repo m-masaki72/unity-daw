@@ -229,7 +229,7 @@ namespace UniDAW.Composer
         {
             var sel = Selection;
             clipboard = Notes().Where(n => sel.Contains(n.start)).ToList();
-            s.Notify(Loc.T($"{clipboard.Count} ノートをコピーしましたわ", $"Copied {clipboard.Count} notes"));
+            s.Notify(Loc.T($"{clipboard.Count} ノートをコピーしました", $"Copied {clipboard.Count} notes"));
         }
 
         public void Cut()

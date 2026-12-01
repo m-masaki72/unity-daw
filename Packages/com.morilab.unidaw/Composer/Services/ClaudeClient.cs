@@ -137,7 +137,7 @@ namespace UniDAW.Composer
             string key = ApiKey;
             if (key.Length == 0)
             {
-                done(null, Loc.T("API キーが未設定ですわ（Assist タブの「API キー」か環境変数 ", "No API key (API Key in the Assist tab, or the environment variable ") + EnvVar + Loc.T("）", ")"));
+                done(null, Loc.T("API キーが未設定です（Assist タブの「API キー」か環境変数 ", "No API key (API Key in the Assist tab, or the environment variable ") + EnvVar + Loc.T("）", ")"));
                 return () => { };
             }
 

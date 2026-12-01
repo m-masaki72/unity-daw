@@ -98,7 +98,7 @@ namespace UniDAW.Composer
             Transport.Attach(s);
             Changed?.Invoke();
             if (s != null && s.IsNewerFormat)
-                Notify(Loc.T($"新しい版の UniDAW で保存された曲ですわ（データ版 {s.formatVersion}）。壊さないよう読み取り専用で開きますの。UniDAW を更新してくださいませ", $"This song was saved by a newer UniDAW (data version {s.formatVersion}). It opens read-only to keep it safe. Please update UniDAW"));
+                Notify(Loc.T($"新しい版の UniDAW で保存された曲です（データ版 {s.formatVersion}）。壊さないよう読み取り専用で開きます。UniDAW を更新してください", $"This song was saved by a newer UniDAW (data version {s.formatVersion}). It opens read-only to keep it safe. Please update UniDAW"));
         }
 
         /// <summary>Undo/Redo 後：データの整合を取り直して再表示。</summary>
@@ -412,7 +412,7 @@ namespace UniDAW.Composer
             if (Song == null) return false;
             if (IsReadOnly)
             {
-                Notify(Loc.T("読み取り専用の Song ですわ（編集用に複製してくださいませ）", "This Song is read-only (make an editable copy)"));
+                Notify(Loc.T("読み取り専用の Song です（編集用に複製してください）", "This Song is read-only (make an editable copy)"));
                 return false;
             }
             return true;
@@ -493,11 +493,11 @@ namespace UniDAW.Composer
             if (Song == null || smp == null) return;
             if (Song.samples.Count >= DpcmSample.MaxSamples)
             {
-                Notify(Loc.T($"サンプルは {DpcmSample.MaxSamples} 個までですわ", $"Up to {DpcmSample.MaxSamples} samples"));
+                Notify(Loc.T($"サンプルは {DpcmSample.MaxSamples} 個までです", $"Up to {DpcmSample.MaxSamples} samples"));
                 return;
             }
             ModifySong("Add Sample", x => x.samples.Add(smp));
-            Notify(Loc.T($"S{Song.samples.Count - 1:X2} {smp.name} を足しましたわ（{smp.Seconds:0.00} 秒・{smp.data.Length} バイト）",
+            Notify(Loc.T($"S{Song.samples.Count - 1:X2} {smp.name} を足しました（{smp.Seconds:0.00} 秒・{smp.data.Length} バイト）",
                 $"Added S{Song.samples.Count - 1:X2} {smp.name} ({smp.Seconds:0.00} s, {smp.data.Length} bytes)"));
         }
 

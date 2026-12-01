@@ -41,7 +41,7 @@ namespace UniDAW.Composer
         [Min(0f)] public float uiScale;
         [Tooltip("タッチで右クリックを使うボタン。Auto はモバイルのときだけ出す")]
         public TouchButtonMode touchRightClick = TouchButtonMode.Auto;
-        [Tooltip("Claude に頼む機能（Assist の「Claude に頼む」・小節コメントの全部対応・小節の右クリックの Claude の項目）を出す")]
+        [Tooltip("Claude に頼む機能（Assist の「Claude に頼む」・小節コメントの全部対応・小節の右クリックの Claude の項目）を出す。WebGL では常に出さない")]
         public bool enableClaude = true;
 
         RuntimeDawPlatform platform;
@@ -133,7 +133,8 @@ namespace UniDAW.Composer
         void CreateComposer()
         {
             composer = new ComposerRoot(state, s => files = new RuntimeSongFiles(s, platform, dataRoot), platform);
-            composer.Assist.Claude.Enabled = enableClaude;
+            // WebGL はブラウザから API に直接つなげない（CORS）ので、Claude の機能は出さない
+            composer.Assist.Claude.Enabled = enableClaude && Application.platform != RuntimePlatform.WebGLPlayer;
             composer.Session.SongModified += RaiseSongModified;
             composer.Session.LanguageChanged += RebuildForLanguage;
             GetComponent<UIDocument>().rootVisualElement.Add(composer);

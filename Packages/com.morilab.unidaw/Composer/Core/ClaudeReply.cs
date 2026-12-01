@@ -152,12 +152,12 @@ namespace UniDAW.Composer
             }
             if (r.stop_reason == "refusal")
             {
-                error = Loc.T("この依頼には応えられないと返されましたわ。言い方を変えてみてくださいまし", "Claude declined this request. Try wording it differently");
+                error = Loc.T("この依頼には応えられないと返されました。言い方を変えてみてください", "Claude declined this request. Try wording it differently");
                 return null;
             }
             if (r.stop_reason == "max_tokens")
             {
-                error = Loc.T("返答が途中で切れました。範囲を短くしてくださいまし", "The reply was cut off. Try a shorter range");
+                error = Loc.T("返答が途中で切れました。範囲を短くしてください", "The reply was cut off. Try a shorter range");
                 return null;
             }
             Body sg = null;

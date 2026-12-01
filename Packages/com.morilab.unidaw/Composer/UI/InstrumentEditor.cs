@@ -141,7 +141,7 @@ namespace UniDAW.Composer
             waveField.RegisterValueChangedCallback(e =>
             {
                 if (Instrument.TryParseWave(e.newValue, out var w)) s.SetWave(w);
-                else { s.Notify(Loc.T("波形は 16 進 32 桁で書いてくださいまし", "Write the wave as 32 hex digits")); Refresh(); }
+                else { s.Notify(Loc.T("波形は 16 進 32 桁で書いてください", "Write the wave as 32 hex digits")); Refresh(); }
             });
             waveHead.Add(waveField);
             waveBox.Add(waveHead);
@@ -220,7 +220,7 @@ namespace UniDAW.Composer
             if (inst == null) return;
             InstrumentPresets.Save(inst);
             presets = null;
-            ctx.Session.Notify(Loc.T($"プリセット「{inst.name}」を保存しましたわ", $"Saved preset \"{inst.name}\""));
+            ctx.Session.Notify(Loc.T($"プリセット「{inst.name}」を保存しました", $"Saved preset \"{inst.name}\""));
         }
 
         void DeletePreset()
