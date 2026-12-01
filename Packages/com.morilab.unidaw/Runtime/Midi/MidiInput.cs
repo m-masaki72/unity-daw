@@ -95,6 +95,8 @@ namespace UniDAW.Midi
             OpenDeviceName = null;
         }
 
+        // IL2CPP でネイティブから呼ばれる静的メソッドには印が要る（無いとスタンドアロンの IL2CPP ビルドで落ちる）
+        [AOT.MonoPInvokeCallback(typeof(MidiInProc))]
         static void OnMidi(IntPtr h, uint msg, IntPtr inst, IntPtr p1, IntPtr p2)
         {
             if (msg != MIM_DATA) return;

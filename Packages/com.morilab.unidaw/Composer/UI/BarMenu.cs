@@ -15,9 +15,10 @@ namespace UniDAW.Composer
             var c = ctx.Assist.Claude;
             string where = CommentCommands.Where(song, bar, ch);
             var m = ctx.NewMenu();
-            m.AddItem(Loc.T($"小節 {bar + 1} を固定（Claude に書き換えさせない）", $"Lock bar {bar + 1} (Claude keeps it)"), c.IsBarLocked(bar), () => c.ToggleBarLock(bar));
+            if (c.Enabled)
+                m.AddItem(Loc.T($"小節 {bar + 1} を固定（Claude に書き換えさせない）", $"Lock bar {bar + 1} (Claude keeps it)"), c.IsBarLocked(bar), () => c.ToggleBarLock(bar));
             m.AddItem(Loc.T($"{where} にコメントを書く…", $"Comment on {where}…"), false, () => ctx.Comments.RequestWrite(bar, ch));
-            int[] spans = { 1, 2, 4 };
+            int[] spans = c.Enabled ? new[] { 1, 2, 4 } : new int[0];
             foreach (int n in spans)
             {
                 int k = n;

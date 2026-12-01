@@ -36,6 +36,7 @@ namespace UniDAW.Composer
         readonly Label draftInfo, critiqueText;
         readonly CommentBox commentBox;
         ClaudeReply.Suggestion shownCritique;
+        readonly VisualElement aiSection;
 
         AssistCommands A => ctx.Assist;
         ClaudeAssist C => A.Claude;
@@ -46,7 +47,7 @@ namespace UniDAW.Composer
             lockChips = new ToggleChip[ctx.State.Channels];
             AddToClassList("cd-assist");
 
-            var ai = Section(Loc.T("Claude に頼む", "Ask Claude"));
+            var ai = aiSection = Section(Loc.T("Claude に頼む", "Ask Claude"));
             ai.AddToClassList("cd-assist-ai");
 
             // ---- 対象：区分 → パンくず（チャンネル › 範囲）
@@ -372,6 +373,7 @@ namespace UniDAW.Composer
             var st = ctx.State;
             bool has = st.song != null && st.CurrentPattern != null;
             SetEnabled(has);
+            aiSection.style.display = C.Enabled ? DisplayStyle.Flex : DisplayStyle.None;
             if (has) commentBox.Refresh();
             RefreshTarget(st);
 

@@ -135,7 +135,12 @@ namespace UniDAW.Composer
         }
 
         static bool Same(RollNote a, RollNote b) =>
-            a.pitch == b.pitch && a.length == b.length && a.cell.instrument == b.cell.instrument && a.cell.volume == b.cell.volume;
+            a.pitch == b.pitch && a.length == b.length && a.cell.instrument == b.cell.instrument && a.cell.volume == b.cell.volume &&
+            SameFx(a.cell, b.cell);
+
+        /// <summary>2 つのセルのエフェクト列が同じか。</summary>
+        public static bool SameFx(in Cell a, in Cell b) =>
+            a.fx1.type == b.fx1.type && a.fx1.param == b.fx1.param && a.fx2.type == b.fx2.type && a.fx2.param == b.fx2.param;
     }
 
     /// <summary>
@@ -176,7 +181,7 @@ namespace UniDAW.Composer
         }
     }
 
-    /// <summary>ノートの差分：足した・消した・変えた（高さ・長さ・楽器・音量）。</summary>
+    /// <summary>ノートの差分：足した・消した・変えた（高さ・長さ・楽器・音量・エフェクト）。</summary>
     public sealed class NoteDiff
     {
         public readonly List<RollNote> added = new List<RollNote>();

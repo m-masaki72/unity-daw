@@ -78,6 +78,7 @@ namespace UniDAW.Composer
                 ? Loc.T("コメント対応中…", "Addressing comments…")
                 : Loc.T($"全部 Claude に直してもらう（{open} 件）", $"Have Claude address all ({open})");
             addressButton.SetEnabled(open > 0 && !C.Busy && ctx.Session.CanEdit());
+            addressButton.style.display = C.Enabled ? DisplayStyle.Flex : DisplayStyle.None;
             progress.text = C.CommentProgress;
         }
 

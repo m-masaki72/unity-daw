@@ -41,6 +41,8 @@ namespace UniDAW.Composer
         [Min(0f)] public float uiScale;
         [Tooltip("タッチで右クリックを使うボタン。Auto はモバイルのときだけ出す")]
         public TouchButtonMode touchRightClick = TouchButtonMode.Auto;
+        [Tooltip("Claude に頼む機能（Assist の「Claude に頼む」・小節コメントの全部対応・小節の右クリックの Claude の項目）を出す")]
+        public bool enableClaude = true;
 
         RuntimeDawPlatform platform;
         IDawPlatform previous;
@@ -131,6 +133,7 @@ namespace UniDAW.Composer
         void CreateComposer()
         {
             composer = new ComposerRoot(state, s => files = new RuntimeSongFiles(s, platform, dataRoot), platform);
+            composer.Assist.Claude.Enabled = enableClaude;
             composer.Session.SongModified += RaiseSongModified;
             composer.Session.LanguageChanged += RebuildForLanguage;
             GetComponent<UIDocument>().rootVisualElement.Add(composer);

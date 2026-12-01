@@ -285,7 +285,7 @@ The same composer screen as the editor can appear inside a game. Place it with G
 - The scale is `uiScale` (0 picks it from the screen DPI: 96 dpi on desktop and 160 dpi on mobile are 1×). A panel you assign yourself keeps its own settings
 - On touch screens, press the "R" button at the bottom right and the next touch acts as a right-click (piano roll erase, menus). With `touchRightClick` on Auto it only appears on mobile
 - If the UIDocument has no PanelSettings, it copies the bundled panel (`UniDAWPanel.asset`, with ICU data for Japanese line breaking), applies the theme (`UniDAWRuntimeTheme.tss`) and uses it. It uses the bundled fonts (below); set `font` to replace them
-- Window-wide keys (Ctrl+Alt+L etc.) work inside the screen too. Claude suggestions use the API key route (`claude -p` only works on desktop; each game decides how to handle the API key when shipping)
+- Window-wide keys (Ctrl+Alt+L etc.) work inside the screen too. Claude suggestions use the API key route (`claude -p` only works on desktop; each game decides how to handle the API key when shipping). Turn off `enableClaude` to remove the Claude features from the screen
 - Undo and saving are per screen. Opening the in-game DAW during Play in the editor doesn't mix with the Undo of the editor's UniDAW window
 
 From game scripts:

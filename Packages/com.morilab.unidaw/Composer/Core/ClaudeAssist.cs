@@ -57,6 +57,9 @@ namespace UniDAW.Composer
         public int AuditionRow => candidates.Count > 0 ? lastReq.from : State.cursorRow;
         public string CandidateComment(int i) => i >= 0 && i < candidates.Count ? candidates[i].comment : "";
 
+        /// <summary>Claude に頼む機能を使うか（ゲームに組み込むときに切れる）。false なら依頼を送らず、画面にも出さない。</summary>
+        public bool Enabled { get; set; } = true;
+
         public ClaudeAssist(ComposerSession session, RollEditor roll, Sender sender = null)
         {
             s = session;
@@ -208,8 +211,14 @@ namespace UniDAW.Composer
         {
             var song = s.Song;
             if (song == null || s.CurrentPattern == null || Busy || r == null) return false;
-            if (!s.CanEdit()) return false;
-            if (r.target == AiTarget.Draft) return StartDraft(song, r.text);
+            if (!Enabled || !s.CanEdit()) return false;
+            if (r.target == AiTarget.Draft)
+            {
+                if (AddressingComments) EndComments(null, false);
+                if (!StartDraft(song, r.text)) return false;
+                ClearReview();
+                return true;
+            }
             // 下書きの途中でほかの依頼をしたら、下書きはそこで終える（ここまでの内容は残る）
             if (AddressingComments) EndComments(null, false);
             if (Drafting) EndDraft(null, false);

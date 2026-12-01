@@ -255,9 +255,9 @@ namespace UniDAW.Composer
 
         /// <summary>
         /// パターン pi・チャンネル ch の行 from..to に始まるノートを notes で置き換える（生成結果の書き込み。カーソルに依らない）。
-        /// 書き込み先が今見ているトラックなら、置いたノートを選択する。
+        /// 書き込み先が今見ているトラックなら、置いたノート（select を渡せばその開始行のノート）を選択する。
         /// </summary>
-        public void ReplaceRange(string undoName, int pi, int ch, int from, int to, IEnumerable<RollNote> notes)
+        public void ReplaceRange(string undoName, int pi, int ch, int from, int to, IEnumerable<RollNote> notes, IEnumerable<int> select = null)
         {
             var song = s.Song;
             var p = song?.GetPattern(pi);
@@ -267,7 +267,7 @@ namespace UniDAW.Composer
             list.AddRange(added);
             if (pi == State.patternIndex && ch == Channel)
             {
-                Apply(undoName, list, new HashSet<int>(added.Select(n => n.start)));
+                Apply(undoName, list, new HashSet<int>(select ?? added.Select(n => n.start)));
                 return;
             }
             var kind = song.Kind(ch);

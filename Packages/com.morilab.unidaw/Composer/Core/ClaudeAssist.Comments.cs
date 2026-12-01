@@ -7,7 +7,8 @@ namespace UniDAW.Composer
 {
     // 小節コメントの「全部対応」と、その直しの確認、小節単位の固定・範囲指定。
     // 全部対応：今のパターンの未対応コメントをチャンネルごとにまとめ、コメントの無い小節を固定して順に頼む。
-    // 書き終えたら、対応したチャンネルごとの依頼前（AiChange）と比べ、案と同じ変更欄・差分の印で採用 / 却下する。
+    // 書き終えたら、対応したチャンネルごとの依頼前（AiChange）と書き終えた姿を控え、その 2 つの差分を案と同じ変更欄・差分の印で採用 / 却下する。
+    // 確認中の手直しは差分に出さない（比べる相手は控えた姿で、却下したときだけ同じように書き換える）。
     public sealed partial class ClaudeAssist
     {
         Song commentSong;
@@ -15,8 +16,14 @@ namespace UniDAW.Composer
         List<int> commentChannels;
         HashSet<int> commentBars;
 
-        // 直しの確認：対応したチャンネルごとの依頼前（トラック全体）
-        readonly List<AiChange> review = new List<AiChange>();
+        // 直しの確認：対応したチャンネルごとの依頼前（トラック全体）と書き終えた姿
+        sealed class ReviewEntry
+        {
+            public AiChange before;
+            public List<RollNote> after;
+        }
+
+        readonly List<ReviewEntry> review = new List<ReviewEntry>();
 
         /// <summary>コメントの全部対応の途中か。</summary>
         public bool AddressingComments { get; private set; }
@@ -92,7 +99,7 @@ namespace UniDAW.Composer
         {
             var song = s.Song;
             var p = s.CurrentPattern;
-            if (song == null || p == null || Busy || !s.CanEdit()) return false;
+            if (song == null || p == null || Busy || !Enabled || !s.CanEdit()) return false;
             if (AddressingComments && commentSong == song && State.patternIndex == commentPattern) return CommentNext();
             var open = p.comments.Where(c => c != null && !c.resolved && c.channel >= 0 && c.channel < song.Channels).ToList();
             if (open.Count == 0)
@@ -108,12 +115,7 @@ namespace UniDAW.Composer
             commentSkipped = 0;
             AddressingComments = true;
             // 前の確認で決めずに残っていた分は採用扱いにして、新しく比べ直す
-            review.Clear();
-            foreach (int ch in commentChannels)
-                review.Add(AiChange.Capture(song, new AiRequest
-                {
-                    target = AiTarget.Melody, scope = AiScope.Track(commentPattern, State.orderIndex, ch, 0, p.TrackLength(ch)),
-                }));
+            ClearReview();
             return CommentNext();
         }
 
@@ -191,6 +193,12 @@ namespace UniDAW.Composer
                         c.reply = reply;
                     }
             });
+            // 依頼前（返答が届いたときに控えたもの）と書き終えた姿を確認用に残す（書き込まなかった・飛ばしたチャンネルは出ない）
+            if (change != null && change.notes != null && change.request.scope.pattern == pi && change.request.scope.channel == ch)
+            {
+                review.RemoveAll(e => e.before.request.scope.channel == ch);
+                review.Add(new ReviewEntry { before = change, after = change.NotesNow() });
+            }
             commentNext++;
             CommentNext();
         }
@@ -217,20 +225,17 @@ namespace UniDAW.Composer
         // ---- 直しの確認
 
         /// <summary>コメントの直しを確認中か（変更欄にはチャンネルごとのノートの差分が並ぶ）。</summary>
-        public bool ReviewingComments => !AddressingComments && review.Count > 0 && review[0].song == s.Song;
+        public bool ReviewingComments => !AddressingComments && review.Count > 0 && review[0].before.song == s.Song;
 
         void ClearReview() => review.Clear();
 
-        /// <summary>差分の項目を決めた後：確認中で残りが無くなれば終わる。</summary>
-        void ReviewDecided()
+        /// <summary>差分の項目を決めた後：確認中で残りが無くなれば終わる。終えて表示を更新したら true。</summary>
+        bool ReviewDecided()
         {
-            if (!ReviewingComments) return;
-            if (ChangeItems().Count == 0)
-            {
-                ClearReview();
-                SetStatus(Loc.T("コメントの直しの確認が終わりましたわ", "Comment fix review finished"), false);
-            }
-            else s.NotifyChanged();
+            if (!ReviewingComments || ChangeItems().Count > 0) return false;
+            ClearReview();
+            SetStatus(Loc.T("コメントの直しの確認が終わりましたわ", "Comment fix review finished"), false);
+            return true;
         }
     }
 }

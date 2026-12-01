@@ -89,15 +89,15 @@ namespace UniDAW.Composer
         bool DiffLive => change != null && !diffClosed && candidates.Count > 0 && s.Song == change.song && (Chosen >= 0 || afterChosen >= 0);
 
         /// <summary>
-        /// ノートの差分を出す相手：依頼前（AiChange）と、比べる今の姿。コメントの直しの確認中は対応したチャンネルぶん、
+        /// ノートの差分を出す相手：依頼前（AiChange）と、比べる今の姿。コメントの直しの確認中は対応したチャンネルぶんの書き終えた姿（確認中の手直しは出さない）、
         /// それ以外は今の案（依頼前を鳴らしている間は控えた案の姿）。
         /// </summary>
         IEnumerable<(AiChange before, List<RollNote> now)> NoteSources()
         {
             if (ReviewingComments)
             {
-                foreach (var c in review)
-                    if (c.NotesNow() is List<RollNote> n) yield return (c, n);
+                foreach (var e in review)
+                    if (e.after != null && e.before.Pattern != null) yield return (e.before, e.after);
                 yield break;
             }
             if (!DiffLive || change.notes == null) yield break;
@@ -301,8 +301,7 @@ namespace UniDAW.Composer
             var its = BarItems(bar, ch);
             if (its.Count == 0) return false;
             foreach (var it in its) accepted.Add(it.Key);
-            ReviewDecided();
-            s.NotifyChanged();
+            if (!ReviewDecided()) s.NotifyChanged();
             return true;
         }
 
@@ -326,6 +325,7 @@ namespace UniDAW.Composer
                     if (it.before.length != it.after.length) what += Loc.T($"  長さ {it.before.length}→{it.after.length}", $"  length {it.before.length}→{it.after.length}");
                     if (it.before.cell.instrument != it.after.cell.instrument) what += Loc.T("  楽器", "  instrument");
                     if (it.before.cell.volume != it.after.cell.volume) what += Loc.T("  音量", "  volume");
+                    if (!AiChange.SameFx(it.before.cell, it.after.cell)) what += Loc.T("  エフェクト", "  effect");
                     return head + Loc.T($"～ 行 {it.Row:X2}  ", $"~ Row {it.Row:X2}  ") + what;
                 }
                 case AiDiffKind.Chords:
@@ -353,8 +353,7 @@ namespace UniDAW.Composer
         public void Accept(in AiDiffItem it)
         {
             accepted.Add(it.Key);
-            ReviewDecided();
-            s.NotifyChanged();
+            if (!ReviewDecided()) s.NotifyChanged();
         }
 
         /// <summary>その項目の行へカーソルを移す（ほかのパターンならそのパターンと順序表の位置も）。</summary>
@@ -404,23 +403,36 @@ namespace UniDAW.Composer
             return true;
         }
 
-        /// <summary>同じチャンネルのノートの項目を依頼前に戻す（1 回の Undo）。</summary>
+        /// <summary>
+        /// 同じチャンネルのノートの項目を依頼前に戻す（1 回の Undo）。戻す音の長さの内側に始まる、まだ決めていない
+        /// Claude の足した音も一緒に下げる（残すと戻した音がそこで切れて、戻らない）。
+        /// </summary>
         bool RejectNotes(List<AiDiffItem> items)
         {
-            if (items.Count == 0 || !CanReject(items[0]) || (!ReviewingComments && !CanWriteBack())) return false;
-            var src = SourceOf(items[0].channel);
+            bool reviewing = ReviewingComments;
+            if (items.Count == 0 || !CanReject(items[0]) || (!reviewing && !CanWriteBack())) return false;
+            int ch = items[0].channel;
+            var src = SourceOf(ch);
             var list = src?.NotesNow();
             if (list == null || !s.CanEdit()) return false;
-            foreach (var it in items)
+            var restored = items.Where(it => it.kind != AiDiffKind.Added).Select(it => it.before).ToList();
+            var drop = new HashSet<int>(items.Select(it => it.Row));
+            foreach (var it in ChangeItems())
+                if (it.kind == AiDiffKind.Added && it.channel == ch && restored.Any(b => it.Row > b.start && it.Row < b.End))
+                    drop.Add(it.Row);
+            List<RollNote> Revert(IEnumerable<RollNote> notes)
             {
-                int row = it.Row;
-                list.RemoveAll(n => n.start == row);
-                if (it.kind != AiDiffKind.Added) list.Add(it.before);
+                var l = notes.Where(n => !drop.Contains(n.start)).Concat(restored).ToList();
+                l.Sort((a, b) => a.start.CompareTo(b.start));
+                return l;
             }
-            list.Sort((a, b) => a.start.CompareTo(b.start));
             var sc = src.request.scope;
-            roll.ReplaceRange(ReviewingComments ? "Reject Comment Fix" : "AI Reject", sc.pattern, sc.channel, sc.from, sc.to, list);
-            if (ReviewingComments)
+            // 確認中は比べる相手（書き終えた姿）も同じように戻す
+            var entry = reviewing ? review.Find(e => e.before == src) : null;
+            if (entry != null) entry.after = RollNotes.Normalize(Revert(entry.after), sc.from, sc.to);
+            roll.ReplaceRange(reviewing ? "Reject Comment Fix" : "AI Reject", sc.pattern, sc.channel, sc.from, sc.to, Revert(list),
+                restored.Select(n => n.start));
+            if (reviewing)
             {
                 ReviewDecided();
                 return true;
