@@ -31,6 +31,9 @@ namespace UniDAW.Composer
         /// <summary>この画面のホストに出すメニュー。</summary>
         public DawMenu NewMenu() => new DawMenu(Platform);
 
+        /// <summary>1 行入力の小窓を画面の上に出す（空では決定しない）。</summary>
+        public void ShowPrompt(string title, string label, string initial, Action<string> ok) => NamePrompt.Show(root, title, label, initial, ok);
+
         /// <summary>names から 1 つ選ぶメニューを anchor の下に出す（current に印、選ぶと pick(番号)）。</summary>
         public void ShowChoiceMenu(VisualElement anchor, string[] names, int current, Action<int> pick)
         {

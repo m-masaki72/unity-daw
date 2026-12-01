@@ -49,6 +49,12 @@ namespace UniDAW.Composer
         /// <summary>いま送っている依頼の種類（独自の送り手がプロンプトを選ぶため）。</summary>
         public AiTarget SendingTarget => sendingTarget;
 
+        /// <summary>候補を覚えたときのパターン削除の回数（消すと番号がずれるので、候補は切り替えない）。</summary>
+        int rememberedRemovals;
+
+        /// <summary>頼む案の数：下書き・コメント対応のように何パートも続けて頼むときは 1 つ、ほかは 3 つ。</summary>
+        int OptionCount => Drafting || AddressingComments ? 1 : ClaudePrompt.CandidateCount;
+
         /// <summary>候補の数（0 なら切り替えるものがない）。</summary>
         public int CandidateCount => candidates.Count;
         /// <summary>いま書き込まれている候補（-1 は元の内容）。</summary>
@@ -212,10 +218,10 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song == null || s.CurrentPattern == null || Busy || r == null) return false;
             if (!Enabled || !s.CanEdit()) return false;
-            if (r.target == AiTarget.Draft)
+            if (r.target == AiTarget.Draft || r.target == AiTarget.Section)
             {
                 if (AddressingComments) EndComments(null, false);
-                if (!StartDraft(song, r.text)) return false;
+                if (!StartDraft(song, r.text, r.target == AiTarget.Section)) return false;
                 ClearReview();
                 return true;
             }
@@ -239,7 +245,8 @@ namespace UniDAW.Composer
                 case AiTarget.Master: return RequestMaster(song, r);
                 case AiTarget.Instrument: return RequestInstrument(song, r);
                 case AiTarget.Critique: return RequestCritique(song, r);
-                case AiTarget.Draft: return false;
+                case AiTarget.Draft:
+                case AiTarget.Section: return false;
                 default: return RequestNotes(song, r);
             }
         }
@@ -363,16 +370,28 @@ namespace UniDAW.Composer
         /// <summary>返答が届いて書き込む直前に、依頼の文面と依頼前の状態を覚える。</summary>
         void Remember(ClaudePrompt.Request req, AiChange c)
         {
+            rememberedRemovals = s.PatternRemovals;
             lastReq = req;
             change = c;
             ResetDiff();
         }
 
-        bool RequestStructure(Song song, AiRequest r) =>
-            Send(AiTarget.Structure, ClaudeStructure.BuildUserMessage(song, r.text), Loc.T("曲構成", "structure"),
+        /// <summary>曲構成を頼む。after ≥ 0 なら、そのエントリの後ろに足すセクションを 1 つだけ頼む。</summary>
+        bool RequestStructure(Song song, AiRequest r, int after = -1) =>
+            Send(AiTarget.Structure, ClaudeStructure.BuildUserMessage(song, r.text, after), Loc.T("曲構成", "structure"),
                 SongStale(song),
-                () => Remember(new ClaudePrompt.Request { target = AiTarget.Structure }, AiChange.Capture(song, r)),
+                () =>
+                {
+                    Remember(new ClaudePrompt.Request { target = AiTarget.Structure }, AiChange.Capture(song, r));
+                    structureAfter = after;
+                },
                 written: r.written);
+
+        /// <summary>覚えている曲構成の依頼が「このエントリの後ろに 1 セクション」なら、そのエントリ（曲全体なら -1）。</summary>
+        int structureAfter = -1;
+
+        /// <summary>直近の曲構成の候補で書いたセクションのエントリ（1 セクションの依頼のとき）。</summary>
+        int structureEntry = -1;
 
         bool RequestInstrument(Song song, AiRequest r)
         {
@@ -398,63 +417,6 @@ namespace UniDAW.Composer
         bool RequestCritique(Song song, AiRequest r) =>
             Send(AiTarget.Critique, ClaudeCritique.BuildUserMessage(song, r.text), Loc.T("講評", "critique"),
                 () => s.Song == song ? null : Loc.T("返答の間に曲が変わったので、講評は捨てました", "The song changed while waiting, so the critique was dropped"), () => { }, written: r.written);
-
-        // ---- 選んだ案を言葉で直す
-
-        /// <summary>書き込んだ案を、依頼欄の言葉で直してもらえるか（ノートと音色の依頼）。</summary>
-        public bool CanRefine => !Busy && Chosen >= 0 && Chosen < candidates.Count &&
-                                 (ClaudePrompt.IsNoteTarget(lastReq.target) || lastReq.target == AiTarget.Instrument);
-
-        /// <summary>
-        /// いま書き込まれている案を、依頼欄の言葉（例「後半をもっと跳ねて」）で直してもらう。
-        /// 新しい 3 案はこの案の変化形で、「元に戻す」は最初の依頼の前の内容に戻る。
-        /// </summary>
-        public bool Refine()
-        {
-            if (!RefineSend()) return false;
-            AddHistory(State.aiPrompt);
-            return true;
-        }
-
-        /// <summary>送信ボタンが「案 n を直す」になるか：直せる案があり、今の対象がその依頼と同じ。</summary>
-        public bool RefinesCurrent => CanRefine && lastReq.target == State.aiTarget;
-
-        bool RefineSend()
-        {
-            if (!CanRefine || !s.CanEdit()) return false;
-            string feedback = State.aiPrompt;
-            if (string.IsNullOrWhiteSpace(feedback))
-            {
-                SetStatus(Loc.T("直してほしいことを依頼欄に書いてください", "Write what to change in the request box"), true);
-                return false;
-            }
-            string why = Mismatch();
-            if (why != null)
-            {
-                SetStatus(why, true);
-                return false;
-            }
-            var song = s.Song;
-            string comment = candidates[Chosen].comment, message;
-            Func<string> stale;
-            ClaudeCheck.Context check = null;
-            if (lastReq.target == AiTarget.Instrument)
-            {
-                message = ClaudeInstrument.BuildUserMessage(song, lastReq.channel, change.instrument, lastReq.text);
-                stale = InstrumentStale(song, lastReq.channel, change.instrument);
-            }
-            else
-            {
-                var req = lastReq;
-                req.extra = NoteExtra(change.request.context, req.target, req.from, req.to, change.request.lockBars);
-                message = ClaudePrompt.BuildUserMessage(song, LastPattern, change.request.scope.order, req);
-                stale = NoteStale(song, LastPattern, req);
-                check = NoteCheck(req, change.request.lockBars);
-            }
-            pendingScope = change.request.scope;
-            // 元の内容（Choose(-1) で戻す先）は最初の依頼のまま残す
-            return Send(lastReq.target, message + ClaudePrompt.RefineSection(comment, feedback), Loc.T("直し", "refine"), stale, () => { }, check: check);
-        }
 
         // ---- 講評の「次の一手」
 
@@ -546,7 +508,7 @@ namespace UniDAW.Composer
                     SongStale(song),
                     () => Remember(new ClaudePrompt.Request { target = AiTarget.Master }, AiChange.Capture(song, r, original)),
                     list => RunBackground(() => ClaudeMaster.MatchGains(song, original, list)),
-                    Loc.T("3 案のラウドネスをそろえています…", "Matching the loudness of the 3 options…"), written);
+                    Loc.T("案のラウドネスをそろえています…", "Matching the loudness of the options…"), written);
             }
         }
 
@@ -558,17 +520,19 @@ namespace UniDAW.Composer
             Func<List<ClaudeReply.Suggestion>, Task> prepare = null, string preparing = null, Action written = null, ClaudeCheck.Context check = null)
         {
             string model = ClaudePrompt.ModelIds[Math.Max(0, Math.Min(ClaudePrompt.ModelIds.Length - 1, State.aiModel))];
+            int count = OptionCount;
+            if (target != AiTarget.Critique) message += ClaudePrompt.OptionsSection(count);
             int id = ++requestId;
             Busy = true;
             SetStatus(Loc.T($"Claude が考えています…（{what}）", $"Claude is thinking… ({what})"), false);
             sendingTarget = target;
             var side = new Side();
-            Ask(id, model, message, side, check, c => cancel = c, () => Finish(id, target, side, stale, remember, prepare, preparing, written, check));
+            Ask(id, model, message, side, check, c => cancel = c, () => Finish(id, target, count, side, stale, remember, prepare, preparing, written, check));
             return true;
         }
 
         /// <summary>返ってきたら、候補を記録して案 1 を書き込む。</summary>
-        async void Finish(int id, AiTarget target, Side side, Func<string> stale, Action remember,
+        async void Finish(int id, AiTarget target, int count, Side side, Func<string> stale, Action remember,
             Func<List<ClaudeReply.Suggestion>, Task> prepare, string preparing, Action written, ClaudeCheck.Context check)
         {
             {
@@ -579,7 +543,7 @@ namespace UniDAW.Composer
                     SetStatus(side.error, true);
                     return;
                 }
-                var list = side.list;
+                var list = side.list.Count > count ? side.list.GetRange(0, count) : side.list;
                 string why = stale();
                 if (why == null && prepare != null)
                 {
@@ -611,6 +575,7 @@ namespace UniDAW.Composer
                         .Take(ClaudeCritique.MaxNext).ToArray();
                     Critique = c;
                     SetStatus(Loc.T($"講評が届きました（指摘 {c.points.Length} 件・次の一手 {c.next.Length} 件）", $"Critique received ({c.points.Length} notes, {c.next.Length} next steps)"), false);
+                    s.Notify(Status);
                     written?.Invoke();
                     return;
                 }
@@ -619,7 +584,9 @@ namespace UniDAW.Composer
                 CheckSummary = CheckLine(side);
                 remember();
                 Chosen = -1;
-                if (Choose(0)) written?.Invoke();
+                if (!Choose(0)) return;
+                s.Notify(Loc.T("Claude の返答が届きました ・ ", "Claude replied · ") + Status);
+                written?.Invoke();
             }
         }
 
@@ -699,6 +666,7 @@ namespace UniDAW.Composer
         string Mismatch()
         {
             if (change == null || s.Song != change.song) return Loc.T("曲が変わったので、候補は切り替えられません", "The song changed, so options cannot be switched");
+            if (s.PatternRemovals != rememberedRemovals) return Loc.T("パターンを消したので、候補は切り替えられません", "A pattern was deleted, so options cannot be switched");
             switch (lastReq.target)
             {
                 case AiTarget.Structure:
@@ -760,10 +728,17 @@ namespace UniDAW.Composer
                 song.order = new List<int>(change.order);
                 song.orderTranspose = new List<int>(change.transpose);
                 song.orderIds = new List<int>(change.ids);
-                if (i >= 0) order = ClaudeStructure.Build(song, candidates[i].sections, change.patternCount);
+                if (i < 0) return;
+                order = structureAfter >= 0
+                    ? ClaudeStructure.AddSection(song, candidates[i].sections, change.patternCount, structureAfter, out structureEntry)
+                    : ClaudeStructure.Build(song, candidates[i].sections, change.patternCount);
             });
-            // 順序表が組み直されたので開始位置は曲の頭へ
-            if (s.Song != null) State.SetStart(0, s.Song.order[0], 0);
+            // 順序表が組み直されたので開始位置は曲の頭へ（1 セクションなら、つながりを聴けるよう前のエントリから）
+            if (s.Song != null)
+            {
+                int start = structureAfter >= 0 ? Math.Min(structureAfter, s.Song.order.Count - 1) : 0;
+                State.SetStart(start, s.Song.order[start], 0);
+            }
             if (i < 0) SetStatus(Loc.T("依頼前の構成に戻しました", "Restored the structure from before the request"), false);
             else if (order == null) SetStatus(OptionPrefix(i) + Loc.T("構成が空でした", "the structure was empty"), true);
             else ShowOption(i, order);

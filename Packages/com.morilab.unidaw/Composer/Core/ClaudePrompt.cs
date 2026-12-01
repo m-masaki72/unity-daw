@@ -6,7 +6,7 @@ using System.Text;
 namespace UniDAW.Composer
 {
     /// <summary>Claude に頼む内容。</summary>
-    public enum AiTarget { Melody = 0, Chords = 1, MelodyAndChords = 2, Structure = 3, Mix = 4, Master = 5, Draft = 6, Instrument = 7, Critique = 8 }
+    public enum AiTarget { Melody = 0, Chords = 1, MelodyAndChords = 2, Structure = 3, Mix = 4, Master = 5, Draft = 6, Instrument = 7, Critique = 8, Section = 9 }
 
     /// <summary>
     /// Claude への依頼文：曲の文脈の文章化と、返答の形（スキーマ）・システムプロンプト。返答の読み取りは <see cref="ClaudeReply"/>。
@@ -15,8 +15,8 @@ namespace UniDAW.Composer
     public static class ClaudePrompt
     {
         public static string[] TargetNames => Loc.English ? TargetNamesEn : TargetNamesJa;
-        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "曲構成", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手" };
-        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Structure", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps" };
+        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "曲構成", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション" };
+        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Structure", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section" };
 
         /// <summary>ノートかコードを書く依頼か（範囲・チャンネルを持つ）。</summary>
         public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords;
@@ -94,8 +94,14 @@ namespace UniDAW.Composer
             public string extra;
         }
 
-        /// <summary>頼む候補の数。</summary>
+        /// <summary>頼む候補の数（ふだん）。</summary>
         public const int CandidateCount = 3;
+
+        /// <summary>依頼文の最後に足す、案の数の指示。</summary>
+        public static string OptionsSection(int count) =>
+            "\n\n## Options\n" + (count == 1
+                ? "Return exactly 1 candidate: your single best idea."
+                : $"Return exactly {count} candidates, clearly different from each other, best first.") + "\n";
 
         const string CandidateSchema =
             "{\"type\":\"object\",\"properties\":{" +
@@ -116,7 +122,7 @@ namespace UniDAW.Composer
             "The Sound chip section of the context lists the channels of this song. " +
             "Time is a grid of rows; the song context states how many rows make a beat. " +
             "Each channel is monophonic: one note at a time.\n\n" +
-            "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different ideas " +
+            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different ideas, as many as the Options section of the request asks for " +
             "(for example different contour, rhythm or harmonic colour), best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese explaining your musical idea.\n" +
             "- notes: the new notes for the requested channel and row range. start is an absolute row inside the range, " +
@@ -196,22 +202,6 @@ namespace UniDAW.Composer
             var sb = new StringBuilder();
             for (int i = 0; i < list.Count; i++)
                 sb.Append(i == 0 ? "" : ", ").Append(list[i].Name).Append(" @").Append(ChordProgression.StartRow(i, list.Count, p.length));
-            return sb.ToString();
-        }
-
-        /// <summary>選んだ案を言葉で直す依頼（依頼文の後ろに足す）。案はすでに曲に書き込まれているので、文脈に載っている。</summary>
-        public static string RefineSection(string comment, string feedback)
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine();
-            sb.AppendLine("## Revision");
-            sb.AppendLine("The song context above already contains the proposal being revised" +
-                          (string.IsNullOrWhiteSpace(comment) ? "." : $" (its idea: \"{comment.Trim()}\")."));
-            sb.AppendLine("Revise that proposal following the feedback below: change what the feedback asks for and keep everything it does not mention. " +
-                          "The 3 candidates are 3 variations of the revision, not new ideas.");
-            sb.AppendLine();
-            sb.AppendLine("## Feedback");
-            sb.AppendLine(feedback.Trim());
             return sb.ToString();
         }
 

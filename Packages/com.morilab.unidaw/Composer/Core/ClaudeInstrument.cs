@@ -38,7 +38,7 @@ namespace UniDAW.Composer
             "- pitch: fine pitch per tick in 1/16 semitone, accumulated (relative); a repeating -1 1 1 -1 is a vibrato, a run of negatives a falling bend. Empty = none.\n" +
             "Macro text: space-separated integers; put \"|\" before the step where the loop starts and \"/\" before the release part " +
             "that plays after note off. Without a loop the last value is held. Example: \"15 13 11 | 10 9 10 / 6 3 0\". At most 64 steps.\n\n" +
-            "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different sounds " +
+            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different sounds, as many as the Options section of the request asks for " +
             "for the request, best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese describing the sound and where it fits.\n" +
             "- instrument: name (short, at most 16 characters, English) and the four macros as text (empty string for an unused macro).\n\n" +

@@ -33,7 +33,7 @@ namespace UniDAW.Composer
             "You are an arrangement assistant inside UniDAW, a chiptune tracker. A song is a list of patterns (sections) and an order " +
             "that plays them in sequence. You plan the song structure: which sections exist (intro, verse = Aメロ, pre-chorus = Bメロ, " +
             "chorus = サビ, interlude = 間奏, bridge = Cメロ, outro...) and in what order they play.\n\n" +
-            "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different structures " +
+            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different structures, as many as the Options section of the request asks for " +
             "(for example a short loop for a game, a full pop form, a build-up with a key change), best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese explaining the plan and how the energy develops.\n" +
             "- sections: the order, first to last. Repeat a section by repeating its exact name; every entry with the same name plays the " +
@@ -69,7 +69,8 @@ namespace UniDAW.Composer
             return string.IsNullOrEmpty(n) ? "P" + i : n;
         }
 
-        public static string BuildUserMessage(Song song, string request)
+        /// <summary>曲構成の依頼文。after ≥ 0 なら、順序表のそのエントリの後ろに足す 1 セクションだけを頼む。</summary>
+        public static string BuildUserMessage(Song song, string request, int after = -1)
         {
             var key = song.Key;
             int rpb = song.BeatRows;
@@ -95,12 +96,69 @@ namespace UniDAW.Composer
                 (pi >= 0 && pi < song.patterns.Count ? PatternName(song, pi) : "?") + (song.TransposeAtOrder(i) != 0 ? $"({song.TransposeAtOrder(i):+0;-0})" : ""))));
             sb.AppendLine();
             sb.AppendLine("## Task");
-            sb.AppendLine("Plan the structure of the whole song. Reuse the existing patterns where they fit (they are the material written so far) " +
-                          "and add new sections where the song needs them; new sections will be filled in later.");
+            if (after >= 0 && after < song.order.Count)
+            {
+                int pi = song.order[after];
+                bool blank = pi >= 0 && pi < song.patterns.Count && IsBlank(song.patterns[pi]);
+                string prev = pi >= 0 && pi < song.patterns.Count ? PatternName(song, pi) : "?";
+                string next = after + 1 < song.order.Count && song.order[after + 1] >= 0 && song.order[after + 1] < song.patterns.Count
+                    ? PatternName(song, song.order[after + 1]) : null;
+                sb.AppendLine(blank
+                    ? $"Plan exactly one new section that takes the place of order entry {after + 1} (\"{prev}\", a blank placeholder)" +
+                      (next != null ? $", before \"{next}\"" : "") + ". "
+                    : $"Plan exactly one new section to insert right after order entry {after + 1} (\"{prev}\")" +
+                      (next != null ? $" and before \"{next}\"" : ", at the end of the song") +
+                      $". It must continue naturally from \"{prev}\" (its chords lead into the new section). ");
+                sb.AppendLine("The composer builds the song one section at a time. Each candidate's sections array holds only this one new section, " +
+                              "with a new name not used by the existing patterns; its parts will be filled in later.");
+            }
+            else
+                sb.AppendLine("Plan the structure of the whole song. Reuse the existing patterns where they fit (they are the material written so far) " +
+                              "and add new sections where the song needs them; new sections will be filled in later.");
             sb.AppendLine();
             sb.AppendLine("## Request");
             sb.AppendLine(string.IsNullOrWhiteSpace(request) ? "(no specific request: a complete, natural song form)" : request.Trim());
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 最初のセクションを 1 つ、順序表のエントリ after の後ろに足す（新しいパターンを作って並べる）。
+        /// after のパターンが空の仮置きなら、それを枠として使う。entry は書いたエントリ。返り値は表示名、足せなければ null。
+        /// </summary>
+        public static string AddSection(Song song, IEnumerable<ClaudeReply.Section> sections, int sourceCount, int after, out int entry)
+        {
+            entry = -1;
+            var sec = sections?.FirstOrDefault(x => x != null);
+            if (sec == null || song.patterns.Count == 0 || song.order.Count == 0) return null;
+            after = Math.Max(0, Math.Min(after, song.order.Count - 1));
+            string name = (sec.name ?? "").Trim();
+            if (name.Length == 0) name = "Section";
+            if (name.Length > MaxNameLength) name = name.Substring(0, MaxNameLength);
+            sourceCount = Math.Min(sourceCount, song.patterns.Count);
+            int pi = song.order[after];
+            int bars = Math.Min(sec.bars, Pattern.MaxRows);
+            Pattern p;
+            if (pi >= 0 && pi < song.patterns.Count && IsBlank(song.patterns[pi]))
+            {
+                p = song.patterns[pi];
+                if (bars > 0) p.Resize(Math.Min(Pattern.MaxRows, bars * song.BarRows));
+                entry = after;
+            }
+            else
+            {
+                var src = sec.source >= 0 && sec.source < sourceCount ? song.patterns[sec.source] : null;
+                int len = bars > 0 ? Math.Min(Pattern.MaxRows, bars * song.BarRows) : src?.length ?? song.patterns[Math.Max(0, pi)].length;
+                p = src != null ? src.Clone() : new Pattern(len, "", song.Channels);
+                if (p.length != len) p.Resize(len);
+                song.patterns.Add(p);
+                entry = after + 1;
+                song.InsertOrder(entry, song.patterns.Count - 1);
+            }
+            p.name = name;
+            if (!string.IsNullOrWhiteSpace(sec.chords)) p.chords = sec.chords.Trim();
+            int t = Math.Max(-12, Math.Min(12, sec.transpose));
+            song.SetOrderTranspose(entry, t);
+            return name + (t != 0 ? $"({t:+0;-0})" : "");
         }
 
         /// <summary>

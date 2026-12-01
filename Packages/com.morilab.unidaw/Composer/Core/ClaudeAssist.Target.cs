@@ -51,13 +51,13 @@ namespace UniDAW.Composer
 
         /// <summary>
         /// 下ゾーンで開いている画面に合う「できること」（<see cref="AiAction.All"/> の添字）。
-        /// 今と同じ・ピン留め中・返答待ち・案を直せるとき・合う画面が無いときは -1。
+        /// 今と同じ・ピン留め中・返答待ち・合う画面が無いときは -1。
         /// </summary>
         public int SuggestedAction
         {
             get
             {
-                if (Busy || Pinned || RefinesCurrent || !State.lowerOpen) return -1;
+                if (Busy || Pinned || !State.lowerOpen) return -1;
                 AiTarget t;
                 switch (State.lowerTab)
                 {

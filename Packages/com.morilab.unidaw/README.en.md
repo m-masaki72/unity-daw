@@ -47,7 +47,7 @@ Assemblies: `UniDAW.Runtime` (model, synth, MIDI, playback components) / `UniDAW
   - The status bar shows the result of the last action on the left (fades after a few seconds) and what can be done at the cursor on the right; while Claude is thinking, "Claude is thinking..." and the elapsed seconds appear at the right end. F1 or the ? at the right end of the toolbar overlays the key command list (Esc closes it). The section for the current view comes first, framed, and a search box filters it (space-separated terms are ANDed)
   - With no Song open, the center shows a start screen (New Song / Open… / Import MIDI… / Demo Songs… and the Songs in the project). It never opens a demo song on its own
   - An arrange band above the editing area (Ctrl+Alt+A to toggle, drag the border to resize; blocks stretch to its height)
-  - The left zone is the pattern list: number, name, rows and how often each is used in the song (unused ones are dimmed). Click to edit, double-click to play from that place in the song (the selected entry first; patterns not in the song loop), drag onto the arrange band to place it there, New / Clone / → Song (place after the selected entry)
+  - The left zone is the pattern list: number, name, rows and how often each is used in the song (unused ones are dimmed). Click to edit, double-click to play from that place in the song (the selected entry first; patterns not in the song loop), drag onto the arrange band to place it there, New / Clone / → Song (place after the selected entry). Right-click to rename, set the length (1, 2, 4, 8 bars, ...), duplicate, delete (also removes its entries from the song and renumbers later patterns; the last one cannot be deleted) or delete all unused patterns
   - When the window is narrow, panels fold automatically — right → left, then the lower zone — to keep room for the editing area (700px wide for the tracker, 360px for the others, 160px tall)
     - **Mixer**: rack-style channel strips. The header (in the same channel colour as the piano roll) holds the name and M / S (Ctrl+click for exclusive solo); small racks on the left hold knobs for "EQ (LO / MID / HI)", "SEND (DLY / REV)" and "DUCK", with pan, the volume fader (-∞ to +6 dB) and a meter on the right. "Show: EQ / SEND / DUCK" on the left folds away racks you don't need (along with the Delay / Reverb / Sidechain cards in Send FX). Drag a knob up/down (Shift for fine) or use the wheel, double-click / Ctrl+click for its default, and click the number to type a value (pan takes L32 / C / R64; the volume's dB readout can be typed too). Values moved from their default are shown bright. Settings are saved in the song and used for playback and WAV export (one drag = one Undo). Master has Clear M/S and Reset
     - **Master**: the master chain (EQ → width → compressor → gain → limiter), song analysis (loudness, peak, bands, per-channel levels, hints) and automatic adjustment to a target loudness. See "Mastering"
@@ -204,9 +204,9 @@ The request follows the role of the cursor's channel: a bass channel asks for a 
 The channel with the cursor is the target, in the tracker and the piano roll alike.
 "Ask Claude" in the Assist tab runs top to bottom: **target → what it can do → ask in words → ideas**.
 - **Target**: pick an area (Part / Song / Sound / Mix) and a breadcrumb appears below it (e.g. `Pulse 2 · Sub › Pattern "A" › Rows 00–0F (from cursor)`). Part and Sound work on the cursor channel; the channel chip picks another one (and moves the cursor). "Pin" holds the current place (pattern, channel, range) so moving the cursor no longer changes where the request goes (press again to unpin and follow the cursor). With the mixer, Master or an instrument open in the lower zone, a button such as "Match the open view: Mix" appears and switches to that target when pressed (it never switches on its own)
-- **What it can do**: buttons per area (Part: Write, Vary, Chords, + Chords / Song: Draft, Structure, Critique / Sound: Design, Tweak / Mix: Mix, Mastering). The selected one explains what will happen
+- **What it can do**: buttons per area (Part: Write, Vary, Chords, + Chords / Song: Section, Draft, Structure, Critique / Sound: Design, Tweak / Mix: Mix, Mastering). The selected one explains what will happen
 - **Ask in words**: the request box shows an example for each action and may be left empty. "History" puts an earlier action and request back (10 entries, until the window is closed). For part requests, "Later" saves the request text as a bar comment on the first bar of the place
-- **Ideas**: three ideas come back and the first is written in. Switch with `‹ #1 / 3 ›` (Ctrl+Alt+←→), "Original" returns to before the request, and "▶ Preview" plays from the start of the requested range. While an idea is written and the target is the same, the send button becomes "Refine #n" and revises that idea with the words in the request box ("New Request" starts over)
+- **Ideas**: three ideas come back and the first is written in. Switch with `‹ #1 / 3 ›` (Ctrl+Alt+←→), "Original" returns to before the request, and "▶ Preview" plays from the start of the requested range. The status bar also tells you when a reply arrives. To change something, edit the request box and ask again (song drafts and sections get one idea)
 - **Diff and changes list**: the differences between the idea and the version before the request show in the tracker, step and piano roll views (added notes green, removed red, changed orange; the piano roll draws removed notes and old positions dotted). Press **Tab** while playing to switch between before and the idea; the diff stays visible while the earlier version plays. The changes list under the ideas offers "Keep" (clear the mark) and "Reject" (put just that item back; rejections survive switching back with Tab) per item, and "Accept All" closes the diff. Mix, master, sound and structure changes are one item each
 - **Mix and other diffs**: mixer and master faders and knobs show an orange mark at the value being compared against (the version before the request while the idea plays, the idea while Tab plays the earlier version), and volume shows the difference under the dB. The instrument editor overlays the earlier macro and wave shapes in faint orange, structure ideas mark added arrangement blocks green and show removed ones as struck-through ghosts, and the arrangement view also puts an orange band on top of blocks the idea touched
 
@@ -223,17 +223,22 @@ and gets three master chains (EQ, width, compressor, limiter). Each returned ide
 **Critique** looks at the whole song and returns what works, what to fix, and up to four follow-up requests you can send as they are. Pressing one moves to its pattern and channel and sends it (the review itself doesn't change the song).
 Suggestions are written straight into the song and can be undone with Ctrl+Z. The model is Opus 5.5 (default, high quality) or Sonnet 5.5 (fast).
 
+### Building one section at a time
+Choose **Section**, write the section you want in the request box (e.g. chorus, lifting from the current bridge) and send it.
+It adds one new pattern after the entry being edited (or uses the edited pattern if it is a blank placeholder) and writes melody → harmony → bass → drums.
+It continues from the previous section's melody and chords, so you can build a song a section at a time: write the verse and then decide what comes next, or add a chorus that follows the current bridge.
+"Auto" and "Cancel" work as in the song draft; the finishing steps (mix onwards) are not run.
+
 ### Song draft
 Choose **Song draft**, write an outline in the request box (e.g. a bright field theme, BPM 150, intro, verse, pre-chorus, chorus) and send it.
 It builds the structure → then, for each section in the order, melody (melody + chords if there are no chords) → harmony → bass → drums.
 Melodies of later sections get the first melody attached so the motifs match. Channels that already have notes are skipped.
 
-- **Auto** (default): runs to the end on its own. Turn it off to pick from three ideas at each step and advance with "Next ▶"
+- **Auto** (default): runs to the end on its own. Turn it off to listen to each step and advance with "Next ▶". Each draft step gets one idea
 - **Finish**: also asks for mix → mastering → review after the draft (three more requests to Claude). Continue fixing from the review's "next steps"
 - "Cancel" keeps everything written so far. Each step's write is one Undo
 
-### Revising and locking
-- **Refine #n**: gets three revisions of the written idea (melody, chords, instrument) using the words in the request box ("more bounce in the second half", etc.). "Original" goes back to before the first request
+### Locking
 - **Lock**: turn on a channel chip (Pulse1 to Noise) and that channel won't be rewritten (drafts skip it too).
   Enter bars (1-based within the pattern, like `1, 3-4`) to keep the notes in those bars, cut notes that would run into them, and have the rest written to connect
 
@@ -335,7 +340,7 @@ Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.AiSmo
 Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.CompilePlayer [-unidawOut Temp/UniDAWPlayerCompile]
 Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.BuildPlayerSmoke [-unidawOut Builds/UniDAWPlayerSmoke] [-unidawData song folder]
 ```
-`AiSmoke` runs the AI assistance end to end with the local Claude Code (`claude -p`) (draft → melody with locks → revise → instrument → review → next steps). It logs the requests and replies and saves the song.
+`AiSmoke` runs the AI assistance end to end with the local Claude Code (`claude -p`) (draft → melody with locks → instrument → review → next steps). It logs the requests and replies and saves the song.
 `CompilePlayer` compiles only the scripts for players (without UNITY_EDITOR) to check that `UniDAW.Composer` builds without editor APIs (exit code 1 on failure).
 `BuildPlayerSmoke` creates a scene with only the in-game DAW (`Assets/_Smoke/PlayerSmoke.unity`) and builds a Windows player. On launch it copies the song "Player Smoke" into the Songs folder and opens it, so if that .json appears and Player.log has no exceptions, it started fine (Temp is cleared when the editor quits, so don't use it as the output).
 

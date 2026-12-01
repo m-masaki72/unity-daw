@@ -345,6 +345,48 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void DeletePattern_RemovesItsEntriesAndKeepsTheStart()
+        {
+            var song = MakeSong(32);
+            try
+            {
+                song.patterns.Add(new Pattern(16));
+                song.patterns.Add(new Pattern(32));
+                song.order.Clear();
+                song.orderTranspose.Clear();
+                song.order.AddRange(new[] { 0, 1, 2, 1 });
+                var host = new TestHost();
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, host), DawPlatform.Current);
+                session.SetSong(song);
+                session.SelectOrder(2);
+                session.SetStartRow(4);
+                Assert.AreEqual(2, state.startOrder);
+
+                Assert.IsTrue(session.DeletePattern(1));
+                CollectionAssert.AreEqual(new[] { 0, 1 }, song.order, "使っていたエントリを外し、後ろの番号を詰める");
+                Assert.AreEqual(2, song.patterns.Count);
+                Assert.AreEqual(1, state.startOrder, "印はそのエントリに付いて行く");
+                Assert.AreEqual(1, state.startPattern);
+                Assert.AreEqual(1, session.PatternRemovals);
+
+                song.patterns.Add(new Pattern(16));
+                song.patterns.Add(new Pattern(16));
+                Assert.AreEqual(2, session.DeleteUnusedPatterns());
+                Assert.AreEqual(2, song.patterns.Count);
+                CollectionAssert.AreEqual(new[] { 0, 1 }, song.order);
+
+                Assert.IsTrue(session.DeletePattern(0));
+                Assert.IsFalse(session.DeletePattern(0), "最後の 1 つは消せない");
+                CollectionAssert.AreEqual(new[] { 0 }, song.order);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void StartRow_PlaysFromLocator_InPatternAndSong()
         {
             var song = MakeSong(32);

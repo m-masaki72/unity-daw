@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace UniDAW.Composer
@@ -529,6 +531,76 @@ namespace UniDAW.Composer
 
         public void RenamePattern(string name) => ModifyPattern("Rename Pattern", p => p.name = name);
         public void ResizePattern(int length) => ModifyPattern("Pattern Length", p => p.Resize(length));
+
+        /// <summary>パターン index の名前を変える。</summary>
+        public void RenamePattern(int index, string name)
+        {
+            var p = Song?.GetPattern(index);
+            if (p != null && !string.IsNullOrWhiteSpace(name)) ModifySong("Rename Pattern", _ => p.name = name.Trim());
+        }
+
+        /// <summary>パターン index の行数を変える。</summary>
+        public void ResizePattern(int index, int length)
+        {
+            var p = Song?.GetPattern(index);
+            if (p != null && p.length != length) ModifySong("Pattern Length", _ => p.Resize(length));
+        }
+
+        /// <summary>パターンを消した回数（番号がずれるので、覚えたパターン番号を使う処理はこれで古さを知る）。</summary>
+        public int PatternRemovals { get; private set; }
+
+        /// <summary>曲中で使われている回数（パターンごと）。</summary>
+        public static int[] PatternUses(Song song)
+        {
+            var uses = new int[song.patterns.Count];
+            foreach (int pi in song.order)
+                if (pi >= 0 && pi < uses.Length) uses[pi]++;
+            return uses;
+        }
+
+        /// <summary>
+        /// パターン index を消す（1 回の Undo）。曲中のそのエントリも外し、後ろのパターン番号を詰める。最後の 1 つは消せない。
+        /// </summary>
+        public bool DeletePattern(int index)
+        {
+            if (Song == null || index < 0 || index >= Song.patterns.Count || Song.patterns.Count <= 1) return false;
+            return Edit("Delete Pattern", () => RemovePatterns(new[] { index }));
+        }
+
+        /// <summary>曲中で使っていないパターンをまとめて消す（1 回の Undo）。消した数を返す（全部が未使用なら 1 つ残す）。</summary>
+        public int DeleteUnusedPatterns()
+        {
+            if (Song == null) return 0;
+            var uses = PatternUses(Song);
+            var unused = Enumerable.Range(0, uses.Length).Where(i => uses[i] == 0).ToList();
+            if (unused.Count == uses.Length) unused.RemoveAt(0);
+            if (unused.Count == 0 || !Edit("Delete Unused Patterns", () => RemovePatterns(unused))) return 0;
+            return unused.Count;
+        }
+
+        void RemovePatterns(IEnumerable<int> indices)
+        {
+            var song = Song;
+            foreach (int index in indices.Distinct().OrderByDescending(i => i))
+            {
+                for (int o = song.order.Count - 1; o >= 0; o--)
+                    if (song.order[o] == index)
+                    {
+                        song.RemoveOrder(o);
+                        State.OnOrderRemoved(o);
+                    }
+                for (int o = 0; o < song.order.Count; o++)
+                    if (song.order[o] > index) song.order[o]--;
+                song.patterns.RemoveAt(index);
+                if (State.patternIndex > index || State.patternIndex == index && index == song.patterns.Count) State.patternIndex--;
+                if (State.startPattern > index) State.startPattern--;
+                else if (State.startPattern == index) State.startPattern = 0;
+            }
+            if (song.order.Count == 0) song.InsertOrder(0, 0);
+            // 印のエントリが残っていれば、そのパターンに合わせる
+            if (State.startOrder >= 0 && State.startOrder < song.order.Count) State.startPattern = song.order[State.startOrder];
+            PatternRemovals++;
+        }
 
         /// <summary>トラック長（0 またはパターン長以上 = パターン長）。パターン長より短いとポリメーター。</summary>
         public void SetTrackLength(int ch, int len)

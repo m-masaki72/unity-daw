@@ -34,7 +34,7 @@ namespace UniDAW.Composer
             "-> gain -> look-ahead brickwall limiter.\n\n" +
             "You receive a loudness analysis of the mix with the chain bypassed (integrated loudness in LUFS, sample peak, PLR = peak minus loudness, " +
             "short-term maximum, energy shares below 200 Hz and above 4 kHz, left/right correlation, per-channel loudness, and rule-based notes).\n\n" +
-            "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different masters " +
+            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different masters, as many as the Options section of the request asks for " +
             "(for example transparent and clean, warm and punchy, bright and wide), best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese describing the sound and why it suits this song (mention what in the analysis you addressed).\n" +
             "- master:\n" +

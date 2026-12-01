@@ -5,6 +5,8 @@ using System.Linq;
 namespace UniDAW.Composer
 {
     // 曲の下書き：概要から曲構成を頼み、順序表に出るパターンごとに各チャンネル、最後に仕上げ（ミックス → マスタリング → 講評）を順に頼む。
+    // セクション下書きは、編集中のエントリの後ろに足す 1 セクションの構成を頼み、そのセクションの各チャンネルだけを頼む（仕上げはしない）。
+    // どちらも何段も続けて頼むので、案は 1 つずつ。
     public sealed partial class ClaudeAssist
     {
         sealed class DraftStep
@@ -28,15 +30,29 @@ namespace UniDAW.Composer
         /// <summary>曲の下書きの途中か（「次へ」で進める・中止で止める）。</summary>
         public bool Drafting { get; private set; }
 
+        /// <summary>セクション下書きの途中か。</summary>
+        public bool DraftingSection => Drafting && draftAfter >= 0;
+
+        /// <summary>セクション下書きで、新しいセクションを後ろに足すエントリ（曲全体の下書きは -1）。</summary>
+        int draftAfter = -1;
+
+        /// <summary>下書きを始めたときのパターン削除の回数（途中で消したら番号がずれるので止める）。</summary>
+        int draftRemovals;
+
+        bool DraftFinishes => State.aiDraftFinish && !DraftingSection;
+
         /// <summary>下書きの進み具合（表示用）。</summary>
         public string DraftProgress
         {
             get
             {
                 if (!Drafting) return "";
-                if (draftSteps == null) return Busy ? Loc.T("下書き：曲構成を考えています", "Draft: planning the structure") : Loc.T("下書き：曲構成の案を選んで「次へ」", "Draft: pick a structure, then Next");
+                if (draftSteps == null)
+                    return DraftingSection
+                        ? Busy ? Loc.T("下書き：セクションを考えています", "Draft: planning the section") : Loc.T("下書き：セクションを聴いて「次へ」", "Draft: check the section, then Next")
+                        : Busy ? Loc.T("下書き：曲構成を考えています", "Draft: planning the structure") : Loc.T("下書き：曲構成を聴いて「次へ」", "Draft: check the structure, then Next");
                 if (draftNext >= draftSteps.Count)
-                    return State.aiDraftFinish && draftFinish < FinishNames.Length
+                    return DraftFinishes && draftFinish < FinishNames.Length
                         ? Loc.T($"下書き：仕上げ ・ 次は{FinishNames[draftFinish]}", $"Draft: finishing · next: {FinishNames[draftFinish]}") + (Busy ? Loc.T("（考えています）", " (thinking)") : "")
                         : Loc.T("下書き：仕上げ", "Draft: finishing");
                 var st = draftSteps[draftNext];
@@ -48,15 +64,19 @@ namespace UniDAW.Composer
         int draftPatternCount;
         bool draftStructured;
 
-        /// <summary>依頼欄の概要から曲の下書きを始める：まず曲構成を頼む。</summary>
-        bool StartDraft(Song song, string text)
+        /// <summary>依頼欄の概要から曲の下書きを始める：まず曲構成（section なら編集中のエントリの後ろに足す 1 セクション）を頼む。</summary>
+        bool StartDraft(Song song, string text, bool section = false)
         {
             string brief = (text ?? "").Trim();
             if (brief.Length == 0)
             {
-                SetStatus(Loc.T("どんな曲にしたいか依頼欄に書いてください（例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ）", "Describe the song in the request box (e.g. bright overworld theme, BPM 150, intro / verse / bridge / chorus)"), true);
+                SetStatus(section
+                    ? Loc.T("作りたいセクションを依頼欄に書いてください（例：サビ。今の B メロから盛り上げて続ける）", "Describe the section in the request box (e.g. chorus, lifting from the current bridge)")
+                    : Loc.T("どんな曲にしたいか依頼欄に書いてください（例：明るいフィールド曲、BPM 150、イントロ・A・B・サビ）", "Describe the song in the request box (e.g. bright overworld theme, BPM 150, intro / verse / bridge / chorus)"), true);
                 return false;
             }
+            draftAfter = section ? Math.Max(0, Math.Min(State.orderIndex, song.order.Count - 1)) : -1;
+            draftRemovals = s.PatternRemovals;
             Drafting = true;
             draftSong = song;
             draftBrief = brief;
@@ -66,7 +86,7 @@ namespace UniDAW.Composer
             draftLead = -1;
             draftFinish = 0;
             draftPatternCount = song.patterns.Count;
-            return RequestStructure(song, DraftRequest(AiTarget.Structure));
+            return RequestStructure(song, DraftRequest(AiTarget.Structure), draftAfter);
         }
 
         void EndDraft(string message, bool error)
@@ -106,10 +126,15 @@ namespace UniDAW.Composer
                 EndDraft(Loc.T("曲が変わったので、下書きを終えました", "The song changed, so the draft was stopped"), true);
                 return false;
             }
+            if (s.PatternRemovals != draftRemovals)
+            {
+                EndDraft(Loc.T("パターンを消したので、下書きを終えました", "A pattern was deleted, so the draft was stopped"), true);
+                return false;
+            }
             if (!s.CanEdit()) return false;
             if (draftSteps == null)
             {
-                if (!draftStructured) return RequestStructure(song, DraftRequest(AiTarget.Structure));
+                if (!draftStructured) return RequestStructure(song, DraftRequest(AiTarget.Structure), draftAfter);
                 draftSteps = DraftSteps(song);
             }
             while (draftNext < draftSteps.Count &&
@@ -117,7 +142,7 @@ namespace UniDAW.Composer
                 draftNext++;
             if (draftNext >= draftSteps.Count)
             {
-                if (State.aiDraftFinish && draftFinish < FinishNames.Length)
+                if (DraftFinishes && draftFinish < FinishNames.Length)
                 {
                     switch (draftFinish)
                     {
@@ -126,9 +151,11 @@ namespace UniDAW.Composer
                         default: return RequestCritique(song, DraftRequest(AiTarget.Critique));
                     }
                 }
-                EndDraft(draftFinish > 0
+                EndDraft(DraftingSection
+                    ? Loc.T("セクションができました。続きは次のセクションを頼んでください", "Section done. Ask for the next section to continue")
+                    : draftFinish > 0
                     ? Loc.T("仕上げまでできました。講評の「次の一手」から気になるところを直してください", "Finished. Use the critique's next steps to polish what bothers you")
-                    : Loc.T("下書きができました。気になるところは「この案を直す」や講評で整えてください", "Draft done. Polish it with Refine This or a critique"), false);
+                    : Loc.T("下書きができました。気になるところは頼み直すか、講評で整えてください", "Draft done. Ask again or use a critique to polish it"), false);
                 return true;
             }
             var st = draftSteps[draftNext];
@@ -151,7 +178,16 @@ namespace UniDAW.Composer
         {
             var steps = new List<DraftStep>();
             var seen = new HashSet<int>();
-            for (int oi = 0; oi < song.order.Count; oi++)
+            int first = 0, last = song.order.Count - 1;
+            if (DraftingSection)
+            {
+                // 足したセクションだけ。メロディは前のエントリのものを引き継ぐ
+                if (structureEntry < 0 || structureEntry >= song.order.Count) return steps;
+                first = last = structureEntry;
+                int prev = structureEntry - 1 >= 0 ? song.order[structureEntry - 1] : -1;
+                if (prev >= 0 && prev < song.patterns.Count && RollNotes.Extract(song.patterns[prev], 0).Count > 0) draftLead = prev;
+            }
+            for (int oi = first; oi <= last; oi++)
             {
                 int pi = song.order[oi];
                 if (pi < 0 || pi >= song.patterns.Count || song.patterns[pi] == null || !seen.Add(pi)) continue;
@@ -159,7 +195,7 @@ namespace UniDAW.Composer
                 for (int ch = 0; ch < Song.BaseChannels; ch++)
                 {
                     if (IsChannelLocked(ch)) continue;
-                    if (pi < draftPatternCount && RollNotes.Extract(p, ch).Count > 0) continue;
+                    if ((pi < draftPatternCount || DraftingSection) && RollNotes.Extract(p, ch).Count > 0) continue;
                     steps.Add(new DraftStep
                     {
                         pattern = pi, channel = ch, order = oi, section = ClaudeStructure.PatternName(song, pi),
@@ -175,7 +211,10 @@ namespace UniDAW.Composer
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("## Song draft");
-            sb.AppendLine("This is one step of drafting a whole new song section by section. Brief from the composer: " + draftBrief);
+            sb.AppendLine(DraftingSection
+                ? "This is one step of adding one new section to the song; the composer builds the song a section at a time, so it must " +
+                  "continue naturally from the section before it. Request from the composer: " + draftBrief
+                : "This is one step of drafting a whole new song section by section. Brief from the composer: " + draftBrief);
             sb.AppendLine("Structure: " + string.Join(" -> ", song.order.Where(i => i >= 0 && i < song.patterns.Count)
                 .Select(i => $"{ClaudeStructure.PatternName(song, i)}[{i}]")));
             sb.AppendLine($"Now writing section \"{st.section}\" (pattern {st.pattern}), {ClaudePrompt.PartNameEn(song, st.channel)} part, " +

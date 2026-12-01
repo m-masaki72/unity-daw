@@ -36,7 +36,7 @@ namespace UniDAW.Composer
             "The Sound chip section of the context lists the channels of this song. " +
             "Usually ch0 is the lead, ch1 harmony / counter-melody / arpeggios, ch2 the bass and ch3 the drums (kick, snare, hats). " +
             "Every channel strip has a fader, pan, a 3-band EQ, a sidechain duck amount and sends to a tempo-synced delay and a reverb.\n\n" +
-            "Reply with JSON only, following the schema: an object whose candidates array holds exactly 3 clearly different mixes " +
+            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different mixes, as many as the Options section of the request asks for " +
             "(for example clean and punchy, wide and spacious, pumping dance mix), best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese describing the sound of the mix.\n" +
             "- mix: one entry per channel of the song with:\n" +

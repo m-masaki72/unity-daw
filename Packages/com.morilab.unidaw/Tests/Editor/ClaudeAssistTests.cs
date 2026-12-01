@@ -807,6 +807,56 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ClaudeAssist_DraftsOneSectionAfterTheCurrentEntry()
+        {
+            var song = Song.CreateDefault(16);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                song.patterns[0].name = "Bメロ";
+                song.patterns[0].chords = "Am";
+                song.patterns[0].tracks[0].cells[0] = Cell.NoteCell(69, 0);
+                song.patterns.Add(new Pattern(16, "Outro", song.Channels));
+                song.patterns[1].tracks[0].cells[0] = Cell.NoteCell(60, 0);
+                song.InsertOrder(1, 1);
+                var sent = new System.Collections.Generic.List<string>();
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent.Add(msg); pending = done; return () => { }; });
+                w.State.aiTarget = AiTarget.Section;
+                w.State.orderIndex = 0;
+                w.State.aiDraftAuto = true;
+                w.State.aiDraftFinish = true;
+                c.SetChannelLock(3, true);
+                w.State.aiPrompt = "サビ";
+                Assert.IsTrue(c.Request());
+                Assert.IsTrue(c.DraftingSection);
+                StringAssert.Contains("right after order entry 1 (\"Bメロ\") and before \"Outro\"", sent[0]);
+                StringAssert.Contains("Return exactly 1 candidate", sent[0], "下書きは案 1 つ");
+                pending(Reply("{\"candidates\":[{\"comment\":\"a\",\"sections\":[" + Sec("サビ", -1, 1, "F G") + "]}]}"), null);
+                CollectionAssert.AreEqual(new[] { 0, 2, 1 }, song.order, "B メロの後ろ、Outro の前に足す");
+                Assert.AreEqual("サビ", song.patterns[2].name);
+                for (int guard = 0; guard < 20 && pending != null; guard++)
+                {
+                    var p = pending;
+                    pending = null;
+                    p(Reply(Cands("", Note(0, 4, 64))), null);
+                }
+                Assert.IsFalse(c.Drafting);
+                StringAssert.Contains("セクションができました", c.Status);
+                Assert.AreEqual(1 + 3, sent.Count, "足したセクションの 3 チャンネルだけ（仕上げはしない）");
+                StringAssert.Contains("Earlier lead melody (section \"Bメロ\")", sent[1], "前のセクションのメロディを引き継ぐ");
+                Assert.AreEqual(69, song.patterns[0].tracks[0].cells[0].note, "前のセクションは変えない");
+                Assert.IsTrue(song.patterns[2].tracks[0].cells[0].HasNote);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void ClaudeAssist_DraftFinishRunsMixMasterCritique()
         {
             var song = Song.CreateDefault(16);
@@ -852,7 +902,7 @@ namespace UniDAW.Tests
         }
 
         [Test]
-        public void ClaudeAssist_KeepsLockedBarsAndRefines()
+        public void ClaudeAssist_KeepsLockedBars()
         {
             var song = Song.CreateDefault(32);
             var w = ScriptableObject.CreateInstance<UniDAWWindow>();
@@ -878,17 +928,7 @@ namespace UniDAW.Tests
                 Assert.AreEqual(2, notes.First(n => n.start == 14).length, "固定小節の手前で切る");
                 Assert.AreEqual(60, p.tracks[0].cells[20].note, "固定小節の音は残す");
 
-                Assert.IsTrue(c.CanRefine);
-                w.State.aiPrompt = "";
-                Assert.IsFalse(c.Refine(), "直す内容が空");
-                w.State.aiPrompt = "もっと高く";
-                Assert.IsTrue(c.Refine());
-                StringAssert.Contains("## Revision", sent);
-                StringAssert.Contains("もっと高く", sent);
-                StringAssert.Contains("Locked bars", sent);
-                pending(Reply(Cands("", Note(0, 2, 79))), null);
-                Assert.AreEqual(79, p.tracks[0].cells[0].note);
-                Assert.IsFalse(p.tracks[0].cells[14].HasNote);
+                StringAssert.Contains("Return exactly 3 candidates", sent);
 
                 Assert.IsTrue(c.Choose(-1));
                 Assert.IsFalse(p.tracks[0].cells[0].HasNote, "元は最初の依頼の前");
@@ -937,7 +977,6 @@ namespace UniDAW.Tests
                 Assert.AreEqual(oldName, song.instruments[idx].name, "名前が空なら元の名前");
                 CollectionAssert.AreEqual(new[] { 3 }, song.instruments[idx].duty.values);
 
-                Assert.IsTrue(c.CanRefine);
                 Assert.IsTrue(c.Choose(-1));
                 Assert.AreEqual(oldName, song.instruments[idx].name);
             }

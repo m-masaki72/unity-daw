@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,6 +8,7 @@ namespace UniDAW.Composer
     /// <summary>
     /// 左パネル：パターン一覧（番号・名前・行数・曲中で使われている回数）。
     /// クリックで編集対象にし、ダブルクリックで曲中のその位置から再生、上のアレンジ帯へドラッグするとその位置に並べる。並び自体の編集はアレンジ帯で行う。
+    /// 右クリックで名前・行数の変更、複製、削除（曲中のエントリも外す）、使っていないパターンの一括削除。
     /// ドラッグはポインタのキャプチャで行い、ウィンドウの MIDI / Song ファイルのドロップ（DragAndDrop）とは混ぜない。
     /// </summary>
     public sealed class PatternListPanel : VisualElement
@@ -55,9 +57,7 @@ namespace UniDAW.Composer
                 builtKey = null;
                 return;
             }
-            var uses = new int[song.patterns.Count];
-            foreach (int pi in song.order)
-                if (pi >= 0 && pi < uses.Length) uses[pi]++;
+            var uses = ComposerSession.PatternUses(song);
 
             var sb = new System.Text.StringBuilder();
             sb.Append(song.GetHashCode());
@@ -167,9 +167,39 @@ namespace UniDAW.Composer
             m.AddItem(Loc.T("アレンジの選択中エントリの後ろに並べる", "Place after the selected arrangement entry"), false, ctx.Order.Insert);
             m.AddItem(Loc.T("曲の最後に並べる", "Place at the end of the song"), false, () => ctx.Order.InsertPattern(song.order.Count, index));
             m.AddSeparator("");
+            var p = song.patterns[index];
+            m.AddItem(Loc.T("名前を変える…", "Rename…"), false, () =>
+                ctx.ShowPrompt(Loc.T("パターンの名前", "Pattern Name"), Loc.T($"パターン {index:X2} の新しい名前", $"New name for pattern {index:X2}"), p.name,
+                    name => S.RenamePattern(index, name)));
+            foreach (int rows in Lengths(song))
+            {
+                int r = rows;
+                m.AddItem(Loc.T($"行数/{r} 行（{r / (double)song.BarRows:0.#} 小節）", $"Length/{r} rows ({r / (double)song.BarRows:0.#} bars)"), p.length == r, () => S.ResizePattern(index, r));
+            }
+            m.AddItem(Loc.T("行数/ほかの行数…", "Length/Other…"), false, () =>
+                ctx.ShowPrompt(Loc.T("パターンの行数", "Pattern Length"), Loc.T($"1〜{Pattern.MaxRows}", $"1-{Pattern.MaxRows}"), p.length.ToString(), text =>
+                {
+                    if (int.TryParse(text, out int r)) S.ResizePattern(index, r);
+                }));
             m.AddItem(Loc.T("複製", "Duplicate"), false, S.ClonePattern);
             m.AddItem(Loc.T("新規パターン", "New pattern"), false, S.NewPattern);
+            m.AddSeparator("");
+            int uses = ComposerSession.PatternUses(song)[index];
+            if (song.patterns.Count > 1)
+                m.AddItem(uses > 0 ? Loc.T($"削除（曲中の {uses} か所も外す）", $"Delete (also removes its {uses} place(s) in the song)") : Loc.T("削除", "Delete"), false, () => S.DeletePattern(index));
+            else m.AddDisabledItem(Loc.T("削除（最後の 1 つは消せません）", "Delete (the last one cannot be deleted)"));
+            if (ComposerSession.PatternUses(song).Any(u => u == 0))
+                m.AddItem(Loc.T("使っていないパターンをすべて削除", "Delete all unused patterns"), false, () =>
+                {
+                    int n = S.DeleteUnusedPatterns();
+                    if (n > 0) S.Notify(Loc.T($"使っていないパターンを {n} 個消しました（Ctrl+Z で戻せます）", $"Deleted {n} unused pattern(s) (Ctrl+Z undoes)"));
+                });
             m.ShowAsContext();
         }
+
+        /// <summary>行数メニューの候補：1・2・4・8 小節と 16〜128 行（重複なし、最大行数まで）。</summary>
+        static IEnumerable<int> Lengths(Song song) =>
+            new[] { 1, 2, 4, 8 }.Select(b => b * song.BarRows).Concat(new[] { 16, 32, 64, 128 })
+                .Where(r => r <= Pattern.MaxRows).Distinct().OrderBy(r => r);
     }
 }

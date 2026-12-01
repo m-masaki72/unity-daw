@@ -20,7 +20,7 @@ namespace UniDAW.Composer
         readonly Button[] actionButtons = new Button[AiAction.All.Length];
         string shownPlaceholder;
         readonly TextField aiPrompt, keyField;
-        readonly Button aiSend, aiNew, aiCancel, aiLater, pinButton, suggestButton;
+        readonly Button aiSend, aiCancel, aiLater, pinButton, suggestButton;
         readonly Label aiStatus, keyInfo;
         readonly VisualElement candBox, candTable, keyRow;
         readonly Button candOriginal, candPrev, candNext;
@@ -106,15 +106,10 @@ namespace UniDAW.Composer
             aiPrompt.RegisterValueChangedCallback(e => C.SetPrompt(e.newValue));
             ai.Add(aiPrompt);
 
-            // 送信：案があって同じ対象なら「案 n を直す」が主、「新しく頼む」が副
+            // 送信
             var sendRow = Row(ai);
-            aiSend = new Button(() => { if (C.RefinesCurrent) C.Refine(); else C.Request(); ctx.FocusMain(); });
+            aiSend = new Button(() => { C.Request(); ctx.FocusMain(); });
             aiSend.AddToClassList("cd-assist-send");
-            aiNew = new Button(() => { C.Request(); ctx.FocusMain(); })
-            {
-                text = Loc.T("新しく頼む", "New Request"),
-                tooltip = Loc.T("今の案を直すのでなく、依頼欄の言葉で新しく 3 案をもらう", "Get 3 new options from the request box instead of revising the current one"),
-            };
             aiLater = new Button(() => { C.SaveAsComment(); Refresh(); })
             {
                 text = Loc.T("あとで頼む", "Later"),
@@ -127,7 +122,6 @@ namespace UniDAW.Composer
             templateChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ClaudePrompt.DraftPresets.Select(p => p.name).ToArray(), -1, i => { C.UseDraftPreset(i); Refresh(); }),
                 Loc.T("曲の下書きのひな形（ボス戦・フィールドなど）。選ぶと依頼欄に入る。書き足してから頼んでよい", "Song draft templates (boss battle, overworld, ...). Picking one fills the request box; edit it before sending if you like")) { Text = Loc.T("ひな形", "Template") };
             sendRow.Add(aiSend);
-            sendRow.Add(aiNew);
             sendRow.Add(aiLater);
             sendRow.Add(aiCancel);
             sendRow.Add(historyChip);
@@ -138,7 +132,7 @@ namespace UniDAW.Composer
             // 曲の下書きの進行
             draftRow = Row(ai);
             draftNextButton = new Button(() => { C.DraftNext(); ctx.FocusMain(); }) { text = Loc.T("次へ ▶", "Next ▶"), tooltip = Loc.T("いまの案で決めて、下書きの次の段を頼む", "Keep this option and ask for the next draft step") };
-            draftAutoChip = new ToggleChip(Loc.T("おまかせ", "Auto"), C.SetDraftAuto, Loc.T("オン：最後まで自動で進める / オフ：段ごとに 3 案から選んで「次へ」", "On: run to the end automatically / Off: pick from 3 options at each step, then Next"));
+            draftAutoChip = new ToggleChip(Loc.T("おまかせ", "Auto"), C.SetDraftAuto, Loc.T("オン：最後まで自動で進める / オフ：段ごとに書けた内容を聴いて「次へ」", "On: run to the end automatically / Off: listen to each step, then Next"));
             draftFinishChip = new ToggleChip(Loc.T("仕上げまで", "Finish"), C.SetDraftFinish, Loc.T("オン：下書きの後、続けてミックス・マスタリング・講評まで頼む", "On: after the draft, also ask for mix, mastering and critique"));
             draftRow.Add(draftNextButton);
             draftRow.Add(draftAutoChip);
@@ -369,19 +363,16 @@ namespace UniDAW.Composer
             if (has) commentBox.Refresh();
             RefreshTarget(st);
 
-            bool refine = C.RefinesCurrent;
-            string ph = refine ? Loc.T("直したいことを書く（例：後半をもっと跳ねて / 最後は主音で終わって）", "What to change (e.g. more bounce in the second half / end on the tonic)") : C.Action.Example;
+            string ph = C.Action.Example;
             if (ph != shownPlaceholder) { shownPlaceholder = ph; aiPrompt.textEdition.placeholder = ph; }
             aiPrompt.SyncValue(st.aiPrompt);
             aiSend.text = C.Busy ? Loc.T("Claude が考え中…", "Claude is thinking…")
-                : refine ? Loc.T($"{C.CandidateLabel(C.Chosen)} を直す", $"Refine {C.CandidateLabel(C.Chosen)}")
                 : Loc.T("Claude に頼む：", "Ask Claude: ") + C.Action.Name;
-            aiSend.tooltip = refine
-                ? Loc.T("いま書き込まれている案を、依頼欄の言葉で直した 3 案をもらう。「元に戻す」は最初の依頼の前に戻る", "Get 3 revisions of the current option, following the request box. Original returns to before the first request")
+            aiSend.tooltip = st.aiTarget == AiTarget.Draft || st.aiTarget == AiTarget.Section
+                ? Loc.T("曲の内容と頼みごとを送り、1 つのプランで順に書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write it in step by step with one plan (Ctrl+Z undoes)")
                 : Loc.T("曲の内容と頼みごとを送り、3 案を書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write 3 options in (Ctrl+Z undoes)");
             aiSend.SetEnabled(!C.Busy);
-            Show(aiNew, refine && !C.Busy);
-            Show(aiLater, ClaudePrompt.IsNoteTarget(st.aiTarget) && !refine && !C.Busy);
+            Show(aiLater, ClaudePrompt.IsNoteTarget(st.aiTarget) && !C.Busy);
             aiLater.SetEnabled(!string.IsNullOrWhiteSpace(st.aiPrompt) && ctx.Session.CanEdit());
             aiCancel.SetEnabled(C.CanCancel);
             historyChip.SetEnabled(!C.Busy && C.HistoryCount > 0);
@@ -389,8 +380,9 @@ namespace UniDAW.Composer
             aiStatus.text = C.Status;
             aiStatus.EnableInClassList("error", C.StatusIsError);
 
-            bool draftUi = C.Drafting || st.aiTarget == AiTarget.Draft;
+            bool draftUi = C.Drafting || st.aiTarget == AiTarget.Draft || st.aiTarget == AiTarget.Section;
             Show(draftRow, draftUi);
+            Show(draftFinishChip, C.Drafting ? !C.DraftingSection : st.aiTarget == AiTarget.Draft);
             draftNextButton.SetEnabled(C.Drafting && !C.Busy);
             draftAutoChip.Value = st.aiDraftAuto;
             draftFinishChip.Value = st.aiDraftFinish;

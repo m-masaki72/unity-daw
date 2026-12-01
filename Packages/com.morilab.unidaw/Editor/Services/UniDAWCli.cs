@@ -122,7 +122,7 @@ namespace UniDAW.Editor
                 st.aiPrompt = Arg("-unidawBrief") ?? "明るいフィールド曲。イントロ・Aメロ・サビの短い構成で、サビは盛り上げて";
                 Step("下書き", c.Request() && !c.Drafting);
 
-                // 2. 固定小節つきでリードを書き直し → 直す
+                // 2. 固定小節つきでリードを書き直す
                 int lead = song.order.Count > 1 ? song.order[1] : song.order[0];
                 w.Session.SelectPattern(lead);
                 st.cursorCh = 0;
@@ -132,8 +132,6 @@ namespace UniDAW.Editor
                 c.SetLockBars("1");
                 st.aiPrompt = "2 小節目以降をもっと跳ねるリズムに";
                 Step("固定付きメロディ", c.Request());
-                st.aiPrompt = "最後の小節は高い音で締めて";
-                Step("直す", c.Refine());
                 c.SetLockBars("");
 
                 // 3. 音色
