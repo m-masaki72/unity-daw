@@ -174,13 +174,13 @@ namespace UniDAW.Tests
             try
             {
                 w.SetSong(song);
-                Assert.IsNull(w.FxHelpAtCursor(), "ノート列ではヘルプなし");
+                Assert.IsNull(w.Session.FxHelpAtCursor(), "ノート列ではヘルプなし");
                 w.SetCursor(0, 0, 3);
-                StringAssert.Contains("0 1 2 3 4 A V F S G Q R", w.FxHelpAtCursor(), "空のエフェクト列では一覧");
+                StringAssert.Contains("0 1 2 3 4 A V F S G Q R", w.Session.FxHelpAtCursor(), "空のエフェクト列では一覧");
                 Assert.IsTrue(w.HandleKey(KeyCode.G, false, false));
                 Assert.AreEqual(FxType.NoteDelay, song.patterns[0].tracks[0].cells[0].fx1.type);
                 w.SetCursor(0, 0, 3);
-                StringAssert.Contains("Gxx", w.FxHelpAtCursor());
+                StringAssert.Contains("Gxx", w.Session.FxHelpAtCursor());
                 w.SetCursor(0, 0, 5);
                 Assert.IsTrue(w.HandleKey(KeyCode.Q, false, false));
                 Assert.AreEqual(FxType.NoteSlideUp, song.patterns[0].tracks[0].cells[0].fx2.type);

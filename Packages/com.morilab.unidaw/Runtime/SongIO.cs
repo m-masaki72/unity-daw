@@ -26,7 +26,7 @@ namespace UniDAW
         public static void ExportWav(Song song, string path, int sampleRate = DefaultSampleRate)
         {
             var tmp = path + ".tmp";
-            WavWriter.Write16(tmp, ChipEngine.RenderSongStereo(song, sampleRate), 2, sampleRate);
+            WavWriter.Write16(tmp, OfflineRenderer.RenderSongStereo(song, sampleRate), 2, sampleRate);
             AtomicFile.Commit(tmp, path);
         }
 
@@ -55,18 +55,22 @@ namespace UniDAW
         /// <summary>FamiTracker の「Import text」で読める .txt（UTF-8）を書き出す。</summary>
         public static FamiTrackerExportReport ExportFamiTracker(Song song, string path)
         {
-            if (song.HasFreeVoices())
-                throw new System.InvalidOperationException("Free-mode instrument voices cannot be exported to FamiTracker (turn on hardware-accurate mode or reset the voices).");
+            RequireHardware(song, "FamiTracker");
             var text = FamiTrackerExport.Export(song, out var report);
             AtomicFile.WriteAllBytes(path, new System.Text.UTF8Encoding(false).GetBytes(text));
             return report;
         }
 
+        static void RequireHardware(Song song, string format)
+        {
+            if (song.HasFreeVoices())
+                throw new System.InvalidOperationException($"Free-mode instrument voices cannot be exported to {format} (turn on hardware-accurate mode or reset the voices).");
+        }
+
         /// <summary>NSF（FC の音楽ファイル。実機・エミュレーターで鳴る）を書き出す。</summary>
         public static NsfExportReport ExportNsf(Song song, string path)
         {
-            if (song.HasFreeVoices())
-                throw new System.InvalidOperationException("Free-mode instrument voices cannot be exported to NSF (turn on hardware-accurate mode or reset the voices).");
+            RequireHardware(song, "NSF");
             var bytes = NsfExport.Export(song, out var report);
             AtomicFile.WriteAllBytes(path, bytes);
             return report;

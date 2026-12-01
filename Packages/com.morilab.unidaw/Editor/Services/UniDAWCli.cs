@@ -34,7 +34,7 @@ namespace UniDAW.Editor
                 if (mode != null) opt.mode = (VoiceAssignMode)Enum.Parse(typeof(VoiceAssignMode), mode, true);
                 var song = SongIO.ImportMidi(midi, opt, out var report);
                 Debug.Log($"[UniDAW CLI] Import: {report}");
-                var stereo = ChipEngine.RenderSongStereo(song, 48000);
+                var stereo = OfflineRenderer.RenderSongStereo(song, 48000);
                 WavWriter.Write16(Path.GetFullPath(wav), stereo, 2, 48000);
                 Debug.Log($"[UniDAW CLI] Rendered {wav}: {Stats(stereo, 48000 * 2)}");
                 var asset = Arg("-unidawAsset");

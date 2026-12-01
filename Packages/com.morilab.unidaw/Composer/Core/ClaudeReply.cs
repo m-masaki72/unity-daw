@@ -77,22 +77,17 @@ namespace UniDAW.Composer
             public float volumeDb, pan, eqLow, eqMid, eqHigh, duck, delaySend, reverbSend;
         }
 
-        /// <summary>返答の本体：候補の配列（candidates）か、以前の 1 案だけの形（comment / chords / notes）のどちらも読む。</summary>
+        /// <summary>返答の本体：候補の配列（candidates）。</summary>
         [Serializable]
         sealed class Body
         {
             public Suggestion[] candidates;
-            public string comment;
-            public string chords;
-            public SuggestedNote[] notes;
 
-            public bool HasContent =>
-                candidates is { Length: > 0 } || notes is { Length: > 0 } || !string.IsNullOrEmpty(comment) || !string.IsNullOrEmpty(chords);
+            public bool HasContent => candidates != null && candidates.Any(c => c != null);
 
             public List<Suggestion> ToList()
             {
-                var list = (candidates ?? Array.Empty<Suggestion>()).Where(c => c != null).ToList();
-                if (list.Count == 0) list.Add(new Suggestion { comment = comment, chords = chords, notes = notes });
+                var list = candidates.Where(c => c != null).ToList();
                 foreach (var sg in list)
                 {
                     sg.notes ??= Array.Empty<SuggestedNote>();

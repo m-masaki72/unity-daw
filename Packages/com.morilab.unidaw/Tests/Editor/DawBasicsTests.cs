@@ -158,7 +158,7 @@ namespace UniDAW.Tests
             try
             {
                 w.SetSong(song);
-                var ses = w.Order;
+                var ses = w.Composer.Order;
 
                 ses.Move(0, 1);
                 CollectionAssert.AreEqual(new[] { 1, 0 }, song.order);

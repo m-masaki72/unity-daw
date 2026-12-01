@@ -134,38 +134,25 @@ namespace UniDAW.Composer
             {
                 float cx = r.width * 0.5f;
                 float Y(float n) => r.height - Thumb * 0.5f - n * Travel;
-                Rect(p, cx - Groove * 0.5f, Thumb * 0.5f, Groove, r.height - Thumb, TrackColor);
+                p.FillRect(cx - Groove * 0.5f, Thumb * 0.5f, Groove, r.height - Thumb, TrackColor);
                 float y0 = Y(z), y1 = Y(t);
-                Rect(p, cx - Groove * 0.5f, Mathf.Min(y0, y1), Groove, Mathf.Abs(y1 - y0), FillColor);
-                if (bipolar) Rect(p, 2, y0 - 0.5f, r.width - 4, 1, ZeroColor);
-                if (compare.HasValue) Rect(p, 0, Y(Norm(Mathf.Clamp(compare.Value, min, max))) - 1f, r.width, 2, CompareColor);
-                Rect(p, 1, y1 - Thumb * 0.5f, r.width - 2, Thumb, ThumbColor);
-                Rect(p, 3, y1 - 0.5f, r.width - 6, 1, TrackColor);
+                p.FillRect(cx - Groove * 0.5f, Mathf.Min(y0, y1), Groove, Mathf.Abs(y1 - y0), FillColor);
+                if (bipolar) p.FillRect(2, y0 - 0.5f, r.width - 4, 1, ZeroColor);
+                if (compare.HasValue) p.FillRect(0, Y(Norm(Mathf.Clamp(compare.Value, min, max))) - 1f, r.width, 2, CompareColor);
+                p.FillRect(1, y1 - Thumb * 0.5f, r.width - 2, Thumb, ThumbColor);
+                p.FillRect(3, y1 - 0.5f, r.width - 6, 1, TrackColor);
             }
             else
             {
                 float cy = r.height * 0.5f;
                 float X(float n) => Thumb * 0.5f + n * Travel;
-                Rect(p, Thumb * 0.5f, cy - Groove * 0.5f, r.width - Thumb, Groove, TrackColor);
+                p.FillRect(Thumb * 0.5f, cy - Groove * 0.5f, r.width - Thumb, Groove, TrackColor);
                 float x0 = X(z), x1 = X(t);
-                Rect(p, Mathf.Min(x0, x1), cy - Groove * 0.5f, Mathf.Abs(x1 - x0), Groove, FillColor);
-                if (bipolar) Rect(p, x0 - 0.5f, 1, 1, r.height - 2, ZeroColor);
-                if (compare.HasValue) Rect(p, X(Norm(Mathf.Clamp(compare.Value, min, max))) - 1f, 0, 2, r.height, CompareColor);
-                Rect(p, x1 - Thumb * 0.3f, 1, Thumb * 0.6f, r.height - 2, ThumbColor);
+                p.FillRect(Mathf.Min(x0, x1), cy - Groove * 0.5f, Mathf.Abs(x1 - x0), Groove, FillColor);
+                if (bipolar) p.FillRect(x0 - 0.5f, 1, 1, r.height - 2, ZeroColor);
+                if (compare.HasValue) p.FillRect(X(Norm(Mathf.Clamp(compare.Value, min, max))) - 1f, 0, 2, r.height, CompareColor);
+                p.FillRect(x1 - Thumb * 0.3f, 1, Thumb * 0.6f, r.height - 2, ThumbColor);
             }
-        }
-
-        internal static void Rect(Painter2D p, float x, float y, float w, float h, Color c)
-        {
-            if (w <= 0 || h <= 0) return;
-            p.fillColor = c;
-            p.BeginPath();
-            p.MoveTo(new Vector2(x, y));
-            p.LineTo(new Vector2(x + w, y));
-            p.LineTo(new Vector2(x + w, y + h));
-            p.LineTo(new Vector2(x, y + h));
-            p.ClosePath();
-            p.Fill();
         }
     }
 }

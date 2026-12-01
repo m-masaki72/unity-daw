@@ -232,15 +232,15 @@ namespace UniDAW.Composer
             float cw = ColW, gh = GraphH;
             int len = Length;
 
-            Fader.Rect(p, 0, 0, r.width, gh, Bg);
-            Fader.Rect(p, len * cw, 0, r.width - len * cw, gh, GhostBg);
-            if (seq.loop >= 0) Fader.Rect(p, seq.loop * cw, 0, ((seq.release > seq.loop ? seq.release : len) - seq.loop) * cw, gh, LoopShade);
-            if (seq.release >= 0) Fader.Rect(p, seq.release * cw, 0, (len - seq.release) * cw, gh, ReleaseShade);
+            p.FillRect(0, 0, r.width, gh, Bg);
+            p.FillRect(len * cw, 0, r.width - len * cw, gh, GhostBg);
+            if (seq.loop >= 0) p.FillRect(seq.loop * cw, 0, ((seq.release > seq.loop ? seq.release : len) - seq.loop) * cw, gh, LoopShade);
+            if (seq.release >= 0) p.FillRect(seq.release * cw, 0, (len - seq.release) * cw, gh, ReleaseShade);
 
             // 目盛り：4 列ごと・値の半分ごと
-            for (int c = 4; c < columns; c += 4) Fader.Rect(p, c * cw, 0, 1, gh, Grid);
+            for (int c = 4; c < columns; c += 4) p.FillRect(c * cw, 0, 1, gh, Grid);
             float zero = YOf(Mathf.Clamp(0, min, max));
-            Fader.Rect(p, 0, zero - 0.5f, r.width, 1, Axis);
+            p.FillRect(0, zero - 0.5f, r.width, 1, Axis);
 
             for (int c = 0; c < len; c++)
             {
@@ -254,7 +254,7 @@ namespace UniDAW.Composer
                     h = 2f;
                     col.a = 0.5f;
                 }
-                Fader.Rect(p, c * cw + 1, top, Mathf.Max(1f, cw - 2), h, col);
+                p.FillRect(c * cw + 1, top, Mathf.Max(1f, cw - 2), h, col);
             }
 
             // 比べる相手の形：薄い塗りと、値の高さの橙の線
@@ -262,24 +262,24 @@ namespace UniDAW.Composer
                 for (int c = 0; c < compare.Length && c < columns; c++)
                 {
                     float y = YOf(Mathf.Clamp(compare[c], min, max));
-                    Fader.Rect(p, c * cw + 1, Mathf.Min(y, zero), Mathf.Max(1f, cw - 2), Mathf.Abs(zero - y), CompareFill);
-                    Fader.Rect(p, c * cw, y - 1f, cw, 2f, Fader.CompareColor);
+                    p.FillRect(c * cw + 1, Mathf.Min(y, zero), Mathf.Max(1f, cw - 2), Mathf.Abs(zero - y), CompareFill);
+                    p.FillRect(c * cw, y - 1f, cw, 2f, Fader.CompareColor);
                 }
 
             // ループ / リリースのレーン
             float ly = gh + Gap, ry = ly + LaneH;
-            Fader.Rect(p, 0, ly, r.width, LaneH - 1, LaneBg);
-            Fader.Rect(p, 0, ry, r.width, LaneH - 1, LaneBg);
+            p.FillRect(0, ly, r.width, LaneH - 1, LaneBg);
+            p.FillRect(0, ry, r.width, LaneH - 1, LaneBg);
             if (seq.loop >= 0)
             {
                 int end = seq.release > seq.loop ? seq.release : len;
-                Fader.Rect(p, seq.loop * cw, ly + 3, (end - seq.loop) * cw, LaneH - 7, new Color(LoopColor.r, LoopColor.g, LoopColor.b, 0.35f));
-                Fader.Rect(p, seq.loop * cw, ly, 2, LaneH - 1, LoopColor);
+                p.FillRect(seq.loop * cw, ly + 3, (end - seq.loop) * cw, LaneH - 7, new Color(LoopColor.r, LoopColor.g, LoopColor.b, 0.35f));
+                p.FillRect(seq.loop * cw, ly, 2, LaneH - 1, LoopColor);
             }
             if (seq.release >= 0)
             {
-                Fader.Rect(p, seq.release * cw, ry + 3, (len - seq.release) * cw, LaneH - 7, new Color(ReleaseColor.r, ReleaseColor.g, ReleaseColor.b, 0.35f));
-                Fader.Rect(p, seq.release * cw, ry, 2, LaneH - 1, ReleaseColor);
+                p.FillRect(seq.release * cw, ry + 3, (len - seq.release) * cw, LaneH - 7, new Color(ReleaseColor.r, ReleaseColor.g, ReleaseColor.b, 0.35f));
+                p.FillRect(seq.release * cw, ry, 2, LaneH - 1, ReleaseColor);
             }
         }
     }

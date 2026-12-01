@@ -47,10 +47,10 @@ namespace UniDAW.Tests
             var cell = Cell.NoteCell(48, 0);
             s.patterns[0].tracks[2].cells[0] = cell;
             s.instruments[0].wave = Instrument.WavePreset(0);
-            var sine = ChipEngine.RenderSong(s, 48000, 1);
+            var sine = OfflineRenderer.RenderSong(s, 48000, 1);
             Assert.Greater(sine.Sum(v => v * v), 1f, "Wave チャンネルが鳴る");
             s.instruments[0].wave = Instrument.WavePreset(3);
-            var square = ChipEngine.RenderSong(s, 48000, 1);
+            var square = OfflineRenderer.RenderSong(s, 48000, 1);
             double diff = 0;
             for (int i = 0; i < sine.Length; i++) diff += (sine[i] - square[i]) * (sine[i] - square[i]);
             Assert.Greater(diff, 1.0, "波形を変えると音が変わる");

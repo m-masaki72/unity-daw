@@ -595,7 +595,7 @@ namespace UniDAW.Tests
             try
             {
                 w.SetSong(song);
-                w.SetTrackLength(0, 4);
+                w.Session.SetTrackLength(0, 4);
                 w.SetCursor(8, 0, 0);
                 Assert.IsTrue(w.HandleKey(KeyCode.Z, false, false));
                 var cells = song.patterns[0].tracks[0].cells;

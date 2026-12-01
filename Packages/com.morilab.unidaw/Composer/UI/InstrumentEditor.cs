@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+using static UniDAW.Composer.ComposerContext;
+
 namespace UniDAW.Composer
 {
     /// <summary>
@@ -210,7 +212,6 @@ namespace UniDAW.Composer
                 : null;
         }
 
-        static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
 
         InstrumentPreset SelectedPreset => presets != null && presetSel >= 0 && presetSel < presets.Count ? presets[presetSel] : null;
 

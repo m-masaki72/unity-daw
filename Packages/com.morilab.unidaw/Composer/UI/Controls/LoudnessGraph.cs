@@ -49,9 +49,9 @@ namespace UniDAW.Composer
             var r = contentRect;
             if (r.width < 4 || r.height < 4) return;
             var p = mgc.painter2D;
-            Fader.Rect(p, 0, 0, r.width, r.height, Bg);
-            for (float db = MaxDb - 6f; db > MinDb; db -= 6f) Fader.Rect(p, 0, YOf(db, r.height), r.width, 1, Grid);
-            Fader.Rect(p, 0, YOf(target, r.height) - 0.5f, r.width, 1, TargetColor);
+            p.FillRect(0, 0, r.width, r.height, Bg);
+            for (float db = MaxDb - 6f; db > MinDb; db -= 6f) p.FillRect(0, YOf(db, r.height), r.width, 1, Grid);
+            p.FillRect(0, YOf(target, r.height) - 0.5f, r.width, 1, TargetColor);
             int n = post?.Count ?? 0;
             if (n < 2) return;
             float span = Mathf.Max(n, MinSpanSeconds / LoudnessTrack.HopSeconds);

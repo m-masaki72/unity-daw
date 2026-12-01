@@ -21,9 +21,6 @@ namespace UniDAW.Composer
             KeyCode.I, KeyCode.Alpha9, KeyCode.O, KeyCode.Alpha0, KeyCode.P,
         };
 
-        /// <summary>画面に出すキー操作の説明（ピアノロールの割り当てはプリセットで変わる）。</summary>
-        public static string Help(DawKeyPreset preset) => KeyHelp.Text(preset);
-
         const int PageRows = 16;
 
         readonly ComposerSession s;
@@ -33,11 +30,11 @@ namespace UniDAW.Composer
         readonly ClaudeAssist claude;
         readonly InstrumentCommands insts;
 
-        public ComposerKeymap(ComposerSession session, CellCommands cells, RollEditor roll, OrderCommands order = null, ClaudeAssist claude = null,
-            InstrumentCommands insts = null)
+        public ComposerKeymap(ComposerSession session, CellCommands cells, RollEditor roll, OrderCommands order, ClaudeAssist claude,
+            InstrumentCommands insts)
         {
             s = session;
-            this.insts = insts ?? new InstrumentCommands(session);
+            this.insts = insts;
             this.cells = cells;
             this.roll = roll;
             this.order = order;
@@ -146,17 +143,15 @@ namespace UniDAW.Composer
             {
                 switch (k)
                 {
-                    case KeyCode.UpArrow: order?.TransposeSelected(shift ? 12 : 1); return order != null;
-                    case KeyCode.DownArrow: order?.TransposeSelected(shift ? -12 : -1); return order != null;
+                    case KeyCode.UpArrow: order.TransposeSelected(shift ? 12 : 1); return true;
+                    case KeyCode.DownArrow: order.TransposeSelected(shift ? -12 : -1); return true;
                     case KeyCode.LeftArrow:
                     case KeyCode.RightArrow:
-                        if (claude == null) return false;
                         claude.Choose(claude.Chosen + (k == KeyCode.LeftArrow ? -1 : 1));
                         return true;
                 }
                 return false;
             }
-            if (order == null) return false;
             switch (k)
             {
                 case KeyCode.Insert: order.Insert(); return true;
@@ -206,7 +201,7 @@ namespace UniDAW.Composer
                 case KeyCode.RightBracket: s.SetOctave(st.octave + 1); return true;
                 case KeyCode.Tab:
                     // 再生中で AI の案があれば、依頼前 ⇄ 案を切り替えて聴き比べる
-                    if (!shift && claude != null && claude.CandidateCount > 0 && s.Transport.IsPlaying && claude.ToggleBefore()) return true;
+                    if (!shift && claude.CandidateCount > 0 && s.Transport.IsPlaying && claude.ToggleBefore()) return true;
                     s.SetCursor(st.cursorRow, (st.cursorCh + (shift ? s.Song.Channels - 1 : 1)) % s.Song.Channels, st.CellMode ? 0 : st.cursorCol);
                     return true;
                 case KeyCode.PageUp: s.SetCursor(Math.Max(0, st.cursorRow - PageRows), st.cursorCh, st.cursorCol); return true;

@@ -8,6 +8,7 @@ namespace UniDAW.Composer
     {
         public static void FillRect(this Painter2D p, float x, float y, float w, float h, Color c)
         {
+            if (w <= 0 || h <= 0) return;
             p.fillColor = c;
             p.BeginPath();
             p.MoveTo(new Vector2(x, y));

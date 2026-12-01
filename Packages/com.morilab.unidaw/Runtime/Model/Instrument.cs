@@ -148,9 +148,6 @@ namespace UniDAW
             return w;
         }
 
-        /// <summary>鳴らす波形（未設定・長さ違いは既定の波形）。</summary>
-        public int[] WaveOrDefault => wave != null && wave.Length == WaveLength ? wave : DefaultWave;
-
         static readonly int[] SquareWave = WavePreset(3), TriangleWave = WavePreset(1), SawWave = WavePreset(2);
 
         /// <summary>

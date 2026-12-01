@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using UnityEngine.UIElements;
 
+using static UniDAW.Composer.ComposerContext;
+
 namespace UniDAW.Composer
 {
     /// <summary>
@@ -240,17 +242,6 @@ namespace UniDAW.Composer
             return sec;
         }
 
-        static Label Info(string text = "") => ComposerContext.StyledLabel(text, "cd-assist-info");
-
-        static VisualElement Row(VisualElement parent)
-        {
-            var row = new VisualElement();
-            row.AddToClassList("cd-assist-row");
-            parent.Add(row);
-            return row;
-        }
-
-        static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// <summary>講評を表示し、次の一手をボタンにする（講評が変わったときだけ作り直す）。</summary>
         void RefreshCritique()

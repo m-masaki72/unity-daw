@@ -1,6 +1,8 @@
 using System;
 using UnityEngine.UIElements;
 
+using static UniDAW.Composer.ComposerContext;
+
 namespace UniDAW.Composer
 {
     /// <summary>
@@ -75,15 +77,6 @@ namespace UniDAW.Composer
             return sec;
         }
 
-        static Label Info(string text = "") => ComposerContext.StyledLabel(text, "cd-assist-info");
-
-        static VisualElement Row(VisualElement parent)
-        {
-            var row = new VisualElement();
-            row.AddToClassList("cd-assist-row");
-            parent.Add(row);
-            return row;
-        }
 
         public void Refresh()
         {

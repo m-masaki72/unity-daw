@@ -1,5 +1,7 @@
 using UnityEngine.UIElements;
 
+using static UniDAW.Composer.ComposerContext;
+
 namespace UniDAW.Composer
 {
     /// <summary>
@@ -61,6 +63,5 @@ namespace UniDAW.Composer
             else if (State.lowerTab == LowerTab.Master) masterView.UpdateMeters();
         }
 
-        static void Show(VisualElement v, bool on) => v.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
     }
 }

@@ -381,17 +381,6 @@ namespace UniDAW.Composer
 
         public void ShowLowerTab(LowerTab tab)
         {
-            if (tab == LowerTab.Arrange)
-            {
-                State.bandOpen = true;
-                Changed?.Invoke();
-                return;
-            }
-            if (tab == LowerTab.Assist)
-            {
-                ShowRightTab(RightTab.Assist);
-                return;
-            }
             State.lowerOpen = true;
             State.lowerTab = tab;
             Changed?.Invoke();

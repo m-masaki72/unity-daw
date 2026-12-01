@@ -199,7 +199,7 @@ namespace UniDAW.Tests
         {
             WithWindow((w, song) =>
             {
-                var a = w.Assist;
+                var a = w.Composer.Assist;
                 var cells = song.patterns[0].tracks[0].cells;
                 cells[0] = Cell.NoteCell(61, 0);
                 cells[4] = Cell.NoteCell(66, 0);
@@ -232,7 +232,7 @@ namespace UniDAW.Tests
         {
             WithWindow((w, song) =>
             {
-                var a = w.Assist;
+                var a = w.Composer.Assist;
                 song.patterns[0].tracks[2].cells[3] = Cell.NoteCell(30, 2);
                 song.patterns[0].tracks[2].length = 8;
                 Assert.IsFalse(a.GenerateAccompaniment(), "コードなし");
@@ -264,7 +264,7 @@ namespace UniDAW.Tests
         {
             WithWindow((w, song) =>
             {
-                var a = w.Assist;
+                var a = w.Composer.Assist;
                 a.SetKey(0, ScaleMode.Major);
                 var cells = song.patterns[0].tracks[0].cells;
                 int[] tune = { 60, 62, 64, 67 };

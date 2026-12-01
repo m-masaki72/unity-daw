@@ -223,8 +223,8 @@ namespace UniDAW.Tests
             var s = MakeSong();
             Only(s, 0);
             s.mixer[0].pan = 1f;
-            var st = ChipEngine.RenderSongStereo(s, Rate, 2);
-            var mono = ChipEngine.RenderSong(s, Rate, 2);
+            var st = OfflineRenderer.RenderSongStereo(s, Rate, 2);
+            var mono = OfflineRenderer.RenderSong(s, Rate, 2);
             Assert.AreEqual(mono.Length * 2, st.Length);
             double l = 0, r = 0;
             for (int i = 0; i + 1 < st.Length; i += 2)
@@ -288,7 +288,7 @@ namespace UniDAW.Tests
         {
             WithWindow((w, song) =>
             {
-                var m = w.Mixer;
+                var m = w.Composer.Mixer;
                 m.ToggleMute(1);
                 Assert.IsTrue(song.mixer[1].mute);
                 m.ToggleSolo(2);

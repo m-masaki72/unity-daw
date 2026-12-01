@@ -274,8 +274,6 @@ namespace UniDAW.Tests
                 Assert.AreEqual(AiTarget.Mix, AiAction.All[k].target);
                 w.State.lowerTab = LowerTab.Master;
                 Assert.AreEqual(AiTarget.Master, AiAction.All[c.SuggestedAction].target);
-                w.State.lowerTab = LowerTab.Arrange;
-                Assert.AreEqual(-1, c.SuggestedAction);
                 w.State.lowerTab = LowerTab.Mixer;
                 c.SetAction(k);
                 Assert.AreEqual(-1, c.SuggestedAction, "もう同じ対象なら勧めない");

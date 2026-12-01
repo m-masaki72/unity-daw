@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.94.0] - 2026-12-01
+
+### Removed
+- 使われていない API：`ChipEngine.RenderSong` / `RenderSongStereo`（`OfflineRenderer` を使う）、`UniDAWAssets` の `MakeEditableCopy` と `SongIO` への転送、`MidiInput.Inject`、`Smf.LastTick`、`Instrument.WaveOrDefault`、`WavWriter.WriteStereo16`、`ChipChannel.BaseNote` / `OutputVolume`、`ChipEngine.GetChannelVolume`、`ChipMixer.Envelope`、`ComposerKeymap.Help`
+- `UniDAWWindow` のテスト用の転送（`Session` / `State` / `Composer` から辿る）
+- 下ゾーンの旧タブ（Assist / Arrange）と、Claude の返答の旧形式（候補 1 つ）の読み取り
+
+### Changed
+- ツールバーの BPM 入力をミキサーの数値入力と同じ部品に統一
+- 内部の重複（パネルの説明文・行・表示切替、矩形の塗り、書き出し不可の例外文）を共通化
+
 ## [0.93.0] - 2026-12-01
 
 ### Added

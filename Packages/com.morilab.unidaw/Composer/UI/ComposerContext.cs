@@ -92,6 +92,20 @@ namespace UniDAW.Composer
 
         public static Label Title(string text) => StyledLabel(text, "cd-panel-title");
 
+        /// <summary>パネル内の説明文。</summary>
+        public static Label Info(string text = "") => StyledLabel(text, "cd-assist-info");
+
+        /// <summary>横並びの行を parent に足して返す。</summary>
+        public static VisualElement Row(VisualElement parent)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("cd-assist-row");
+            parent.Add(row);
+            return row;
+        }
+
+        public static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+
         /// <summary>ミキサー・マスターの区切り見出し。</summary>
         public static Label Caption(string text) => StyledLabel(text, "cd-fx-caption");
 

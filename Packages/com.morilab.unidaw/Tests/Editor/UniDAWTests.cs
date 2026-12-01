@@ -358,7 +358,7 @@ namespace UniDAW.Tests
         public void DemoSong_RendersAudio()
         {
             var s = DemoSongs.BuildPixelParade();
-            var mono = ChipEngine.RenderSong(s, Rate);
+            var mono = OfflineRenderer.RenderSong(s, Rate);
             Assert.Greater(mono.Length, Rate * 5);
             double sum = 0;
             foreach (var v in mono) sum += v * v;
@@ -372,7 +372,7 @@ namespace UniDAW.Tests
         {
             foreach (var s in new[] { DemoSongs.BuildLofiSong(), DemoSongs.BuildFortressSong(), DemoSongs.BuildDuelSong() })
             {
-                var mono = ChipEngine.RenderSong(s, Rate);
+                var mono = OfflineRenderer.RenderSong(s, Rate);
                 Assert.Greater(mono.Length, Rate * 30, s.title);
                 double sum = 0;
                 foreach (var v in mono) sum += v * v;
@@ -482,11 +482,11 @@ namespace UniDAW.Tests
                 Assert.Greater(root.Query(className: "cd-trow").ToList().Count, 32);
                 w.HandleKey(KeyCode.DownArrow, false, false);
                 w.HandleKey(KeyCode.RightArrow, false, false);
-                Assert.AreEqual(1, w.CursorRow);
-                Assert.AreEqual(1, w.CursorCol);
-                w.SetTrackLength(0, 12);
-                Assert.AreEqual(12, w.CurrentPattern.TrackLength(0));
-                w.StepClick(3, 13, false);
+                Assert.AreEqual(1, w.State.cursorRow);
+                Assert.AreEqual(1, w.State.cursorCol);
+                w.Session.SetTrackLength(0, 12);
+                Assert.AreEqual(12, w.State.CurrentPattern.TrackLength(0));
+                w.Composer.Cells.StepClick(3, 13, false);
                 root.Q<UniDAW.Composer.StepView>().Refresh();
                 Assert.Greater(root.Query(className: "cd-step").ToList().Count, 4 * 31);
             }
@@ -508,7 +508,7 @@ namespace UniDAW.Tests
                 w.SetCursor(0, 0, 0);
                 Assert.IsTrue(w.HandleKey(KeyCode.Z, false, false)); // C-4（oct 4）
                 Assert.AreEqual(60, song.patterns[0].tracks[0].cells[0].note);
-                Assert.AreEqual(1, w.CursorRow);
+                Assert.AreEqual(1, w.State.cursorRow);
                 Assert.IsTrue(w.HandleKey(KeyCode.Alpha1, false, false));
                 Assert.AreEqual(Cell.Off, song.patterns[0].tracks[0].cells[1].note);
                 w.SetCursor(0, 0, 0);
@@ -518,9 +518,9 @@ namespace UniDAW.Tests
                 Assert.IsTrue(w.HandleKey(KeyCode.A, false, false));
                 Assert.AreEqual(10, song.patterns[0].tracks[0].cells[0].volume);
 
-                w.StepClick(1, 5, true);
+                w.Composer.Cells.StepClick(1, 5, true);
                 Assert.IsTrue(song.patterns[0].tracks[1].cells[5].HasNote);
-                w.StepClick(1, 5, true);
+                w.Composer.Cells.StepClick(1, 5, true);
                 Assert.IsFalse(song.patterns[0].tracks[1].cells[5].HasNote);
             }
             finally

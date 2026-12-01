@@ -115,9 +115,6 @@ namespace UniDAW
             for (int i = 0; i < duck.Length; i++) anyDuck |= duck[i] > 0f;
         }
 
-        /// <summary>今のサイドチェインのエンベロープ（テスト・表示用）。</summary>
-        public float Envelope => envelope;
-
         /// <param name="masterChain">マスターチェーン。null なら素通し。</param>
         public void BeginBlock(Song song, bool[] mute, bool[] solo, float masterVolume, float bpm, int frames, SongMaster masterChain = null)
         {

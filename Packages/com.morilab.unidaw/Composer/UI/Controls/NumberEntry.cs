@@ -7,7 +7,7 @@ namespace UniDAW.Composer
 {
     /// <summary>
     /// 数値表示のラベルをクリックするとその場で入力欄に変わる（Enter / フォーカスを外すと確定、Esc で取り消し）。
-    /// ミキサーのノブ・フェーダーの値表示で使う。
+    /// ミキサーのノブ・フェーダーの値表示とツールバーの BPM で使う。
     /// </summary>
     public sealed class NumberEntry
     {
@@ -16,19 +16,24 @@ namespace UniDAW.Composer
         readonly Func<string> current;
         readonly Func<string, float?> parse;
         readonly Action<float> apply;
+        readonly Action ended;
         bool cancel;
 
         public bool Editing { get; private set; }
 
-        public NumberEntry(Label label, Func<string> current, Func<string, float?> parse, Action<float> apply)
+        /// <param name="style">見た目のクラス名の頭（ラベルに -link、入力欄に -input を付ける）。</param>
+        /// <param name="ended">確定・取り消しのあとに呼ぶ。</param>
+        public NumberEntry(Label label, Func<string> current, Func<string, float?> parse, Action<float> apply,
+            string style = "cd-entry", Action ended = null)
         {
             this.label = label;
             this.current = current;
             this.parse = parse;
             this.apply = apply;
-            label.AddToClassList("cd-entry-link");
+            this.ended = ended;
+            label.AddToClassList(style + "-link");
             input = new TextField { isDelayed = false };
-            input.AddToClassList("cd-entry-input");
+            input.AddToClassList(style + "-input");
             input.style.display = DisplayStyle.None;
             label.parent.Insert(label.parent.IndexOf(label) + 1, input);
 
@@ -64,6 +69,7 @@ namespace UniDAW.Composer
             input.style.display = DisplayStyle.None;
             label.style.display = DisplayStyle.Flex;
             if (ok && parse(input.value.Trim()) is float v) apply(v);
+            ended?.Invoke();
         }
 
         /// <summary>"+3.5" "-2 dB" "50%" などから数値を取り出す（単位・空白は無視、全角も可）。</summary>

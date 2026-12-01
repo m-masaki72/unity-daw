@@ -19,7 +19,7 @@ namespace UniDAW
         public const int InstLead = 0, InstSoft = 1, InstBass = 2, InstKick = 3, InstSnare = 4, InstHat = 5, InstCrash = 6, InstArp = 7;
 
         /// <summary>
-        /// 今のコードが書き出すデータの版。項目の意味を変えたら上げて、<see cref="Upgrade"/> に変換を足す。
+        /// 今のコードが書き出すデータの版。項目の意味を変えたら上げて、<see cref="Validate"/> に変換を足す。
         /// 版を持たない古いアセットは 0 として読み込まれ、Validate で今の版へ上がる。
         /// </summary>
         public const int CurrentFormat = 1;
@@ -204,7 +204,7 @@ namespace UniDAW
         /// <summary>シリアライズ後やインポート後に形を整える。</summary>
         public void Validate()
         {
-            if (formatVersion < CurrentFormat) Upgrade();
+            if (formatVersion < CurrentFormat) formatVersion = CurrentFormat; // 版ごとの変換はここに足す
             if (instruments == null) instruments = new List<Instrument>();
             foreach (var inst in instruments) inst?.EnsureShape();
             if (mixer == null) mixer = new List<ChannelMix>();
@@ -247,14 +247,6 @@ namespace UniDAW
             SyncOrderTranspose();
             for (int i = 0; i < orderTranspose.Count; i++)
                 orderTranspose[i] = Math.Max(-MaxTranspose, Math.Min(MaxTranspose, orderTranspose[i]));
-        }
-
-        /// <summary>古い版のデータを今の版へ上げる（版ごとの変換をここに順に足す）。</summary>
-        void Upgrade()
-        {
-            // 例：if (formatVersion < 2) { /* 1 → 2 の変換 */ }
-            // 0 → 1：版番号の導入のみ（中身は同じ）
-            formatVersion = CurrentFormat;
         }
 
         void OnValidate() => Validate();

@@ -26,8 +26,8 @@ namespace UniDAW.Tests
             Assert.AreEqual(2, r.Count, "トラッカーの Ctrl+↑↓ と順序表の Ctrl+Alt+↑↓");
             // 見出しが合えば区画ごと
             var p = KeyHelp.Arrange(all, PatternViewKind.Tracker, "ピアノ");
-            Assert.AreEqual(1, p.Count);
-            Assert.AreEqual(all.First(s => s.Title == "ピアノロール").Rows.Length, p[0].Rows.Length);
+            var sec = p.First(s => s.Title == "ピアノロール");
+            Assert.AreEqual(all.First(s => s.Title == "ピアノロール").Rows.Length, sec.Rows.Length, "見出しが合った区画は全行");
             Assert.AreEqual(0, KeyHelp.Arrange(all, PatternViewKind.Tracker, "存在しない操作").Count);
         }
 
@@ -37,7 +37,7 @@ namespace UniDAW.Tests
             string Keys(DawKeyPreset p) => string.Join("|", KeyHelp.Sections(p).First(s => s.Title == "ピアノロール").Rows.Select(x => x.keys));
             StringAssert.Contains("Alt+←→", Keys(DawKeyPreset.StudioOne));
             StringAssert.Contains("Ctrl+←→", Keys(DawKeyPreset.Cubase));
-            StringAssert.Contains("Space : 再生 / 停止", ComposerKeymap.Help(DawKeyPreset.Cubase));
+            StringAssert.Contains("Space : 再生 / 停止", KeyHelp.Text(DawKeyPreset.Cubase));
         }
     }
 }

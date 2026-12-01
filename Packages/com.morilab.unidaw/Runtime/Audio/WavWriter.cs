@@ -6,13 +6,6 @@ namespace UniDAW
 {
     public static class WavWriter
     {
-        /// <summary>モノラル float を 16bit PCM ステレオ WAV（左右同じ）として書き出す。</summary>
-        public static void WriteStereo16(string path, float[] mono, int sampleRate)
-        {
-            var stereo = new float[mono.Length * 2];
-            for (int i = 0; i < mono.Length; i++) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
-            Write16(path, stereo, 2, sampleRate);
-        }
 
         /// <summary>interleaved float を 16bit PCM WAV として書き出す（一時ファイル→置換で原子的に）。</summary>
         public static void Write16(string path, float[] interleaved, int channels, int sampleRate)

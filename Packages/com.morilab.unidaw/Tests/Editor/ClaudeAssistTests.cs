@@ -91,7 +91,7 @@ namespace UniDAW.Tests
         [Test]
         public void ParseResponse_ReadsSuggestionAndErrors()
         {
-            var sg = ClaudeReply.Parse(Reply("{\"comment\":\"上行で\",\"chords\":\"\",\"notes\":[{\"start\":8,\"length\":4,\"pitch\":72}]}"), out var err)[0];
+            var sg = ClaudeReply.Parse(Reply("{\"candidates\":[{\"comment\":\"上行で\",\"chords\":\"\",\"notes\":[{\"start\":8,\"length\":4,\"pitch\":72}]}]}"), out var err)[0];
             Assert.IsNull(err);
             Assert.AreEqual("上行で", sg.comment);
             Assert.AreEqual(1, sg.notes.Length);
@@ -110,14 +110,14 @@ namespace UniDAW.Tests
         public void ParseResponse_ReadsClaudeCodeResult()
         {
             string ok = "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"stop_reason\":\"tool_use\",\"result\":\"\"," +
-                        "\"structured_output\":{\"comment\":\"明るく\",\"chords\":\"C\",\"notes\":[{\"start\":0,\"length\":4,\"pitch\":64}]}}";
+                        "\"structured_output\":{\"candidates\":[{\"comment\":\"明るく\",\"chords\":\"C\",\"notes\":[{\"start\":0,\"length\":4,\"pitch\":64}]}]}}";
             var sg = ClaudeReply.Parse(ok, out var err)[0];
             Assert.IsNull(err);
             Assert.AreEqual("明るく", sg.comment);
             Assert.AreEqual(64, sg.notes[0].pitch);
 
             // structured_output がなければ result の文字列を JSON として読む
-            string text = "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"{\\\"comment\\\":\\\"x\\\",\\\"chords\\\":\\\"Am\\\",\\\"notes\\\":[]}\"}";
+            string text = "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"{\\\"candidates\\\":[{\\\"comment\\\":\\\"x\\\",\\\"chords\\\":\\\"Am\\\",\\\"notes\\\":[]}]}\"}";
             sg = ClaudeReply.Parse(text, out err)[0];
             Assert.IsNull(err);
             Assert.AreEqual("Am", sg.chords);
@@ -717,7 +717,7 @@ namespace UniDAW.Tests
                 Assert.IsFalse(c.Request(), "考え中は重ねて送らない");
 
                 UnityEditor.Undo.IncrementCurrentGroup();
-                pending(Reply("{\"comment\":\"跳躍で\",\"chords\":\"C G Am F\",\"notes\":[{\"start\":8,\"length\":2,\"pitch\":72},{\"start\":12,\"length\":4,\"pitch\":79}]}"), null);
+                pending(Reply("{\"candidates\":[{\"comment\":\"跳躍で\",\"chords\":\"C G Am F\",\"notes\":[{\"start\":8,\"length\":2,\"pitch\":72},{\"start\":12,\"length\":4,\"pitch\":79}]}]}"), null);
                 Assert.IsFalse(c.Busy);
                 Assert.IsFalse(c.StatusIsError, c.Status);
                 var p = song.patterns[0];
@@ -736,7 +736,7 @@ namespace UniDAW.Tests
                 var late = pending;
                 c.Cancel();
                 Assert.IsFalse(c.Busy);
-                late(Reply("{\"comment\":\"\",\"chords\":\"Dm\",\"notes\":[]}"), null);
+                late(Reply("{\"candidates\":[{\"comment\":\"\",\"chords\":\"Dm\",\"notes\":[]}]}"), null);
                 Assert.AreNotEqual("Dm", song.patterns[0].chords, "中止後の返答は無視");
             }
             finally

@@ -57,11 +57,11 @@ namespace UniDAW.Composer
                     Tri(p, 1, 0, w, h);
                     break;
                 case Glyph.PlayFromStart:
-                    Box(p, 0, 0, 2.5f, h);
+                    p.FillRect(0, 0, 2.5f, h, p.fillColor);
                     Tri(p, 4, 0, w, h);
                     break;
                 case Glyph.Stop:
-                    Box(p, 1, 1, w - 2, h - 2);
+                    p.FillRect(1, 1, w - 2, h - 2, p.fillColor);
                     break;
                 case Glyph.Record:
                     p.BeginPath();
@@ -69,7 +69,7 @@ namespace UniDAW.Composer
                     p.Fill();
                     break;
                 case Glyph.ToStart:
-                    Box(p, 0, 0, 2.5f, h);
+                    p.FillRect(0, 0, 2.5f, h, p.fillColor);
                     Tri(p, w, 0, 3, h);
                     break;
                 case Glyph.Loop:
@@ -90,7 +90,7 @@ namespace UniDAW.Composer
                     p.Fill();
                     break;
                 case Glyph.Menu:
-                    for (int i = 0; i < 3; i++) Box(p, 0, h * (0.15f + i * 0.3f), w, 1.6f);
+                    for (int i = 0; i < 3; i++) p.FillRect(0, h * (0.15f + i * 0.3f), w, 1.6f, p.fillColor);
                     break;
                 case Glyph.PulseWave:
                     Wave(p, w, h, 0f, 0f, 0.25f, 0.25f, 1f, 0.25f, 1f, 0f, 0.5f, 0f, 0.5f, 1f, 0.75f, 1f, 0.75f, 0f, 1f, 0f);
@@ -136,17 +136,6 @@ namespace UniDAW.Composer
             p.MoveTo(new Vector2(x0, y0));
             p.LineTo(new Vector2(x1, (y0 + y1) / 2));
             p.LineTo(new Vector2(x0, y1));
-            p.ClosePath();
-            p.Fill();
-        }
-
-        static void Box(Painter2D p, float x, float y, float w, float h)
-        {
-            p.BeginPath();
-            p.MoveTo(new Vector2(x, y));
-            p.LineTo(new Vector2(x + w, y));
-            p.LineTo(new Vector2(x + w, y + h));
-            p.LineTo(new Vector2(x, y + h));
             p.ClosePath();
             p.Fill();
         }

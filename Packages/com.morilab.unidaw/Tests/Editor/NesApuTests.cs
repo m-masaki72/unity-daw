@@ -40,9 +40,9 @@ namespace UniDAW.Tests
             var s = Song.CreateDefault(16);
             s.patterns[0].tracks[0].cells[0] = Cell.NoteCell(60, Song.InstLead);
             s.patterns[0].tracks[2].cells[0] = Cell.NoteCell(40, Song.InstBass);
-            var soft = ChipEngine.RenderSong(s, 48000, 1);
+            var soft = OfflineRenderer.RenderSong(s, 48000, 1);
             s.hardwareAccurate = true;
-            var hard = ChipEngine.RenderSong(s, 48000, 1);
+            var hard = OfflineRenderer.RenderSong(s, 48000, 1);
             double e = 0, diff = 0;
             for (int i = 0; i < hard.Length && i < soft.Length; i++)
             {

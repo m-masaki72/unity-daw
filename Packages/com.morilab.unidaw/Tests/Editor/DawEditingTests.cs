@@ -113,7 +113,7 @@ namespace UniDAW.Tests
                 w.Session.SetExpansion(ChipExpansion.Vrc6, 4);
                 for (int ch = Song.BaseChannels; ch < song.Channels; ch++)
                 {
-                    w.StepClick(ch, 0, true);
+                    w.Composer.Cells.StepClick(ch, 0, true);
                     Assert.IsTrue(song.patterns[0].tracks[ch].cells[0].HasNote, "ch " + ch);
                 }
                 Assert.AreEqual(60, song.patterns[0].tracks[song.Channels - 1].cells[0].note, "ノコギリ波");
@@ -309,7 +309,7 @@ namespace UniDAW.Tests
 
                 Assert.IsTrue(w.HandleKey(KeyCode.KeypadPeriod, false, false));
                 Assert.AreEqual(0, w.State.orderIndex, "Num . で先頭へ");
-                Assert.AreEqual(0, w.CursorRow);
+                Assert.AreEqual(0, w.State.cursorRow);
 
                 bool rec = w.State.recording;
                 Assert.IsTrue(w.HandleKey(KeyCode.KeypadMultiply, false, false));

@@ -97,7 +97,7 @@ namespace UniDAW.Tests
             s.SetChips(ChipBase.Famicom, true, ChipExpansion.None, 4);
             for (int c = 0; c < 4; c++)
                 for (int r = 0; r < 16; r++) s.patterns[0].tracks[c].cells[r] = Cell.Blank;
-            float Energy() => ChipEngine.RenderSong(s, 48000, 1).Sum(v => v * v);
+            float Energy() => OfflineRenderer.RenderSong(s, 48000, 1).Sum(v => v * v);
             Assert.AreEqual(0f, Energy(), 1e-6f, "空なら無音");
             s.patterns[0].tracks[4].cells[0] = Cell.NoteCell(0);
             Assert.Greater(Energy(), 1f, "キックが鳴る");

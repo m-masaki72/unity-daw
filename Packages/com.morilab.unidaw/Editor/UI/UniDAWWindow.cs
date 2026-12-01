@@ -23,25 +23,12 @@ namespace UniDAW.Editor
 
         // ---- テスト・外部向けの窓口
         public ComposerRoot Composer => composer;
-        public Song Song => state.song;
-        public Pattern CurrentPattern => state.CurrentPattern;
-        public int CursorRow => state.cursorRow;
-        public int CursorChannel => state.cursorCh;
-        public int CursorCol => state.cursorCol;
 
         public void SetSong(Song s) => composer.Session.SetSong(s);
         public void SetCursor(int row, int ch, int col) => composer.Session.SetCursor(row, ch, col);
-        public void SetTrackLength(int ch, int len) => composer.Session.SetTrackLength(ch, len);
-        public void StepClick(int ch, int row, bool toggle) => composer.Cells.StepClick(ch, row, toggle);
         public RollEditor Roll => composer.Roll;
-        public Transport Transport => composer.Transport;
-        public MixerCommands Mixer => composer.Mixer;
-        public OrderCommands Order => composer.Order;
-        public AssistCommands Assist => composer.Assist;
         public ComposerSession Session => composer.Session;
         public ComposerState State => state;
-        public string FxHelpAtCursor() => composer.Session.FxHelpAtCursor();
-        public void RefreshAll() => composer.RefreshAll();
 
         /// <summary>キー処理（テストからも呼べるよう public）。処理したら true。</summary>
         public bool HandleKey(KeyCode k, bool ctrl, bool shift, bool alt = false) => composer.HandleKey(k, ctrl, shift, alt);
@@ -52,8 +39,6 @@ namespace UniDAW.Editor
         /// <summary>文字入力欄にフォーカスがある（キーはすべて入力欄へ渡す）。</summary>
         internal bool IsTyping => composer != null && composer.IsTyping;
 
-        /// <summary>ステータスバーに出ている結果メッセージ（テスト用）。</summary>
-        public string StatusMessage => composer?.StatusMessage;
 
         UniDAWShortcuts.Context shortcutContext;
 

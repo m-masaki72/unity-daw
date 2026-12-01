@@ -110,21 +110,13 @@ namespace UniDAW.Tests
         }
 
         [Test]
-        public void ArrangeBand_TogglesAndOldLowerTabMapsToMixer()
+        public void ArrangeBand_TogglesAndResizes()
         {
             WithWindow((w, song) =>
             {
                 Assert.IsTrue(w.State.bandOpen);
                 Assert.IsTrue(w.HandleKey(KeyCode.A, true, false, true));
                 Assert.IsFalse(w.State.bandOpen, "Ctrl+Alt+A でアレンジ帯");
-                w.Session.ShowLowerTab(LowerTab.Arrange);
-                Assert.IsTrue(w.State.bandOpen, "旧 Arrange タブを開く操作は帯を開く");
-                Assert.AreEqual(LowerTab.Mixer, w.State.lowerTab);
-
-                w.State.lowerTab = LowerTab.Arrange; // 以前の版で保存された状態
-                w.State.Clamp();
-                Assert.AreEqual(LowerTab.Mixer, w.State.lowerTab);
-
                 w.Session.SetPanelSize(PanelEdge.Band, 1000);
                 Assert.AreEqual(ComposerState.MaxBandHeight, w.State.bandHeight);
             });
@@ -136,31 +128,26 @@ namespace UniDAW.Tests
             WithWindow((w, song) =>
             {
                 int n = song.order.Count, last = song.patterns.Count - 1;
-                w.Order.InsertPattern(0, last);
+                w.Composer.Order.InsertPattern(0, last);
                 Assert.AreEqual(n + 1, song.order.Count);
                 Assert.AreEqual(last, song.order[0], "先頭に並ぶ");
                 Assert.AreEqual(0, w.State.orderIndex, "並べたエントリを選択");
                 Assert.AreEqual(last, w.State.patternIndex);
-                w.Order.InsertPattern(999, 0);
+                w.Composer.Order.InsertPattern(999, 0);
                 Assert.AreEqual(0, song.order[song.order.Count - 1], "範囲外は末尾");
-                w.Order.InsertPattern(0, 999);
+                w.Composer.Order.InsertPattern(0, 999);
                 Assert.AreEqual(n + 2, song.order.Count, "存在しないパターンは無視");
             });
         }
 
         [Test]
-        public void Assist_MovesToRightTab()
+        public void Tabs_ClampOutOfRange()
         {
             WithWindow((w, song) =>
             {
-                w.State.rightOpen = false;
-                w.Session.ShowLowerTab(LowerTab.Assist);
-                Assert.IsTrue(w.State.rightOpen, "右ゾーンを開く");
-                Assert.AreEqual(RightTab.Assist, w.State.rightTab);
-                Assert.AreNotEqual(LowerTab.Assist, w.State.lowerTab, "下ゾーンには Assist タブがない");
                 w.Session.ShowRightTab(RightTab.Inspector);
                 Assert.AreEqual(RightTab.Inspector, w.State.rightTab);
-                w.State.lowerTab = LowerTab.Assist; // 以前の版で保存された状態
+                w.State.lowerTab = (LowerTab)7;
                 w.State.rightTab = (RightTab)7;
                 w.State.Clamp();
                 Assert.AreEqual(LowerTab.Mixer, w.State.lowerTab);

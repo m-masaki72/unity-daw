@@ -15,7 +15,7 @@ namespace UniDAW.Tests
 
         static double TailEnergy(Song s)
         {
-            var buf = ChipEngine.RenderSong(s, 48000, 1);
+            var buf = OfflineRenderer.RenderSong(s, 48000, 1);
             double e = 0;
             for (int i = buf.Length / 2; i < buf.Length; i++) e += buf[i] * buf[i];
             return e;

@@ -62,12 +62,10 @@ namespace UniDAW
         public bool Active => active;
         /// <summary>鳴っていてリリース前か（ポルタメントで音程だけ変えられる状態）。</summary>
         public bool Sustaining => active && !released;
-        public int BaseNote => baseNote;
         /// <summary>現在の音量（0-15）。</summary>
         public float Volume => volume;
         /// <summary>最終ピッチ（半音、小数あり）。</summary>
         public float OutPitch { get; private set; }
-        public float OutputVolume => voice.gate ? voice.volume : 0f;
 
         // ---- 実機（2A03）のレジスタに書く値。モードによらず毎 tick 更新する（NSF 書き出し・注意表示用）
         /// <summary>4 ビット音量（鳴っていなければ 0）。</summary>

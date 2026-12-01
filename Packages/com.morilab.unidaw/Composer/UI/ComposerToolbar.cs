@@ -16,7 +16,7 @@ namespace UniDAW.Composer
         readonly IconButton playButton, recButton, loopButton;
         readonly Label lcdState, lcdOrder, lcdPattern, lcdRow, lcdBpm, lcdKey;
         readonly VisualElement lcd;
-        readonly BpmEditor bpmEdit;
+        readonly NumberEntry bpmEdit;
         readonly ToggleChip clickChip, preChip, leftChip, bandChip, lowerChip, rightChip;
         readonly LevelMeter meter;
 
@@ -76,7 +76,21 @@ namespace UniDAW.Composer
             lcdBpm = LcdField("BPM");
             lcdKey = LcdField("KEY");
             // BPM はその場で編集（クリックで入力・ホイールで増減）、キーはクリックで右パネルの Song 欄を開く
-            bpmEdit = new BpmEditor(ctx, lcdBpm);
+            bpmEdit = new NumberEntry(lcdBpm,
+                () => ctx.State.song != null ? ctx.State.song.bpm.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "",
+                NumberEntry.ParseNumber, v => { if (v > 0 && ctx.State.song != null) s.SetBpm(v); }, "cd-lcd",
+                () => { s.NotifyChanged(); ctx.FocusMain(); });
+            lcdBpm.parent.tooltip = Loc.T("クリックで BPM を入力（Enter で確定・Esc で取り消し）。ホイールで ±1、Shift+ホイールで ±10、Ctrl+ホイールで ±0.1",
+                "Click to type the BPM (Enter applies, Esc cancels). Wheel ±1, Shift+wheel ±10, Ctrl+wheel ±0.1");
+            lcdBpm.parent.RegisterCallback<WheelEvent>(e =>
+            {
+                var song = ctx.State.song;
+                if (song == null || bpmEdit.Editing) return;
+                float step = e.shiftKey ? 10f : e.ctrlKey || e.commandKey ? 0.1f : 1f;
+                float dir = e.delta.y < 0 ? 1f : -1f;
+                s.SetBpm(UnityEngine.Mathf.Round((song.bpm + dir * step) * 10f) / 10f);
+                e.StopPropagation();
+            });
             lcdKey.parent.AddToClassList("cd-lcd-link");
             lcdKey.parent.tooltip = Loc.T("クリックで右パネルの Song 欄を開く（キー / Rows/Beat / Speed）", "Click to open Song in the right panel (key / Rows/Beat / Speed)");
             lcdKey.parent.AddManipulator(new Clickable(s.ShowRightZone));

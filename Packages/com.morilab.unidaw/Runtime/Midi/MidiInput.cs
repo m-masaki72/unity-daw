@@ -111,8 +111,5 @@ namespace UniDAW.Midi
         public static bool Open(int index) => false;
         public static void Close() { OpenDeviceName = null; }
 #endif
-
-        /// <summary>テストやソフトウェア入力から擬似的にメッセージを流す。</summary>
-        public static void Inject(MidiMessage m) => Received?.Invoke(m);
     }
 }

@@ -34,7 +34,6 @@ namespace UniDAW.Midi
         public readonly List<TempoChange> tempos = new List<TempoChange>();
 
         public double InitialBpm => tempos.Count > 0 ? tempos.OrderBy(t => t.tick).First().Bpm : 120.0;
-        public long LastTick => notes.Count == 0 ? 0 : notes.Max(n => n.endTick);
     }
 
     /// <summary>Standard MIDI File (format 0/1) リーダー。ノート単位に解決して返す。</summary>
