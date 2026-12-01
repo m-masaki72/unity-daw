@@ -5,6 +5,7 @@ using UniDAW.Composer;
 using UniDAW.Editor;
 using UniDAW.Midi;
 using UnityEngine;
+using static UniDAW.Tests.TestUtil;
 
 namespace UniDAW.Tests
 {
@@ -13,24 +14,6 @@ namespace UniDAW.Tests
     {
         const int Rate = 48000;
         const int TickSamples = 800; // 150bpm, rpb4, speed6
-
-        static Song MakeSong(int length = 16)
-        {
-            var s = Song.CreateDefault(length);
-            s.bpm = 150;
-            s.rowsPerBeat = 4;
-            s.speed = 6;
-            return s;
-        }
-
-        static void Render(ChipEngine e, int frames) => e.Render(new float[frames], 0, frames, 1);
-
-        static List<NoteEvent> Drain(ChipEngine e)
-        {
-            var l = new List<NoteEvent>();
-            while (e.NoteEvents.TryDequeue(out var n)) l.Add(n);
-            return l;
-        }
 
         static Cell NoteWithFx(int note, FxType t, int param, int inst = Song.InstBass)
         {

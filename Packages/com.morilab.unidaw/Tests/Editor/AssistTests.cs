@@ -173,21 +173,7 @@ namespace UniDAW.Tests
 
         // ---- ウィンドウ経由 ------------------------------------------------------------
 
-        static void WithWindow(Action<UniDAWWindow, Song> body)
-        {
-            var song = Song.CreateDefault(32);
-            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
-            try
-            {
-                w.SetSong(song);
-                body(w, song);
-            }
-            finally
-            {
-                Object.DestroyImmediate(w);
-                Object.DestroyImmediate(song);
-            }
-        }
+        static void WithWindow(Action<UniDAWWindow, Song> body) => TestUtil.WithWindow(Song.CreateDefault(32), body);
 
         static void Undo()
         {

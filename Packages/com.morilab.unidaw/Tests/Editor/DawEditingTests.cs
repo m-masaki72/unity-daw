@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UniDAW.Composer;
 using UniDAW.Editor;
 using UnityEngine;
+using static UniDAW.Tests.TestUtil;
 
 namespace UniDAW.Tests
 {
@@ -89,22 +90,6 @@ namespace UniDAW.Tests
 
         // ---- ウィンドウ経由（マウス・キーと同じ入口） --------------------------------------
 
-        static void WithWindow(System.Action<UniDAWWindow, Song> body)
-        {
-            var song = Song.CreateDefault(16);
-            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
-            try
-            {
-                w.SetSong(song);
-                body(w, song);
-            }
-            finally
-            {
-                Object.DestroyImmediate(w);
-                Object.DestroyImmediate(song);
-            }
-        }
-
         [Test]
         public void StepClick_ExpansionChannels_UseKindDefaultNote()
         {
@@ -166,6 +151,99 @@ namespace UniDAW.Tests
                 Assert.IsFalse(p.tracks[0].cells[2].HasNote);
                 Assert.IsFalse(p.tracks[1].cells[3].HasNote);
                 Assert.IsTrue(p.tracks[0].cells[1].HasNote);
+            });
+        }
+
+        [Test]
+        public void TrackerTyping_FxTypeAndHexDigits()
+        {
+            WithWindow((w, song) =>
+            {
+                var cmd = new CellCommands(w.Session);
+                var cells = song.patterns[0].tracks[0].cells;
+                w.SetCursor(0, 0, 3);
+                cmd.SetFxType(3, FxType.Arpeggio);
+                Assert.AreEqual(FxType.Arpeggio, cells[0].fx1.type);
+                Assert.AreEqual(4, w.State.cursorCol, "パラメータ列へ移る");
+                cmd.TypeHex(4, 3);
+                cmd.TypeHex(4, 7);
+                Assert.AreEqual(0x37, cells[0].fx1.param);
+                cmd.TypeHex(6, 5);
+                Assert.IsTrue(cells[0].fx2.IsEmpty, "種別の無い Fx2 へは書かない");
+                cmd.TypeHex(1, 1);
+                cmd.TypeHex(1, 2);
+                Assert.AreEqual(0x12, cells[0].instrument);
+                cmd.TypeHex(2, 9);
+                Assert.AreEqual(9, cells[0].volume);
+                Assert.Greater(w.State.cursorRow, 0, "音量の入力後は次の行へ");
+            });
+        }
+
+        [Test]
+        public void Order_ShiftSelectedPattern_ClampsToExistingPatterns()
+        {
+            WithWindow((w, song) =>
+            {
+                song.patterns.Add(new Pattern(16, "B", song.patterns[0].tracks.Length));
+                var order = w.Composer.Order;
+                w.State.orderIndex = 0;
+                order.ShiftSelectedPattern(1);
+                Assert.AreEqual(1, song.order[0]);
+                Assert.AreEqual(1, w.State.patternIndex, "表示も付いて行く");
+                order.ShiftSelectedPattern(5);
+                Assert.AreEqual(1, song.order[0], "最後のパターンで止まる");
+                order.ShiftSelectedPattern(-3);
+                Assert.AreEqual(0, song.order[0]);
+            });
+        }
+
+        [Test]
+        public void Roll_SelectRectAndNeighbor()
+        {
+            WithWindow((w, song) =>
+            {
+                w.SetCursor(0, 0, 0);
+                w.Roll.Create(0, 60, 2);
+                w.Roll.Create(4, 64, 2);
+                w.Roll.Create(8, 67, 2);
+                w.Roll.SelectRect(5, 1, 65, 59, false);
+                CollectionAssert.AreEquivalent(new[] { 0, 4 }, w.Roll.Selection, "行 1 に掛かる 0 開始のノートも入る（逆向きの指定でも）");
+                w.Roll.SelectRect(8, 8, 67, 67, true);
+                Assert.AreEqual(3, w.Roll.Selection.Count);
+                w.Roll.SelectRect(0, 15, 70, 80, false);
+                Assert.AreEqual(0, w.Roll.Selection.Count);
+
+                w.Roll.SelectNeighbor(1, false);
+                CollectionAssert.AreEquivalent(new[] { 0 }, w.Roll.Selection, "未選択なら先頭");
+                w.Roll.SelectNeighbor(1, true);
+                CollectionAssert.AreEquivalent(new[] { 0, 4 }, w.Roll.Selection);
+                w.Roll.SelectNeighbor(1, false);
+                CollectionAssert.AreEquivalent(new[] { 8 }, w.Roll.Selection);
+                Assert.AreEqual(8, w.State.cursorRow);
+                w.Roll.SelectNeighbor(1, false);
+                CollectionAssert.AreEquivalent(new[] { 8 }, w.Roll.Selection, "末尾で止まる");
+                w.Roll.SelectNeighbor(-1, false);
+                CollectionAssert.AreEquivalent(new[] { 4 }, w.Roll.Selection);
+            });
+        }
+
+        [Test]
+        public void Roll_ReplaceRange_OnlyRangeAndSelectsWhenVisible()
+        {
+            WithWindow((w, song) =>
+            {
+                w.SetCursor(0, 0, 0);
+                w.Roll.Create(0, 60, 2);
+                w.Roll.Create(4, 62, 2);
+                w.Roll.Create(8, 64, 2);
+                var gen = new[] { new RollNote(4, 2, 70, Cell.NoteCell(70)), new RollNote(6, 2, 72, Cell.NoteCell(72)) };
+                w.Roll.ReplaceRange("Generate", 0, 0, 4, 8, gen);
+                CollectionAssert.AreEqual(new[] { 60, 70, 72, 64 }, w.Roll.Notes().Select(n => n.pitch));
+                CollectionAssert.AreEquivalent(new[] { 4, 6 }, w.Roll.Selection);
+
+                w.Roll.ReplaceRange("Generate", 0, 1, 0, 16, new[] { new RollNote(2, 2, 50, Cell.NoteCell(50)) });
+                Assert.AreEqual(50, song.patterns[0].tracks[1].cells[2].note, "見ていないトラックにも書く");
+                CollectionAssert.AreEquivalent(new[] { 4, 6 }, w.Roll.Selection, "見ているトラックの選択は変えない");
             });
         }
 

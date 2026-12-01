@@ -6,6 +6,7 @@ using UniDAW.Composer;
 using UniDAW.Editor;
 using UniDAW.Midi;
 using UnityEngine;
+using static UniDAW.Tests.TestUtil;
 
 namespace UniDAW.Tests
 {
@@ -13,29 +14,6 @@ namespace UniDAW.Tests
     public class ReviewFixTests
     {
         const int Rate = 48000;
-
-        static Song MakeSong(int length = 16)
-        {
-            var s = Song.CreateDefault(length);
-            s.bpm = 150;
-            s.rowsPerBeat = 4;
-            s.speed = 6;
-            return s;
-        }
-
-        static float[] Render(ChipEngine e, int frames)
-        {
-            var buf = new float[frames];
-            e.Render(buf, 0, frames, 1);
-            return buf;
-        }
-
-        static List<NoteEvent> Drain(ChipEngine e)
-        {
-            var l = new List<NoteEvent>();
-            while (e.NoteEvents.TryDequeue(out var n)) l.Add(n);
-            return l;
-        }
 
         sealed class TestHost : IAudioHost
         {

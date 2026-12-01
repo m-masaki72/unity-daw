@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UniDAW.Composer;
 using UniDAW.Editor;
 using UnityEngine;
+using static UniDAW.Tests.TestUtil;
 
 namespace UniDAW.Tests
 {
@@ -40,22 +41,6 @@ namespace UniDAW.Tests
             Assert.AreEqual(All.ToString(), Fit(float.NaN, float.NaN).ToString());
             Assert.AreEqual(All.ToString(), Fit(0, 0).ToString());
             Assert.AreEqual("L1 R1 B1 Z1", PanelLayout.Fit(1400, 900, All, float.NaN, 270, 80, 230, PatternViewKind.Tracker).ToString());
-        }
-
-        static void WithWindow(System.Action<UniDAWWindow, Song> body)
-        {
-            var song = Song.CreateDefault(16);
-            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
-            try
-            {
-                w.SetSong(song);
-                body(w, song);
-            }
-            finally
-            {
-                Object.DestroyImmediate(w);
-                Object.DestroyImmediate(song);
-            }
         }
 
         [Test]

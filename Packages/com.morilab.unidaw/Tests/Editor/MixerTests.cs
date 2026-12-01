@@ -133,8 +133,11 @@ namespace UniDAW.Tests
                 w.SetSong(s);
                 var m = new MixerCommands(w.Session);
                 m.PreviewParam(1, MixParam.EqHigh, 4f);
+                UnityEditor.Undo.IncrementCurrentGroup();
                 m.CommitParam(1, MixParam.EqHigh, 0f, 6f);
+                UnityEditor.Undo.IncrementCurrentGroup();
                 m.CommitParam(0, MixParam.Duck, 0f, 2f);
+                UnityEditor.Undo.IncrementCurrentGroup();
                 m.SetSidechainSource(2);
                 Assert.AreEqual((6f, 1f, 2), (s.mixer[1].eqHighDb, s.mixer[0].duck, s.effects.sidechainSource));
                 UnityEditor.Undo.PerformUndo();
@@ -267,21 +270,7 @@ namespace UniDAW.Tests
 
         // ---- ウィンドウ経由 --------------------------------------------------------------
 
-        static void WithWindow(Action<UniDAWWindow, Song> body)
-        {
-            var song = MakeSong();
-            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
-            try
-            {
-                w.SetSong(song);
-                body(w, song);
-            }
-            finally
-            {
-                Object.DestroyImmediate(w);
-                Object.DestroyImmediate(song);
-            }
-        }
+        static void WithWindow(Action<UniDAWWindow, Song> body) => TestUtil.WithWindow(MakeSong(), body);
 
         [Test]
         public void MixerCommands_MuteSoloAndFaderUndo()

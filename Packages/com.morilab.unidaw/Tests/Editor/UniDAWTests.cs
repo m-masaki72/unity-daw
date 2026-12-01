@@ -5,6 +5,7 @@ using UniDAW.Composer;
 using UniDAW.Midi;
 using NUnit.Framework;
 using UnityEngine;
+using static UniDAW.Tests.TestUtil;
 using UnityEngine.UIElements;
 
 namespace UniDAW.Tests
@@ -188,29 +189,6 @@ namespace UniDAW.Tests
     {
         const int Rate = 48000;
 
-        static Song MakeSong(int length = 16)
-        {
-            var s = Song.CreateDefault(length);
-            s.bpm = 150;
-            s.rowsPerBeat = 4;
-            s.speed = 6;
-            return s;
-        }
-
-        static List<NoteEvent> Drain(ChipEngine e)
-        {
-            var l = new List<NoteEvent>();
-            while (e.NoteEvents.TryDequeue(out var n)) l.Add(n);
-            return l;
-        }
-
-        static float[] Render(ChipEngine e, int frames)
-        {
-            var buf = new float[frames];
-            e.Render(buf, 0, frames, 1);
-            return buf;
-        }
-
         [Test]
         public void Pulse_FrequencyMatchesNote()
         {
@@ -370,19 +348,14 @@ namespace UniDAW.Tests
         [Test]
         public void MoreDemoSongs_RenderAndReachTarget()
         {
+            // レンダリングはラウドネス合わせの測定（数回）だけで済ませる（重いので書き出しと同じ手順を 1 度通す）
             foreach (var s in new[] { DemoSongs.BuildLofiSong(), DemoSongs.BuildFortressSong(), DemoSongs.BuildDuelSong() })
             {
-                var mono = OfflineRenderer.RenderSong(s, Rate);
-                Assert.Greater(mono.Length, Rate * 30, s.title);
-                double sum = 0;
-                foreach (var v in mono) sum += v * v;
-                Assert.Greater(Math.Sqrt(sum / mono.Length), 0.01, s.title);
-                Assert.LessOrEqual(mono.Max(Math.Abs), 1f, s.title);
-
                 var matched = MasterAnalysis.MatchLoudness(s, s.master, out var st);
-                Assert.IsNotNull(matched, s.title);
-                float lufs = MasterAnalysis.Measure(s, matched).integratedLufs;
-                Assert.Less(Math.Abs(lufs - s.master.targetLufs), 1f, $"{s.title}: {lufs} LUFS");
+                Assert.IsNotNull(matched, s.title + " が無音");
+                Assert.Greater(st.seconds, 30f, s.title);
+                Assert.LessOrEqual(st.peakDb, 0f, s.title);
+                Assert.Less(Math.Abs(st.integratedLufs - s.master.targetLufs), 1f, $"{s.title}: {st.integratedLufs} LUFS");
                 UnityEngine.Object.DestroyImmediate(s);
             }
             var boss = DemoSongs.BuildFortressSong();
