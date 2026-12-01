@@ -134,6 +134,69 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void Selection_CopyPasteDeleteTranspose_ActOnRectangle()
+        {
+            WithWindow((w, song) =>
+            {
+                var cmd = new CellCommands(w.Session);
+                var p = song.patterns[0];
+                for (int c = 0; c < 2; c++)
+                    for (int r = 0; r < 4; r++) p.tracks[c].cells[r].note = 60 + r;
+                w.SetCursor(0, 0, 0);
+                w.Session.SetCursor(1, 1, 0, true);
+                Assert.IsTrue(w.State.InSelection(1, 1) && !w.State.InSelection(2, 0));
+                cmd.Copy();
+                Assert.AreEqual(2, CellCommands.Clipboard.Length);
+                Assert.AreEqual(2, CellCommands.Clipboard[0].Length);
+
+                w.SetCursor(8, 1, 0);
+                Assert.IsFalse(w.State.HasSelection, "Shift 無しで動かすと選択が外れる");
+                cmd.Paste();
+                Assert.AreEqual(60, p.tracks[1].cells[8].note);
+                Assert.AreEqual(61, p.tracks[2].cells[9].note);
+
+                w.SetCursor(2, 0, 0);
+                w.Session.SetCursor(3, 1, 0, true);
+                cmd.Transpose(1);
+                Assert.AreEqual(63, p.tracks[0].cells[2].note);
+                Assert.AreEqual(64, p.tracks[1].cells[3].note);
+                Assert.AreEqual(60, p.tracks[0].cells[0].note, "範囲外は変えない");
+
+                cmd.Delete(0);
+                Assert.IsFalse(p.tracks[0].cells[2].HasNote);
+                Assert.IsFalse(p.tracks[1].cells[3].HasNote);
+                Assert.IsTrue(p.tracks[0].cells[1].HasNote);
+            });
+        }
+
+        [Test]
+        public void Clipboard_SharedBetweenRollAndTracker()
+        {
+            WithWindow((w, song) =>
+            {
+                var cmd = new CellCommands(w.Session);
+                w.SetCursor(0, 0, 0);
+                w.Roll.Create(0, 60, 2);
+                w.Roll.Create(4, 64, 2);
+                w.Roll.SelectAll();
+                w.Roll.Copy();
+                w.SetCursor(8, 1, 0);
+                cmd.Paste();
+                var cells = song.patterns[0].tracks[1].cells;
+                Assert.AreEqual(60, cells[8].note);
+                Assert.IsTrue(cells[10].IsOff);
+                Assert.AreEqual(64, cells[12].note);
+
+                w.SetCursor(8, 1, 0);
+                w.Session.SetCursor(9, 1, 0, true);
+                cmd.Copy();
+                w.SetCursor(2, 0, 0);
+                w.Roll.Paste();
+                Assert.IsTrue(w.Roll.Notes().Exists(n => n.start == 2 && n.pitch == 60));
+            });
+        }
+
+        [Test]
         public void Cursor_EditingInstrumentFollowsSoundingInstrument()
         {
             WithWindow((w, song) =>

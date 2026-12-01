@@ -105,7 +105,7 @@ namespace UniDAW.Composer
             if (HandleZone(k, ctrl, alt) || alt && HandleOrder(k, ctrl, shift)) return true;
             if (HandleTransport(k, shift) || HandleGlobal(k, shift)) return true;
             if (s.State.view == PatternViewKind.PianoRoll) return HandleRoll(k, ctrl, shift, alt);
-            return ctrl ? HandleCtrl(k, shift) : HandleCursor(k) || HandleEdit(k, shift);
+            return ctrl ? HandleCtrl(k, shift) : HandleCursor(k, shift) || HandleEdit(k, shift);
         }
 
         /// <summary>トランスポート。Cubase / Studio One 共通のテンキー配置に合わせる。</summary>
@@ -268,39 +268,56 @@ namespace UniDAW.Composer
             {
                 case KeyCode.UpArrow: cells.Transpose(shift ? 12 : 1); return true;
                 case KeyCode.DownArrow: cells.Transpose(shift ? -12 : -1); return true;
-                case KeyCode.C: cells.CopyTrack(); return true;
-                case KeyCode.V: cells.PasteTrack(); return true;
+                case KeyCode.C: cells.Copy(); return true;
+                case KeyCode.X: cells.Cut(); return true;
+                case KeyCode.V: cells.Paste(); return true;
+                case KeyCode.A:
+                    s.SetCursor(0, 0, s.State.cursorCol);
+                    s.SetCursor(s.CurrentPattern.length - 1, s.Song.Channels - 1, s.State.cursorCol, true);
+                    return true;
                 case KeyCode.I: cells.Ramp(s.State.CellMode ? 2 : s.State.cursorCol); return true;
             }
             return false;
         }
 
-        /// <summary>矢印キー。セル単位ビューは 左右 = 行 / 上下 = ch、トラッカーは 上下 = 行 / 左右 = 列。</summary>
-        bool HandleCursor(KeyCode k)
+        /// <summary>
+        /// 矢印キー（Shift で範囲選択を広げる。範囲選択中は折り返さない）。
+        /// セル単位ビューは 左右 = 行 / 上下 = ch、トラッカーは 上下 = 行 / 左右 = 列。
+        /// </summary>
+        bool HandleCursor(KeyCode k, bool shift)
         {
             var st = s.State;
             int len = s.CurrentPattern.length, row = st.cursorRow, ch = st.cursorCh, col = st.cursorCol;
+            int prev = shift ? Math.Max(0, row - 1) : (row + len - 1) % len;
+            int next = shift ? Math.Min(len - 1, row + 1) : (row + 1) % len;
+            if (k == KeyCode.Escape && st.HasSelection)
+            {
+                s.SetCursor(row, ch, col);
+                return true;
+            }
             if (st.CellMode)
             {
                 switch (k)
                 {
-                    case KeyCode.LeftArrow: s.SetCursor((row + len - 1) % len, ch, 0); return true;
-                    case KeyCode.RightArrow: s.SetCursor((row + 1) % len, ch, 0); return true;
-                    case KeyCode.UpArrow: s.SetCursor(row, Math.Max(0, ch - 1), 0); return true;
-                    case KeyCode.DownArrow: s.SetCursor(row, Math.Min(s.Song.Channels - 1, ch + 1), 0); return true;
+                    case KeyCode.LeftArrow: s.SetCursor(prev, ch, 0, shift); return true;
+                    case KeyCode.RightArrow: s.SetCursor(next, ch, 0, shift); return true;
+                    case KeyCode.UpArrow: s.SetCursor(row, Math.Max(0, ch - 1), 0, shift); return true;
+                    case KeyCode.DownArrow: s.SetCursor(row, Math.Min(s.Song.Channels - 1, ch + 1), 0, shift); return true;
                 }
                 return false;
             }
             switch (k)
             {
-                case KeyCode.UpArrow: s.SetCursor((row + len - 1) % len, ch, col); return true;
-                case KeyCode.DownArrow: s.SetCursor((row + 1) % len, ch, col); return true;
+                case KeyCode.UpArrow: s.SetCursor(prev, ch, col, shift); return true;
+                case KeyCode.DownArrow: s.SetCursor(next, ch, col, shift); return true;
                 case KeyCode.LeftArrow:
-                    if (col > 0) s.SetCursor(row, ch, col - 1);
+                    if (shift) s.SetCursor(row, Math.Max(0, ch - 1), col, true);
+                    else if (col > 0) s.SetCursor(row, ch, col - 1);
                     else if (ch > 0) s.SetCursor(row, ch - 1, ComposerState.TrackerColumns - 1);
                     return true;
                 case KeyCode.RightArrow:
-                    if (col < ComposerState.TrackerColumns - 1) s.SetCursor(row, ch, col + 1);
+                    if (shift) s.SetCursor(row, Math.Min(s.Song.Channels - 1, ch + 1), col, true);
+                    else if (col < ComposerState.TrackerColumns - 1) s.SetCursor(row, ch, col + 1);
                     else if (ch < s.Song.Channels - 1) s.SetCursor(row, ch + 1, 0);
                     return true;
             }

@@ -11,9 +11,6 @@ namespace UniDAW.Composer
     /// </summary>
     public sealed class RollEditor
     {
-        /// <summary>ノートのコピー（ウィンドウ間で共有）。</summary>
-        static List<RollNote> clipboard;
-
         readonly ComposerSession s;
         readonly HashSet<int> selected = new HashSet<int>();
         (Song song, int pattern, int ch) owner;
@@ -237,8 +234,21 @@ namespace UniDAW.Composer
         public void Copy()
         {
             var sel = Selection;
-            clipboard = Notes().Where(n => sel.Contains(n.start)).ToList();
-            s.Notify(Loc.T($"{clipboard.Count} ノートをコピーしました", $"Copied {clipboard.Count} notes"));
+            var notes = Notes().Where(n => sel.Contains(n.start)).ToList();
+            if (notes.Count == 0) return;
+            // トラッカーと共有のクリップボードへ、最初のノートの行からのセル列として置く
+            int from = notes.Min(n => n.start), to = notes.Max(n => n.End);
+            var cells = new Cell[to - from];
+            for (int i = 0; i < cells.Length; i++) cells[i] = Cell.Blank;
+            foreach (var n in notes)
+            {
+                var c = n.cell;
+                c.note = n.pitch;
+                cells[n.start - from] = c;
+                if (n.End < to && !cells[n.End - from].HasNote) cells[n.End - from].note = Cell.Off;
+            }
+            CellCommands.Clipboard = new[] { cells };
+            s.Notify(Loc.T($"{notes.Count} ノートをコピーしました", $"Copied {notes.Count} notes"));
         }
 
         public void Cut()
@@ -250,8 +260,11 @@ namespace UniDAW.Composer
         /// <summary>カーソル行へ貼り付ける。</summary>
         public void Paste()
         {
-            if (clipboard == null || clipboard.Count == 0 || !s.CanEdit()) return;
-            var notes = RollNotes.Paste(Notes(), clipboard, State.cursorRow % Math.Max(1, TrackLength), TrackLength, out var pasted);
+            if (!HasClipboard || !s.CanEdit()) return;
+            var block = CellCommands.Clipboard[0];
+            var tmp = new Pattern(block.Length, "", 1);
+            Array.Copy(block, tmp.tracks[0].cells, Math.Min(block.Length, tmp.length));
+            var notes = RollNotes.Paste(Notes(), RollNotes.Extract(tmp, 0), State.cursorRow % Math.Max(1, TrackLength), TrackLength, out var pasted);
             Apply("Roll Paste", notes, pasted);
         }
 
@@ -283,6 +296,6 @@ namespace UniDAW.Composer
             s.ModifySong(undoName, x => RollNotes.Write(p, ch, list, kind));
         }
 
-        public bool HasClipboard => clipboard != null && clipboard.Count > 0;
+        public bool HasClipboard => CellCommands.Clipboard != null && CellCommands.Clipboard.Length > 0;
     }
 }

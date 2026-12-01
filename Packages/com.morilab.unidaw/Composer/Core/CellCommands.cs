@@ -9,9 +9,10 @@ namespace UniDAW.Composer
     /// </summary>
     public sealed class CellCommands
     {
-        /// <summary>Ctrl+C/V のトラッククリップボード（ウィンドウ間で共有）。</summary>
-        static Cell[] clipboard;
-        static int clipboardLength;
+        /// <summary>
+        /// Ctrl+C/X/V のクリップボード（[チャンネル][行]）。トラッカー・ステップ・ピアノロールとウィンドウ間で共有。
+        /// </summary>
+        public static Cell[][] Clipboard;
 
         readonly ComposerSession s;
 
@@ -93,6 +94,11 @@ namespace UniDAW.Composer
         public void Delete(int col)
         {
             if (!s.CanEdit()) return;
+            if (State.HasSelection)
+            {
+                ClearRange("Delete", State.SelectionRect);
+                return;
+            }
             bool carry = InstrumentPlace.NotesCarry(s.Song.Kind(State.cursorCh));
             s.ModifyCell("Delete", (ref Cell c) =>
             {
@@ -189,40 +195,88 @@ namespace UniDAW.Composer
         /// <summary>カーソルのノートを移調（ノイズは周期を 1 段ずつ）して試聴する。</summary>
         public void Transpose(int semis)
         {
-            int ch = State.cursorCh;
-            bool noise = !s.Song.IsPitched(ch);
-            int top = s.Song.Kind(ch) == ChannelKind.Dpcm ? DpcmSample.MaxSamples - 1 : 15;
-            s.ModifyCell("Transpose", (ref Cell c) =>
+            if (State.HasSelection)
             {
-                if (!c.HasNote) return;
-                c.note = noise
-                    ? Mathf.Clamp(c.note + Math.Sign(semis), 0, top)
-                    : Mathf.Clamp(c.note + semis, NoteText.MinNote, NoteText.MaxNote);
-            });
+                var (r0, r1, c0, c1) = State.SelectionRect;
+                s.ModifyPattern("Transpose", p =>
+                {
+                    for (int c = c0; c <= c1; c++)
+                        for (int r = r0; r <= r1 && r < p.TrackLength(c); r++)
+                            TransposeCell(ref p.tracks[c].cells[r], c, semis);
+                });
+                return;
+            }
+            int ch = State.cursorCh;
+            s.ModifyCell("Transpose", (ref Cell c) => TransposeCell(ref c, ch, semis));
             var cell = State.CursorCell;
             if (cell.HasNote) s.Transport.PreviewNote(ch, cell.note, s.InstrumentAt(ch, State.cursorRow), 0.2);
         }
 
-        public void CopyTrack()
+        void TransposeCell(ref Cell c, int ch, int semis)
+        {
+            if (!c.HasNote) return;
+            bool noise = !s.Song.IsPitched(ch);
+            int top = s.Song.Kind(ch) == ChannelKind.Dpcm ? DpcmSample.MaxSamples - 1 : 15;
+            c.note = noise
+                ? Mathf.Clamp(c.note + Math.Sign(semis), 0, top)
+                : Mathf.Clamp(c.note + semis, NoteText.MinNote, NoteText.MaxNote);
+        }
+
+        /// <summary>コピー・切り取りの範囲：選択範囲、無ければカーソルのチャンネルのトラック全体。</summary>
+        (int row0, int row1, int ch0, int ch1) CopyRange(Pattern p) => State.HasSelection
+            ? State.SelectionRect
+            : (0, p.TrackLength(State.cursorCh) - 1, State.cursorCh, State.cursorCh);
+
+        public void Copy()
         {
             var p = s.CurrentPattern;
             if (p == null) return;
-            int ch = State.cursorCh;
-            clipboard = (Cell[])p.tracks[ch].cells.Clone();
-            clipboardLength = p.tracks[ch].length;
-            s.Notify(Loc.T($"{s.Song.ChannelName(ch)} をコピーしました", $"Copied {s.Song.ChannelName(ch)}"));
+            var (r0, r1, c0, c1) = CopyRange(p);
+            Clipboard = new Cell[c1 - c0 + 1][];
+            for (int c = c0; c <= c1; c++)
+            {
+                var block = Clipboard[c - c0] = new Cell[r1 - r0 + 1];
+                for (int r = r0; r <= r1; r++) block[r - r0] = p.tracks[c].cells[p.CellIndex(c, r)];
+            }
+            s.Notify(Loc.T($"{c1 - c0 + 1}ch × {r1 - r0 + 1} 行をコピーしました", $"Copied {c1 - c0 + 1} ch × {r1 - r0 + 1} rows"));
         }
 
-        public void PasteTrack()
+        public void Cut()
         {
-            if (clipboard == null) return;
-            int ch = State.cursorCh;
-            s.ModifyPattern("Paste Track", pat =>
+            var p = s.CurrentPattern;
+            if (p == null || !s.CanEdit()) return;
+            Copy();
+            ClearRange("Cut", CopyRange(p));
+        }
+
+        /// <summary>選択範囲の左上（無ければカーソル）を起点に貼り付ける。はみ出す分は捨てる。</summary>
+        public void Paste()
+        {
+            if (Clipboard == null || !s.CanEdit()) return;
+            var (row, _, ch, _) = State.SelectionRect;
+            s.ModifyPattern("Paste", p =>
             {
-                var dst = pat.tracks[ch].cells;
-                for (int i = 0; i < dst.Length; i++) dst[i] = Cell.Blank; // クリップボードより長い分は空に
-                for (int i = 0; i < dst.Length && i < clipboard.Length; i++) dst[i] = clipboard[i];
-                pat.tracks[ch].length = clipboardLength < pat.length ? clipboardLength : 0;
+                for (int i = 0; i < Clipboard.Length && ch + i < p.tracks.Length; i++)
+                {
+                    var src = Clipboard[i];
+                    var dst = p.tracks[ch + i].cells;
+                    int tl = p.TrackLength(ch + i);
+                    for (int j = 0; j < src.Length && row + j < tl; j++) dst[row + j] = src[j];
+                }
+            });
+        }
+
+        /// <summary>範囲のセルを空にする（場所の楽器＝変化点は残す）。</summary>
+        void ClearRange(string undoName, (int row0, int row1, int ch0, int ch1) range)
+        {
+            var (r0, r1, c0, c1) = range;
+            s.ModifyPattern(undoName, p =>
+            {
+                for (int c = c0; c <= c1; c++)
+                {
+                    var kind = s.Song.Kind(c);
+                    for (int r = r0; r <= r1 && r < p.TrackLength(c); r++) InstrumentPlace.ClearNote(ref p.tracks[c].cells[r], kind);
+                }
             });
         }
 

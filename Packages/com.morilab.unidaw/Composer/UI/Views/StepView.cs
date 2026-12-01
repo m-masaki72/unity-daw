@@ -171,6 +171,7 @@ namespace UniDAW.Composer
                     s.root.EnableInClassList("off", cell.IsOff);
                     s.root.EnableInClassList("fxonly", !cell.HasNote && !cell.IsOff && !cell.IsBlank);
                     s.root.EnableInClassList("cursor", c == ctx.State.cursorCh && i == ctx.State.cursorRow);
+                    s.root.EnableInClassList("sel", ctx.State.InSelection(i, c));
                     AiMarks.Apply(s.root, scope, aiRows, i, c);
                     s.root.EnableInClassList("locked", claude.IsBarLocked(i / (rpb * 4)));
                     s.root.EnableInClassList("prob", cell.probability < 100 || cell.HasCondition);

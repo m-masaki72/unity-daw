@@ -154,6 +154,23 @@ namespace UniDAW.Composer
             }
         }
         public int cursorCh;
+
+        /// <summary>範囲選択の起点（-1 = 選択なし）。範囲は起点からカーソルまでの行 × チャンネル。</summary>
+        [NonSerialized] public int selRow = -1, selCh = -1;
+
+        public bool HasSelection => selRow >= 0;
+
+        /// <summary>選択範囲（選択が無ければカーソルのセル）。両端を含む。</summary>
+        public (int row0, int row1, int ch0, int ch1) SelectionRect => HasSelection
+            ? (Math.Min(selRow, cursorRow), Math.Max(selRow, cursorRow), Math.Min(selCh, cursorCh), Math.Max(selCh, cursorCh))
+            : (cursorRow, cursorRow, cursorCh, cursorCh);
+
+        public bool InSelection(int row, int ch)
+        {
+            if (!HasSelection) return false;
+            var (r0, r1, c0, c1) = SelectionRect;
+            return row >= r0 && row <= r1 && ch >= c0 && ch <= c1;
+        }
         public int cursorCol;
         public int octave = 4;
         public int editStep = 1;
@@ -243,6 +260,11 @@ namespace UniDAW.Composer
             cursorRow = Mathf.Clamp(cursorRow, 0, CurrentPattern.length - 1);
             startRow = Mathf.Clamp(startRow, 0, Pattern.MaxRows - 1);
             cursorCh = Mathf.Clamp(cursorCh, 0, Channels - 1);
+            if (HasSelection)
+            {
+                selRow = Mathf.Clamp(selRow, 0, CurrentPattern.length - 1);
+                selCh = Mathf.Clamp(selCh, 0, Channels - 1);
+            }
             cursorCol = Mathf.Clamp(cursorCol, 0, TrackerColumns - 1);
             octave = Mathf.Clamp(octave, 0, MaxOctave);
             editStep = Mathf.Clamp(editStep, 0, MaxEditStep);

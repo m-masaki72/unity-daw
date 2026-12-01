@@ -156,7 +156,8 @@ For Fx, choose the effect type (V duty, 4 vibrato, etc.) and draw values of that
 | 0-9 A-F | Number columns (hex); the Fx column takes `0 1 2 3 4 A V F S G Q R L M H D I J` |
 | `[` `]` | Octave; Tab next channel (while playing with AI ideas: before ⇄ idea) |
 | Ctrl+↑↓ (+Shift) | Transpose by a semitone (an octave) |
-| Ctrl+C / Ctrl+V | Copy / paste a track |
+| Shift+arrows / Ctrl+A | Select a range / all (also drag or Shift+click; Esc clears) |
+| Ctrl+C / X / V | Copy / cut / paste the range (or the track); Del and Ctrl+↑↓ also act on the range. The clipboard is shared with the piano roll |
 
 ## Recording, arrangement and effects
 - **Metronome / count-in**: CLICK (Alt+C) on the transport bar clicks on every beat (higher on the bar's first beat).

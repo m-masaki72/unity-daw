@@ -107,10 +107,16 @@ namespace UniDAW.Composer
                         int ch = c, col = k < Cols ? k : 0, row = r;
                         l.RegisterCallback<PointerDownEvent>(e =>
                         {
-                            ctx.Session.SetCursor(row, ch, col);
+                            bool inSel = ctx.State.InSelection(row, ch);
+                            if (e.button != 1 || !inSel) ctx.Session.SetCursor(row, ch, col, e.button == 0 && e.shiftKey);
                             if (e.button == 1) ShowBarMenu(row, ch, l, e.localPosition);
                             ctx.FocusMain();
                             e.StopPropagation();
+                        });
+                        // 押したままなぞると範囲選択
+                        l.RegisterCallback<PointerEnterEvent>(e =>
+                        {
+                            if ((e.pressedButtons & 1) != 0) ctx.Session.SetCursor(row, ch, ctx.State.cursorCol, true);
                         });
                         ui.f[c, k] = l;
                         group.Add(l);
@@ -154,6 +160,7 @@ namespace UniDAW.Composer
                     bool ghost = r >= tl;
                     var cell = p.tracks[c].cells[ghost ? r % tl : r];
                     ui.g[c].EnableInClassList("locked", locked);
+                    ui.g[c].EnableInClassList("sel", ctx.State.InSelection(r, c));
                     ui.g[c].EnableInClassList("commented", HasOpenComment(p, bar, c));
                     AiMarks.Apply(ui.g[c], scope, aiRows, r, c);
                     var kind = ctx.State.Kind(c);

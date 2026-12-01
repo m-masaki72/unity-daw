@@ -116,9 +116,12 @@ namespace UniDAW.Composer
             Changed?.Invoke();
         }
 
-        public void SetCursor(int row, int ch, int col)
+        /// <summary>カーソルを動かす。extend なら範囲選択を広げ（起点は動かす前のカーソル）、そうでなければ選択を外す。</summary>
+        public void SetCursor(int row, int ch, int col, bool extend = false)
         {
             if (Song == null) return;
+            if (!extend) State.selRow = State.selCh = -1;
+            else if (!State.HasSelection) { State.selRow = State.cursorRow; State.selCh = State.cursorCh; }
             State.cursorRow = row;
             State.cursorCh = ch;
             State.cursorCol = col;
