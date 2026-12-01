@@ -491,6 +491,7 @@
 }
 .cd-status-msg { flex-shrink: 1; min-width: 0; color: rgb(140, 220, 160); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 12px; }
 .cd-status-msg.error { color: rgb(240, 130, 110); }
+.cd-status-busy { flex-shrink: 0; margin-left: 12px; padding: 0 6px; border-radius: 3px; background-color: rgb(70, 50, 110); color: rgb(225, 205, 255); -unity-font-style: bold; }
 .cd-status-hint { flex-grow: 1; flex-shrink: 1; min-width: 0; -unity-text-align: middle-right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cd-tb-help { min-width: 22px; margin-left: 4px; -unity-font-style: bold; }
 

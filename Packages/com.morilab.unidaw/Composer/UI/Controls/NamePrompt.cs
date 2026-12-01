@@ -30,6 +30,7 @@ namespace UniDAW.Composer
             card.Add(hint);
             field = new TextField { value = initial ?? "" };
             field.AddToClassList("cd-prompt-field");
+            field.FixImeCommit();
             // Enter は入力欄で決定、Esc はボタンにフォーカスがあっても閉じる（画面のキー処理には渡さない）
             field.RegisterCallback<KeyDownEvent>(e =>
             {

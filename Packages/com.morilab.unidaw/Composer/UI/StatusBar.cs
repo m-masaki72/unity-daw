@@ -3,7 +3,8 @@ using UnityEngine.UIElements;
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// 下端の状態表示：左に操作の結果メッセージ（数秒で消える）、右にカーソル位置でできる操作の説明。
+    /// 下端の状態表示：左に操作の結果メッセージ（数秒で消える）、右にカーソル位置でできる操作の説明、
+    /// 右端に Claude が考えている間の表示（経過秒つき）。
     /// 再生位置・BPM・キーはツールバーの液晶、オクターブ・ステップは編集エリアの見出しにあるので、ここには出さない。
     /// </summary>
     public sealed class StatusBar : VisualElement
@@ -11,8 +12,8 @@ namespace UniDAW.Composer
         const double MessageSeconds = 5;
 
         readonly ComposerContext ctx;
-        readonly Label message, hint;
-        double messageUntil;
+        readonly Label message, hint, busy;
+        double messageUntil, busySince = -1;
 
         public StatusBar(ComposerContext ctx)
         {
@@ -24,9 +25,14 @@ namespace UniDAW.Composer
             hint = new Label();
             hint.AddToClassList("cd-status-hint");
             Add(hint);
+            busy = new Label();
+            busy.AddToClassList("cd-status-busy");
+            busy.style.display = DisplayStyle.None;
+            Add(busy);
         }
 
         public string Message => message.text;
+        public string BusyText => busy.style.display == DisplayStyle.None ? "" : busy.text;
 
         /// <summary>結果のメッセージを出す（<see cref="MessageSeconds"/> 秒で消える）。</summary>
         public void ShowMessage(string text, bool error = false)
@@ -36,14 +42,44 @@ namespace UniDAW.Composer
             messageUntil = ctx.Session.Platform.Now + MessageSeconds;
         }
 
-        /// <summary>毎フレーム：時間が来たらメッセージを消す。</summary>
+        /// <summary>毎フレーム：時間が来たらメッセージを消し、Claude の考え中表示を進める。</summary>
         public void Tick()
         {
-            if (messageUntil > 0 && ctx.Session.Platform.Now >= messageUntil)
+            double now = ctx.Session.Platform.Now;
+            if (messageUntil > 0 && now >= messageUntil)
             {
                 messageUntil = 0;
                 message.text = "";
             }
+            TickBusy(now);
+        }
+
+        void TickBusy(double now)
+        {
+            var claude = ctx.Assist.Claude;
+            if (!claude.Busy)
+            {
+                if (busySince < 0) return;
+                busySince = -1;
+                busy.style.display = DisplayStyle.None;
+                return;
+            }
+            if (busySince < 0)
+            {
+                busySince = now;
+                busy.style.display = DisplayStyle.Flex;
+            }
+            double t = now - busySince;
+            string text = BusyLabel(t);
+            if (busy.text != text) busy.text = text;
+            busy.tooltip = claude.Status;
+        }
+
+        /// <summary>考え中表示の文字列（点が 0.4 秒ごとに増え、経過秒を添える）。</summary>
+        public static string BusyLabel(double seconds)
+        {
+            int dots = 1 + (int)(seconds / 0.4) % 3;
+            return Loc.T("Claude が考え中", "Claude is thinking") + new string('.', dots).PadRight(3, ' ') + $" {(int)seconds}s";
         }
 
         public void Refresh() => hint.text = Hint(ctx.State, ctx.Session.FxHelpAtCursor());

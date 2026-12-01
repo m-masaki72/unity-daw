@@ -177,6 +177,15 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void StatusBusyLabel_AnimatesDotsAndCountsSeconds()
+        {
+            StringAssert.EndsWith(".   0s", StatusBar.BusyLabel(0));
+            StringAssert.EndsWith("..  0s", StatusBar.BusyLabel(0.5));
+            StringAssert.EndsWith("... 12s", StatusBar.BusyLabel(12.9));
+            Assert.AreEqual(StatusBar.BusyLabel(1).Length, StatusBar.BusyLabel(1.4).Length, "点の数で幅が変わらない");
+        }
+
+        [Test]
         public void PlainKeys_StillEditCells()
         {
             WithWindow((w, song) =>

@@ -32,6 +32,7 @@ namespace UniDAW.Composer
             head.Add(ComposerContext.Title("Keys"));
             search = new TextField { tooltip = Loc.T("キーや操作の名前で絞り込む（空白区切りで AND。Esc で閉じる）", "Filter by key or action (space-separated words must all match; Esc closes)") };
             search.AddToClassList("cd-keyhelp-search");
+            search.FixImeCommit();
             search.textEdition.placeholder = Loc.T("検索（例：移調、Ctrl、ノート）", "Search (e.g. transpose, Ctrl, note)");
             search.RegisterValueChangedCallback(_ => Rebuild());
             // 入力欄にフォーカスがあるとウィンドウのキー処理は動かないので、Esc はここで閉じる

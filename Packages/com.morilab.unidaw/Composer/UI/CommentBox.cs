@@ -34,6 +34,7 @@ namespace UniDAW.Composer
             inRow.AddToClassList("cd-assist-row");
             field = new TextField { tooltip = Loc.T("カーソルの小節・チャンネルへのメモ。例: ここもっと跳ねて / 終わりを解決させたい", "A note on the cursor's bar and channel. e.g. make this bouncier / resolve the ending") };
             field.AddToClassList("cd-comment-field");
+            field.FixImeCommit();
             field.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == UnityEngine.KeyCode.Return || e.keyCode == UnityEngine.KeyCode.KeypadEnter) { AddFromField(); e.StopPropagation(); }

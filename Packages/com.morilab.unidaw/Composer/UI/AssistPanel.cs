@@ -101,6 +101,7 @@ namespace UniDAW.Composer
             // ---- 自然言語の依頼
             aiPrompt = new TextField { multiline = true, tooltip = Loc.T("頼みたいことを自由に書く。空欄でも頼めます", "Describe what you want in your own words. It can be left empty") };
             aiPrompt.AddToClassList("cd-assist-prompt");
+            aiPrompt.FixImeCommit();
             aiPrompt.textEdition.hidePlaceholderOnFocus = true;
             aiPrompt.RegisterValueChangedCallback(e => C.SetPrompt(e.newValue));
             ai.Add(aiPrompt);
