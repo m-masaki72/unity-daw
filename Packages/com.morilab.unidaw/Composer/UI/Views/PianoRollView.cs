@@ -239,7 +239,7 @@ namespace UniDAW.Composer
                     Roll.Delete(note.start);
                     return;
                 }
-                Roll.Create(Wrap(row), pitch, Math.Max(1, ctx.State.editStep));
+                Roll.Create(Wrap(row), pitch, Roll.NewNoteLength);
                 BeginDrag(Drag.Resize, e, row, pitch);
                 return;
             }

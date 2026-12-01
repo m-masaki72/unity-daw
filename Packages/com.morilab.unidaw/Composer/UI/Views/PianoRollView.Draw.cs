@@ -67,6 +67,13 @@ namespace UniDAW.Composer
                 l.style.paddingTop = l.style.paddingBottom = 0;
                 l.style.unityTextAlign = TextAnchor.MiddleRight;
                 l.style.color = !noise && NoteText.IsBlackKey(n) ? new Color(0.55f, 0.55f, 0.55f) : new Color(0.85f, 0.85f, 0.85f);
+                int pitch = n;
+                l.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (e.button == 0) Roll.Preview(pitch);
+                    ctx.FocusMain();
+                    e.StopPropagation();
+                });
                 keys.Add(l);
             }
         }

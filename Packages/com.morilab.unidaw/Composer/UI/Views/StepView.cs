@@ -30,6 +30,9 @@ namespace UniDAW.Composer
         }
 
         readonly ComposerContext ctx;
+        /// <summary>ドラッグで塗っているチャンネル（-1 = 塗っていない）と、塗る向き（true = 置く）。</summary>
+        int paintCh = -1;
+        bool paintOn;
         readonly ChannelUI[] chs;
 
         public StepView(ComposerContext context)
@@ -102,7 +105,12 @@ namespace UniDAW.Composer
                 s.root.Add(s.lockDot);
                 s.root.RegisterCallback<PointerDownEvent>(e =>
                 {
-                    if (e.button == 0) ctx.Cells.StepClick(ch, i, true);
+                    if (e.button == 0)
+                    {
+                        paintCh = ch;
+                        paintOn = !IsOn(ch, i);
+                        ctx.Cells.StepClick(ch, i, true);
+                    }
                     else
                     {
                         ctx.Cells.StepClick(ch, i, false);
@@ -112,11 +120,24 @@ namespace UniDAW.Composer
                     ctx.FocusMain();
                     e.StopPropagation();
                 });
+                s.root.RegisterCallback<PointerEnterEvent>(e =>
+                {
+                    if ((e.pressedButtons & 1) == 0) paintCh = -1;
+                    else if (paintCh == ch && IsOn(ch, i) != paintOn) ctx.Cells.StepClick(ch, i, true);
+                });
                 ui.steps.Add(s);
                 ui.grid.Add(s.root);
             }
             for (int i = 0; i < ui.steps.Count; i++)
                 ui.steps[i].root.style.display = i < count ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        bool IsOn(int ch, int row)
+        {
+            var p = ctx.State.CurrentPattern;
+            if (p == null || row >= p.TrackLength(ch)) return paintOn;
+            var c = p.tracks[ch].cells[row];
+            return c.HasNote || c.IsOff;
         }
 
         public void Refresh()

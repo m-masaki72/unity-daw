@@ -167,7 +167,12 @@ namespace UniDAW.Composer
             s.ModifyPattern(undoName, p => RollNotes.Write(p, ch, notes, kind));
         }
 
-        void Preview(int pitch) => s.Transport.PreviewNote(Channel, pitch, s.InstrumentAt(Channel, s.State.cursorRow), 0.15);
+        public void Preview(int pitch) => s.Transport.PreviewNote(Channel, pitch, s.InstrumentAt(Channel, s.State.cursorRow), 0.15);
+
+        int lastLength;
+
+        /// <summary>新しいノートの長さ：最後に作った・伸び縮みさせた長さ（まだ無ければ編集ステップ）。</summary>
+        public int NewNoteLength => lastLength > 0 ? lastLength : Math.Max(1, s.State.editStep);
 
         /// <summary>ノートを作る（長さは行数）。作ったノートだけを選択する。</summary>
         public void Create(int row, int pitch, int length)
@@ -215,7 +220,11 @@ namespace UniDAW.Composer
         public void ResizeSelected(int delta)
         {
             if (delta == 0 || Selection.Count == 0 || !s.CanEdit()) return;
-            Apply("Roll Length", PreviewResize(delta), Selection);
+            var sel = Selection;
+            var notes = PreviewResize(delta);
+            Apply("Roll Length", notes, sel);
+            foreach (var n in notes)
+                if (sel.Contains(n.start)) { lastLength = n.length; break; }
         }
 
         public void Duplicate()

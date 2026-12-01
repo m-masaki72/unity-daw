@@ -121,6 +121,19 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void Roll_NewNoteLength_RemembersLastResize()
+        {
+            WithWindow((w, song) =>
+            {
+                w.SetCursor(0, 0, 0);
+                Assert.AreEqual(Mathf.Max(1, w.State.editStep), w.Roll.NewNoteLength, "まだ無ければ編集ステップ");
+                w.Roll.Create(0, 60, 2);
+                w.Roll.ResizeSelected(3);
+                Assert.AreEqual(5, w.Roll.NewNoteLength);
+            });
+        }
+
+        [Test]
         public void Cursor_EditingInstrumentFollowsSoundingInstrument()
         {
             WithWindow((w, song) =>
