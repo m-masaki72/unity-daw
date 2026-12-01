@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.90.0] - 2026-12-01
+
+### Changed
+- README（ルート・パッケージ、日英）を現状に合わせて更新：音源（DPCM・VRC6 / N163・Game Boy）、NSF 書き出し、トランスポートのボタン、ピアノロールの操作、層構成（ChannelMix・Notation・Theory）、Fx 列の文字、デモ曲の取り込み方、今後の項目
+- README のスクリーンショット 4 枚と demo.gif を撮り直し
+- サンプルの説明を実際の 4 曲に合わせた
+- docs/vision.md から実装済みの「ゲーム内 DAW」を外した
+
 ## [0.89.0] - 2026-12-01
 
 ### Changed

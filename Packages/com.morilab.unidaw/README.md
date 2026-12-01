@@ -16,21 +16,21 @@
 Package Manager の「Add package from git URL」で次を指定します：
 `<リポジトリURL>.git?path=Packages/com.morilab.unidaw`
 
-アセンブリ：`UniDAW.Runtime`（モデル・音源・MIDI・再生コンポーネント）／`UniDAW.Composer`（作曲画面の状態・操作・UI。エディタ限定ではなくプレイヤーにも入る）／`UniDAW.Editor`（エディタウィンドウ・アセット入出力・MIDI インポーター）
-
 Unity をエディタとして使う音楽制作向けの DAW です。ステップシーケンサーとトラッカーのよいところを組み合わせ、曲データはアセットとしてシーン・映像表現から直接参照できます。
+
+アセンブリ：`UniDAW.Runtime`（モデル・音源・MIDI・再生コンポーネント）／`UniDAW.Composer`（作曲画面の状態・操作・UI。エディタ限定ではなくプレイヤーにも入る）／`UniDAW.Editor`（エディタウィンドウ・アセット入出力・MIDI インポーター）
 
 ## 構成
 - 4ch：Pulse1 / Pulse2 / Triangle / Noise（NES 風）。Song 欄の「DPCM」で 5 本目のサンプルチャンネルを足せる
 - **Window > UniDAW > Composer** でエディタを開く
-  - 上部のトランスポートバー：再生（PATTERN / SONG / STOP / REC）、再生位置・BPM・キーの表示（BPM はクリックでその場で入力・Enter で確定 / Esc で取り消し、ホイールで ±1・Shift で ±10・Ctrl で ±0.1。KEY をクリックすると右パネルの Song 欄を開く）、チャンネルごとのレベルメーター
+  - 上部のトランスポートバー：START（先頭へ）/ STOP / PLAY / REC / CYCLE（パターンのループ）、CLICK（メトロノーム）/ PRE（プリカウント）、再生位置・BPM・キーの表示（BPM はクリックでその場で入力・Enter で確定 / Esc で取り消し、ホイールで ±1・Shift で ±10・Ctrl で ±0.1。KEY をクリックすると右パネルの Song 欄を開く）、チャンネルごとのレベルメーター
   - エディタ見出し：表示切替（Tracker / Step / Piano）、表示ごとの道具（ピアノロールのチャンネル切替＝波形アイコン付きのボタンで、選ぶとチャンネルの色になる・ツール）、OCT / STEP（ドラッグ・ホイールで変更、ダブルクリックで直接入力）・FOLLOW、編集中のパターン（◀▶・名前・LEN・New / Clone）
   - 右パネルの Song 欄：曲名（Title）・作者名（Artist）、BPM / Rows/Beat / Speed とキー・スケール。作者名は NSF・FamiTracker の AUTHOR と動画のクレジットに入る
   - 「FC 実機準拠」（曲ごとの設定）：音程を実機の 11 ビット周期レジスタに、音量を 4 ビットに丸め、実機の DAC の非線形で鳴らす。三角波は音量を持たず鳴るか無音か、矩形波の約 12 kHz より上は鳴らず、低い音はレジスタの下限（矩形波 約 55 Hz・三角波 約 27 Hz）で頭打ち。拡張音源の VRC6 も 12 ビットの周期レジスタに丸め、下限は矩形波 約 27 Hz（A0）・ノコギリ波 約 33 Hz（C1）。チャンネル間の DAC の干渉はミキサーのチャンネル別処理と両立しないので入れていない。オンの間は、実機の範囲外の音（低すぎ・高すぎ）と三角波に書いた途中の音量（1〜E）をトラッカーでは橙の字、ピアノロールでは橙の枠で示し、ツールチップに理由を出す
   - 「DPCM」（曲ごとの設定）：FC の 1 ビット差分サンプルのチャンネルを足す。ノート番号 `S00`〜`S3F` がサンプルの番号で、最初は内蔵のドラム（Kick / Snare / Tom / Clap）が入る。Song 欄の一覧で名前・再生レート（0〜15、15 = 33.1 kHz）・ループを変え、番号をクリックで試聴、× で消す（後ろの番号のノートは 1 つ詰まる）。「＋ WAV を読み込む」で WAV（PCM 8/16/24/32 ビット・float）をモノラルにまとめ、ピークを揃えて DPCM に変換する（1 サンプル最長 4081 バイト）。トラッカーではピアノキーの位置がサンプル番号、ピアノロールでは段にサンプル名が出る。NSF 書き出しでは $C000- の 16 KB に置いて実機と同じ $4010-$4013 で鳴らす（入らないサンプルは対象外）。FamiTracker テキストでは DPCMDEF と鍵盤割り当て（KEYDPCM）で往復する
   - 「Chip」（曲ごとの設定）：音源を Famicom / Game Boy から選ぶ。Game Boy は Pulse1 / Pulse2 / Wave（4 ビット 32 段の波形メモリ）/ Noise で、切り替えてもトラックはそのまま。Wave の波形は楽器ごとに楽器エディタの「Wave」欄で描く（ドラッグ、ひな形、16 進 32 桁のテキスト）。GB では「FC 実機準拠」「DPCM」は出ず、NSF 書き出しでは Wave が入らない
   - 拡張音源（Famicom のとき「Chip」の隣）：VRC6 = 矩形波 2 本（デューティ 0〜7 = 1/16〜8/16）＋ノコギリ波、N163 = 波形メモリ 1〜8 本（チャンネル数は隣のメニュー、波形は楽器エディタの Wave 欄）。チャンネルは 2A03（と DPCM）の後ろに並び、トラッカー・ピアノロールのどちらでも書ける
-  - トラッカー／ステップ／ピアノロールの 3 表示（同じデータを編集、エディタ見出しの Tracker / Step / Piano で切替）。ピアノロールは左クリックで置く・消す、右クリックでノートオフ
+  - トラッカー／ステップ／ピアノロールの 3 表示（同じデータを編集、エディタ見出しの Tracker / Step / Piano で切替）。ピアノロールはダブルクリック（鉛筆ツールではクリック）で置く・消す、右クリックでメニュー
   - パラメータロック（ステップごとの音量・エフェクト・確率・条件 A:B）
   - チャンネルごとのトラック長（ポリメーター）
   - トラッカーエフェクト：`0xy` アルペジオ / `1xx` `2xx` スライド / `3xx` ポルタメント / `4xy` ビブラート / `Axy` 音量スライド / `Vxx` デューティ / `Fxx` スピード・BPM / `Sxx` ノートカット / `Gxx` ノートディレイ / `Qxy` `Rxy` ノートスライド（速度 x・y 半音）/ `Lxx` `Mxx` `Hxx` EQ ロー・ミッド・ハイ（00-18 → -12〜+12 dB）/ `Dxx` サイドチェインの深さ / `Ixy` `Jxy` スイープ（矩形波だけ。音程が上がり / 下がり続け、範囲を出ると止まる。x = 速さ 0 最速〜7、y = シフト 1 急〜7）。エフェクト列にカーソルを置くとステータスバーに説明を表示
@@ -70,9 +70,10 @@ Unity をエディタとして使う音楽制作向けの DAW です。ステッ
 
 | 層 | フォルダ | 役割 | 依存してよい先 |
 |---|---|---|---|
-| Model | `Runtime/Model` | Song / Pattern / Cell / Instrument、記法（NoteText・FxText） | UnityEngine（ScriptableObject のみ） |
+| Model | `Runtime/Model` | Song / Pattern / Cell / Instrument / ChannelMix、記法（`Notation`：NoteText・FxText） | UnityEngine（ScriptableObject のみ） |
 | Audio | `Runtime/Audio` | `ChipEngine`（シーケンサー）・`ChipChannel`（発音）・`ChipMixer`・`TriggerConditions`・`OfflineRenderer`・WAV | Model（UnityEngine 非依存） |
 | Midi | `Runtime/Midi` | SMF 読み書き・Song 変換・MIDI 入力（`UniDAW.Midi`） | Model |
+| Theory | `Runtime/Theory` | スケール・コード・伴奏・メロディ生成（Tools タブ用） | Model |
 | Unity | `Runtime/Unity` | `UniDAWPlayer` / `UniDAWVisualizer`（シーン用コンポーネント） | Model・Audio |
 | Composer Services | `Composer/Services` | Claude への送信（`ClaudeClient`・`ClaudeCodeClient`）・楽器プリセット・MIDI 入力の橋渡し | Runtime 全体・`Platform/` |
 | Composer | `Composer/Core` | 作曲の状態と操作。UIElements に依存しない（`ComposerState`・`ComposerSession`・`Transport`・`CellCommands`・`ComposerKeymap`・`MidiRecorder`）。ホスト依存の機能は `Platform/` の `IDawPlatform`（時計・毎フレーム・設定・Undo・メニュー・音の出口）と `ISongFiles`（曲ファイル）越しに呼ぶ | Composer Services |
@@ -152,7 +153,7 @@ Fx はエフェクトの種類（V デューティ、4 ビブラートなど）�
 |---|---|
 | Z〜M / Q〜P | ノート入力（2段鍵盤）、`1` ノートオフ、Del 消去 |
 | Shift+1（!） / Shift+`[` `]` | 「この音だけ」の切替 / 楽器を前後へ（試聴） |
-| 0-9 A-F | 数値列（16進）、Fx 列は `0 1 2 3 4 A V F S G Q R` |
+| 0-9 A-F | 数値列（16進）、Fx 列は `0 1 2 3 4 A V F S G Q R L M H D I J` |
 | `[` `]` | オクターブ、Tab 次チャンネル（再生中に AI の案があれば依頼前 ⇄ 案） |
 | Ctrl+↑↓（+Shift） | 半音（1オクターブ）移調 |
 | Ctrl+C / Ctrl+V | トラックのコピー / ペースト |
@@ -160,7 +161,7 @@ Fx はエフェクトの種類（V デューティ、4 ビブラートなど）�
 ## 録音・アレンジ・エフェクト
 - **メトロノーム / プリカウント**：トランスポートバーの CLICK（Alt+C）で拍ごとにクリック（小節頭は高い音）。
   PRE をオンにすると、録音（REC）中の再生開始前に 1 小節（4 拍）カウントし、その間の MIDI 入力は記録しません。クリックは WAV 書き出しには入りません
-- **アレンジ帯**（編集エリアの上）：順序表を時間軸に並べ、各ブロックに 4 チャンネルの音符を縮小表示。クリックで選択、ダブルクリックでそこから再生、
+- **アレンジ帯**（編集エリアの上）：順序表を時間軸に並べ、各ブロックに全チャンネルの音符を縮小表示。クリックで選択、ダブルクリックでそこから再生、
   ドラッグで並べ替え、右クリックで挿入・複製・削除・固有化（パターンを複製してここだけ別に編集）・前後のパターンへ差し替え・移調。Ctrl+ホイールでズーム。
   帯の Ins / Dup / Del / Unique / ◀ ▶ でも同じ操作ができる
 - **センドエフェクト**：ミキサーの各チャンネルの DLY / REV で、テンポ同期ディレイ（1/16〜1/2、ピンポン、フィードバック）と
@@ -340,7 +341,7 @@ Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.Build
 ## テスト
 `Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml`（利用側プロジェクトでは manifest.json の `testables` に `com.morilab.unidaw` を追加）
 
-## 今後（フェーズ2）
+## 今後
 - Scriptable Audio Pipeline / Burst によるオーディオバックエンド
-- VFX Graph / Timeline 連携
 - macOS の MIDI 入力
+- リズムゲームの譜面生成・Timeline 連携など、ゲームでの使い道はリポジトリの `docs/vision.md`

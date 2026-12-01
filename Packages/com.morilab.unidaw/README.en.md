@@ -16,21 +16,21 @@ Screenshots and the GIF show the demo song IronFortress (Samples~/Demo).
 In the Package Manager, choose "Add package from git URL" and enter:
 `<repository URL>.git?path=Packages/com.morilab.unidaw`
 
-Assemblies: `UniDAW.Runtime` (model, synth, MIDI, playback components) / `UniDAW.Composer` (state, commands and UI of the composer screen; not editor-only, it also ships in players) / `UniDAW.Editor` (editor window, asset import/export, MIDI importer)
-
 UniDAW is a DAW for making music with Unity as the editor. It combines the strengths of a step sequencer and a tracker, and songs are assets that scenes and visuals can reference directly.
+
+Assemblies: `UniDAW.Runtime` (model, synth, MIDI, playback components) / `UniDAW.Composer` (state, commands and UI of the composer screen; not editor-only, it also ships in players) / `UniDAW.Editor` (editor window, asset import/export, MIDI importer)
 
 ## Overview
 - 4 channels: Pulse1 / Pulse2 / Triangle / Noise (NES style). "DPCM" in the Song section adds a fifth sample channel
 - Open the editor with **Window > UniDAW > Composer**
-  - Transport bar at the top: playback (PATTERN / SONG / STOP / REC), position, BPM and key (click BPM to type it in place, Enter applies / Esc cancels, wheel ±1, Shift ±10, Ctrl ±0.1; click KEY to open the Song section of the right panel), a level meter per channel
+  - Transport bar at the top: START (to the start) / STOP / PLAY / REC / CYCLE (loop the pattern), CLICK (metronome) / PRE (count-in), position, BPM and key (click BPM to type it in place, Enter applies / Esc cancels, wheel ±1, Shift ±10, Ctrl ±0.1; click KEY to open the Song section of the right panel), a level meter per channel
   - Editor header: view switch (Tracker / Step / Piano), per-view tools (the piano roll's channel switch — buttons with waveform icons that take the channel's color when selected — and tools), OCT / STEP (drag or wheel to change, double-click to type), FOLLOW, and the pattern being edited (◀▶, name, LEN, New / Clone)
   - Song section of the right panel: Title and Artist, BPM / Rows/Beat / Speed, key and scale. The artist goes into the NSF and FamiTracker AUTHOR and the video credit
   - "FC hardware" (per song): rounds pitch to the real 11-bit period register and volume to 4 bits, and plays through the real nonlinear DAC. Triangle has no volume (on or off), pulse above ~12 kHz is silent, and low notes stop at the register limit (pulse ~55 Hz, triangle ~27 Hz). The VRC6 expansion is also rounded to its 12-bit period register, with lower limits of ~27 Hz (A0) for pulse and ~33 Hz (C1) for sawtooth. Cross-channel DAC interaction is left out because it conflicts with the mixer's per-channel processing. While it is on, notes outside the hardware range (too low or too high) and in-between triangle volumes (1-E) are marked in orange (text in the tracker, an outline in the piano roll), and the tooltip says why
   - "DPCM" (per song): adds the FC 1-bit delta sample channel. Note numbers `S00`-`S3F` pick the sample, and it starts with built-in drums (Kick / Snare / Tom / Clap). The list in the Song section edits each sample's name, playback rate (0-15, 15 = 33.1 kHz) and loop; click the number to preview and × to delete (notes on later samples shift down by one). "+ Import WAV" mixes a WAV (PCM 8/16/24/32-bit or float) to mono, normalizes the peak and converts it to DPCM (up to 4081 bytes per sample). In the tracker the piano key position is the sample number, and the piano roll shows sample names on its rows. NSF export places the samples in the 16 KB at $C000- and plays them through $4010-$4013 as on the hardware (samples that do not fit are left out). FamiTracker text round-trips them through DPCMDEF and the key assignments (KEYDPCM)
   - "Chip" (per song): picks the sound chip, Famicom or Game Boy. Game Boy is Pulse1 / Pulse2 / Wave (4-bit, 32-step wave RAM) / Noise, and tracks are kept when switching. Each instrument's wave is drawn in the "Wave" section of the instrument editor (drag, presets, or 32 hex digits as text). On GB, "FC hardware" and "DPCM" are hidden, and NSF export leaves out the Wave channel
   - Expansion chip (next to "Chip" on Famicom): VRC6 = 2 pulse (duty 0-7 = 1/16-8/16) + saw; N163 = 1-8 wave RAM channels (count in the menu next to it, waves in the instrument editor's Wave section). The channels come after the 2A03 (and DPCM) and can be written in both the tracker and the piano roll
-  - Three views of the same data: tracker / step / piano roll (switch with Tracker / Step / Piano in the editor header). In the piano roll, left-click places or erases notes and right-click places a note-off
+  - Three views of the same data: tracker / step / piano roll (switch with Tracker / Step / Piano in the editor header). In the piano roll, double-click (click with the pencil tool) places or erases notes and right-click opens a menu
   - Parameter locks (per-step volume, effects, probability and A:B conditions)
   - Per-channel track length (polymeter)
   - Tracker effects: `0xy` arpeggio / `1xx` `2xx` slide / `3xx` portamento / `4xy` vibrato / `Axy` volume slide / `Vxx` duty / `Fxx` speed or BPM / `Sxx` note cut / `Gxx` note delay / `Qxy` `Rxy` note slide (speed x, y semitones) / `Lxx` `Mxx` `Hxx` EQ low, mid, high (00-18 → -12 to +12 dB) / `Ixy` `Jxy` sweep (pulse only; the pitch keeps rising or falling and the note stops when it leaves the range; x = speed 0 fastest to 7, y = shift 1 steep to 7). Put the cursor on an effect column to see its description in the status bar
@@ -70,9 +70,10 @@ Dependencies only go from top to bottom. `Runtime/`, `Composer/` and `Editor/` a
 
 | Layer | Folder | Role | May depend on |
 |---|---|---|---|
-| Model | `Runtime/Model` | Song / Pattern / Cell / Instrument, notation (NoteText, FxText) | UnityEngine (ScriptableObject only) |
+| Model | `Runtime/Model` | Song / Pattern / Cell / Instrument / ChannelMix, notation (`Notation`: NoteText, FxText) | UnityEngine (ScriptableObject only) |
 | Audio | `Runtime/Audio` | `ChipEngine` (sequencer), `ChipChannel` (voices), `ChipMixer`, `TriggerConditions`, `OfflineRenderer`, WAV | Model (no UnityEngine) |
 | Midi | `Runtime/Midi` | SMF read/write, Song conversion, MIDI input (`UniDAW.Midi`) | Model |
+| Theory | `Runtime/Theory` | Scales, chords, accompaniment and melody generation (for the Tools tab) | Model |
 | Unity | `Runtime/Unity` | `UniDAWPlayer` / `UniDAWVisualizer` (scene components) | Model, Audio |
 | Composer Services | `Composer/Services` | Sending to Claude (`ClaudeClient`, `ClaudeCodeClient`), instrument presets, MIDI input bridge | All of Runtime, `Platform/` |
 | Composer | `Composer/Core` | Composer state and commands, independent of UIElements (`ComposerState`, `ComposerSession`, `Transport`, `CellCommands`, `ComposerKeymap`, `MidiRecorder`). Host-dependent features go through `IDawPlatform` (clock, per-frame tick, settings, Undo, menus, audio output) and `ISongFiles` (song files) in `Platform/` | Composer Services |
@@ -152,7 +153,7 @@ For Fx, choose the effect type (V duty, 4 vibrato, etc.) and draw values of that
 |---|---|
 | Z–M / Q–P | Note input (two-row keyboard), `1` note-off, Del clear |
 | Shift+1 (!) / Shift+`[` `]` | Toggle "this note only" / previous / next instrument (preview) |
-| 0-9 A-F | Number columns (hex); the Fx column takes `0 1 2 3 4 A V F S G Q R` |
+| 0-9 A-F | Number columns (hex); the Fx column takes `0 1 2 3 4 A V F S G Q R L M H D I J` |
 | `[` `]` | Octave; Tab next channel (while playing with AI ideas: before ⇄ idea) |
 | Ctrl+↑↓ (+Shift) | Transpose by a semitone (an octave) |
 | Ctrl+C / Ctrl+V | Copy / paste a track |
@@ -160,7 +161,7 @@ For Fx, choose the effect type (V duty, 4 vibrato, etc.) and draw values of that
 ## Recording, arrangement and effects
 - **Metronome / count-in**: CLICK (Alt+C) on the transport bar clicks on every beat (higher on the bar's first beat).
   With PRE on, recording (REC) counts one bar (4 beats) before playback starts, and MIDI input during it isn't recorded. Clicks are not in WAV exports
-- **Arrange band** (above the editing area): lays the order out on a timeline with a miniature of the four channels' notes in each block. Click to select, double-click to play from there,
+- **Arrange band** (above the editing area): lays the order out on a timeline with a miniature of every channel's notes in each block. Click to select, double-click to play from there,
   drag to reorder, right-click to insert, duplicate, delete, make unique (copy the pattern so only this entry changes), switch to the previous / next pattern, transpose, or set the playback start. Ctrl+wheel zooms; click the ruler to set the playback start.
   Ins / Dup / Del / Unique / ◀ ▶ on the band do the same
 - **Send effects**: DLY / REV on each mixer channel send to a tempo-synced delay (1/16 to 1/2, ping-pong, feedback) and
@@ -340,7 +341,7 @@ Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.Build
 ## Tests
 `Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml` (in a consuming project, add `com.morilab.unidaw` to `testables` in manifest.json)
 
-## Roadmap (phase 2)
+## Roadmap
 - Audio backend with the Scriptable Audio Pipeline / Burst
-- VFX Graph / Timeline integration
 - MIDI input on macOS
+- Game-side uses such as rhythm-game charts and Timeline integration are in the repository's `docs/vision.md` (Japanese)

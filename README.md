@@ -14,12 +14,13 @@ Unity エディタ内で動くチップチューン DAW「UniDAW」の開発用 
 |---|---|---|
 | ![ピアノロール](Packages/com.morilab.unidaw/Documentation~/images/pianoroll.png) | ![ステップ](Packages/com.morilab.unidaw/Documentation~/images/step.png) | ![楽器エディタ](Packages/com.morilab.unidaw/Documentation~/images/instrument.png) |
 
-- NES 風 4ch（Pulse1 / Pulse2 / Triangle / Noise）。トラッカー・ステップ・ピアノロールの 3 表示で同じ曲を編集
-- ミキサー・EQ・センド・サイドチェイン・マスタリング、MIDI 入出力、WAV / ステム / FamiTracker テキスト / MP4 動画の書き出し
+- NES 風 4ch（Pulse1 / Pulse2 / Triangle / Noise）に DPCM・拡張音源（VRC6 / N163）、Game Boy の音源。トラッカー・ステップ・ピアノロールの 3 表示で同じ曲を編集
+- ミキサー・EQ・センド・サイドチェイン・マスタリング、MIDI 入出力、WAV / ステム / FamiTracker テキスト / NSF / MP4 動画の書き出し
 - Claude による作曲支援（メロディ・曲構成・ミックス・音色・講評）
 - 日本語 / 英語 UI、ゲームへの組み込み（UniDAWPlayer）とゲーム内 DAW（UniDAWComposer）
 
 詳しくは：
 
 - ライブラリ本体：[Packages/com.morilab.unidaw](Packages/com.morilab.unidaw/README.md)（UPM パッケージ）
-- `Assets/UniDAW/Demo`：File > Create Demo Assets で生成されるデモ（パッケージには含まれません）
+- デモ曲：パッケージの UPM サンプル（`Samples~/Demo`）。≡ メニューの Import Demo Songs か開始画面の Demo Songs… で取り込めます
+- 今後の方向性：[docs/vision.md](docs/vision.md)

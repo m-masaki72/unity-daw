@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 概要
-Unity エディタ内で動くチップチューン DAW（NES 風 4ch：Pulse1 / Pulse2 / Triangle / Noise）。
+Unity エディタ内で動くチップチューン DAW（NES 風 4ch：Pulse1 / Pulse2 / Triangle / Noise に DPCM・VRC6 / N163、Game Boy の音源）。
 トラッカー・ステップ・ピアノロールの 3 表示が同じ `Song` データを編集する（どの機能もトラッカーとピアノロールの両方で使える前提で作る）。
 
 - 本体は UPM パッケージ `Packages/com.morilab.unidaw`（埋め込みパッケージ）。ルートの Unity プロジェクトは開発用
