@@ -73,7 +73,7 @@ namespace UniDAW.Editor
 
 
         /// <summary>
-        /// 本物の Claude Code（claude -p）で AI 支援を一通り試す：下書き（おまかせ）→ 固定付きのメロディ→直す→音色→講評→次の一手。
+        /// 本物の Claude Code（claude -p）で AI 支援を一通り試す：セクション（おまかせ）→ 固定付きのメロディ→直す→音色→講評→次の一手。
         ///   -executeMethod UniDAW.Editor.UniDAWCli.AiSmoke [-unidawBrief 概要] [-unidawAsset Assets/UniDAW/AiSmoke.asset] [-unidawModel 0|1]
         /// </summary>
         public static void AiSmoke()
@@ -116,11 +116,11 @@ namespace UniDAW.Editor
                     if (!ok || c.StatusIsError) code = 1;
                 }
 
-                // 1. 下書き（おまかせ）
-                st.aiTarget = AiTarget.Draft;
+                // 1. セクション（おまかせ）
+                st.aiTarget = AiTarget.Section;
                 st.aiDraftAuto = true;
-                st.aiPrompt = Arg("-unidawBrief") ?? "明るいフィールド曲。イントロ・Aメロ・サビの短い構成で、サビは盛り上げて";
-                Step("下書き", c.Request() && !c.Drafting);
+                st.aiPrompt = Arg("-unidawBrief") ?? "明るいフィールド曲のサビ。BPM 150、前向きに盛り上げて";
+                Step("セクション", c.Request() && !c.Drafting);
 
                 // 2. 固定小節つきでリードを書き直す
                 int lead = song.order.Count > 1 ? song.order[1] : song.order[0];

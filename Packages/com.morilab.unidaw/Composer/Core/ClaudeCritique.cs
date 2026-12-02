@@ -15,13 +15,13 @@ namespace UniDAW.Composer
         /// <summary>次の依頼の target の語と、<see cref="AiTarget"/> の対応。</summary>
         static readonly (string word, AiTarget target)[] Targets =
         {
-            ("melody", AiTarget.Melody), ("chords", AiTarget.Chords), ("melodyAndChords", AiTarget.MelodyAndChords),
+            ("melody", AiTarget.Melody),
             ("structure", AiTarget.Structure), ("mix", AiTarget.Mix), ("master", AiTarget.Master), ("instrument", AiTarget.Instrument),
         };
 
         const string NextSchema =
             "{\"type\":\"object\",\"properties\":{" +
-            "\"label\":{\"type\":\"string\"},\"target\":{\"type\":\"string\",\"enum\":[\"melody\",\"chords\",\"melodyAndChords\",\"structure\",\"mix\",\"master\",\"instrument\"]}," +
+            "\"label\":{\"type\":\"string\"},\"target\":{\"type\":\"string\",\"enum\":[\"melody\",\"structure\",\"mix\",\"master\",\"instrument\"]}," +
             "\"channel\":{\"type\":\"integer\"},\"pattern\":{\"type\":\"integer\"},\"request\":{\"type\":\"string\"}}," +
             "\"required\":[\"label\",\"target\",\"channel\",\"pattern\",\"request\"],\"additionalProperties\":false}";
 
@@ -47,7 +47,8 @@ namespace UniDAW.Composer
             "(name the section, channel and bars).\n" +
             "- next: up to 4 follow-up requests, most useful first. Each has:\n" +
             "  - label: a short Japanese button caption (at most 20 characters).\n" +
-            "  - target: melody (notes for one channel; on ch3 this is the drum part), chords, melodyAndChords, structure, mix, master or instrument " +
+            "  - target: melody (notes for one channel; on ch3 this is the drum part), structure (rearrange the order using the existing patterns: " +
+            "reorder, repeat, transpose; no new notes), mix, master or instrument " +
             "(the sound of the instrument used on the channel).\n" +
             "  - channel: a channel index from the Sound chip section (the channel the request is about; any value for structure / mix / master).\n" +
             "  - pattern: the pattern index to work on (-1 when it is not about one pattern).\n" +

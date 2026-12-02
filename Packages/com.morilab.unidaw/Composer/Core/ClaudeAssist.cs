@@ -94,7 +94,8 @@ namespace UniDAW.Composer
         {
             switch (t)
             {
-                case AiTarget.Structure: return (ClaudeStructure.SystemPrompt, ClaudeStructure.Schema);
+                case AiTarget.Structure: return (ClaudeStructure.ArrangePrompt, ClaudeStructure.ArrangeSchema);
+                case AiTarget.Section: return (ClaudeStructure.SectionPrompt, ClaudeStructure.SectionSchema);
                 case AiTarget.Mix: return (ClaudeMix.SystemPrompt, ClaudeMix.Schema);
                 case AiTarget.Master: return (ClaudeMaster.SystemPrompt, ClaudeMaster.Schema);
                 case AiTarget.Instrument: return (ClaudeInstrument.SystemPrompt, ClaudeInstrument.Schema);
@@ -172,22 +173,10 @@ namespace UniDAW.Composer
         public string PartLabel(int ch) =>
             s.Song != null && ch >= 0 && ch < s.Song.Channels ? State.ChannelName(ch) + Loc.T("・", " · ") + ClaudePrompt.PartName(s.Song, ch) : "";
 
-        /// <summary>下書きのひな形を選ぶ：対象を「曲の下書き」にして依頼欄にひな形を入れる。</summary>
-        public void UseDraftPreset(int index)
-        {
-            var presets = ClaudePrompt.DraftPresets;
-            if (index < 0 || index >= presets.Length) return;
-            SetOption(() =>
-            {
-                State.aiTarget = AiTarget.Draft;
-                State.aiPrompt = presets[index].brief;
-            });
-        }
         public void SetModel(int i) => SetOption(() => State.aiModel = Math.Max(0, Math.Min(ClaudePrompt.ModelIds.Length - 1, i)));
         public void SetPrompt(string text) => State.aiPrompt = text ?? "";
         public void SetLockBars(string text) => SetOption(() => State.aiLockBars = text ?? "");
         public void SetDraftAuto(bool on) => SetOption(() => State.aiDraftAuto = on);
-        public void SetDraftFinish(bool on) => SetOption(() => State.aiDraftFinish = on);
         public bool IsChannelLocked(int ch) => (State.aiLockChannels >> ch & 1) != 0;
         public void SetChannelLock(int ch, bool on) =>
             SetOption(() => State.aiLockChannels = on ? State.aiLockChannels | 1 << ch : State.aiLockChannels & ~(1 << ch));
@@ -235,10 +224,10 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song == null || s.CurrentPattern == null || Busy || r == null) return false;
             if (!Enabled || !s.CanEdit()) return false;
-            if (r.target == AiTarget.Draft || r.target == AiTarget.Section)
+            if (r.target == AiTarget.Section)
             {
                 if (AddressingComments) EndComments(null, false);
-                if (!StartDraft(song, r.text, r.target == AiTarget.Section)) return false;
+                if (!StartDraft(song, r.text)) return false;
                 ClearReview();
                 return true;
             }
@@ -372,9 +361,10 @@ namespace UniDAW.Composer
             ResetDiff();
         }
 
-        /// <summary>曲構成を頼む。after ≥ 0 なら、そのエントリの後ろに足すセクションを 1 つだけ頼む。</summary>
+        /// <summary>構成アレンジを頼む。after ≥ 0 なら、そのエントリの後ろに足すセクションを 1 つだけ頼む（プロンプトも替わる）。</summary>
         bool RequestStructure(Song song, AiRequest r, int after = -1) =>
-            Send(AiTarget.Structure, ClaudeStructure.BuildUserMessage(song, r.text, after), Loc.T("曲構成", "structure"),
+            Send(after >= 0 ? AiTarget.Section : AiTarget.Structure, ClaudeStructure.BuildUserMessage(song, r.text, after),
+                after >= 0 ? Loc.T("セクション", "section") : Loc.T("構成アレンジ", "rearrangement"),
                 SongStale(song),
                 () =>
                 {
@@ -678,6 +668,23 @@ namespace UniDAW.Composer
             }
         }
 
+        /// <summary>
+        /// 今の候補で決める：案を選んでいればそれを残し、原曲なら依頼前のまま、どちらも候補を捨てる（切り替えも差分も終わる）。
+        /// </summary>
+        public bool Confirm()
+        {
+            if (Busy || candidates.Count == 0) return false;
+            int chosen = Chosen;
+            string label = chosen >= 0 ? CandidateLabel(chosen) : null;
+            candidates.Clear();
+            candidateStats = null;
+            CheckSummary = null;
+            Chosen = -1;
+            ResetDiff();
+            SetStatus(label != null ? Loc.T($"{label}で決めました", $"Kept {label}") : Loc.T("案を捨てて、依頼前のままにしました", "Discarded the options and kept the original"), false);
+            return true;
+        }
+
         /// <summary>候補 i を書き込む（-1 で依頼前の内容に戻す）。それぞれ 1 つの Undo になる。</summary>
         public bool Choose(int i)
         {
@@ -714,7 +721,7 @@ namespace UniDAW.Composer
             return true;
         }
 
-        /// <summary>曲構成の候補 i（-1 は依頼前）にする：足したパターンを外し順序表を戻してから組み立てる（1 回の Undo）。</summary>
+        /// <summary>構成アレンジ・セクションの候補 i（-1 は依頼前）にする：足したパターンを外し順序表を戻してから組み立てる（1 回の Undo）。</summary>
         void ChooseStructure(int i)
         {
             string order = null;
@@ -727,7 +734,7 @@ namespace UniDAW.Composer
                 if (i < 0) return;
                 order = structureAfter >= 0
                     ? ClaudeStructure.AddSection(song, candidates[i].sections, change.patternCount, structureAfter, out structureEntry)
-                    : ClaudeStructure.Build(song, candidates[i].sections, change.patternCount);
+                    : ClaudeStructure.Arrange(song, candidates[i].sections);
             });
             // 順序表が組み直されたので開始位置は曲の頭へ（1 セクションなら、つながりを聴けるよう前のエントリから）
             if (s.Song != null)

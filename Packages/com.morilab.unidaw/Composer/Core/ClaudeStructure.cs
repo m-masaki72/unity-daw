@@ -6,15 +6,16 @@ using System.Text;
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// 曲構成（Intro / A メロ / B メロ / サビ…）の依頼文と、返ってきたセクション列を曲に組み立てる処理。
-    /// 新しいセクションは元のパターンを複製して名前とコードを付け、同じ名前は同じパターンを使い回し、順序表を並べ直す。
+    /// 曲の構成についての依頼文と、返答を曲に組み立てる処理。2 種類ある：
+    /// 構成アレンジ（今あるパターンだけで順序表を組み直す。並べ替え・繰り返し・転調、新しいパターンは作らない）と、
+    /// セクション（編集中のエントリの後ろに新しいセクションを 1 つ足す。パートは後で下書きが書く）。
     /// 既存のパターンの中身は変えない。通信はしない（テスト可能）。
     /// </summary>
     public static class ClaudeStructure
     {
-        public const int MaxSections = 32, MaxNameLength = 16;
+        public const int MaxSections = 32, MaxNameLength = 16, MaxEntries = 64;
 
-        const string SectionSchema =
+        const string SectionItemSchema =
             "{\"type\":\"object\",\"properties\":{" +
             "\"name\":{\"type\":\"string\"},\"source\":{\"type\":\"integer\"},\"bars\":{\"type\":\"integer\"}," +
             "\"chords\":{\"type\":\"string\"},\"transpose\":{\"type\":\"integer\"}}," +
@@ -22,24 +23,51 @@ namespace UniDAW.Composer
 
         const string CandidateSchema =
             "{\"type\":\"object\",\"properties\":{\"comment\":{\"type\":\"string\"}," +
-            "\"sections\":{\"type\":\"array\",\"items\":" + SectionSchema + "}}," +
+            "\"sections\":{\"type\":\"array\",\"items\":" + SectionItemSchema + "}}," +
             "\"required\":[\"comment\",\"sections\"],\"additionalProperties\":false}";
 
-        public const string Schema =
+        /// <summary>セクションの返答の形。</summary>
+        public const string SectionSchema =
             "{\"type\":\"object\",\"properties\":{\"candidates\":{\"type\":\"array\",\"items\":" + CandidateSchema + "}}," +
             "\"required\":[\"candidates\"],\"additionalProperties\":false}";
 
-        public const string SystemPrompt =
+        const string ArrangeItemSchema =
+            "{\"type\":\"object\",\"properties\":{\"pattern\":{\"type\":\"integer\"},\"transpose\":{\"type\":\"integer\"}}," +
+            "\"required\":[\"pattern\",\"transpose\"],\"additionalProperties\":false}";
+
+        const string ArrangeCandidateSchema =
+            "{\"type\":\"object\",\"properties\":{\"comment\":{\"type\":\"string\"}," +
+            "\"sections\":{\"type\":\"array\",\"items\":" + ArrangeItemSchema + "}}," +
+            "\"required\":[\"comment\",\"sections\"],\"additionalProperties\":false}";
+
+        /// <summary>構成アレンジの返答の形。</summary>
+        public const string ArrangeSchema =
+            "{\"type\":\"object\",\"properties\":{\"candidates\":{\"type\":\"array\",\"items\":" + ArrangeCandidateSchema + "}}," +
+            "\"required\":[\"candidates\"],\"additionalProperties\":false}";
+
+        /// <summary>構成アレンジ：今あるパターンだけで順序表を組み直す。</summary>
+        public const string ArrangePrompt =
             "You are an arrangement assistant inside UniDAW, a chiptune tracker. A song is a list of patterns (sections) and an order " +
-            "that plays them in sequence. You plan the song structure: which sections exist (intro, verse = Aメロ, pre-chorus = Bメロ, " +
-            "chorus = サビ, interlude = 間奏, bridge = Cメロ, outro...) and in what order they play.\n\n" +
-            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different structures, as many as the Options section of the request asks for " +
-            "(for example a short loop for a game, a full pop form, a build-up with a key change), best first. Each candidate has:\n" +
+            "that plays them in sequence. You rearrange the song: using ONLY the existing patterns, decide the order they play in, " +
+            "which ones repeat, and per-entry transposition. You never write notes and never create new patterns.\n\n" +
+            "Reply with JSON only, following the schema: an object whose candidates array holds clearly different arrangements, as many as the Options section of the request asks for " +
+            "(for example a tight game loop, a full form with repeats, a build-up with a key change on the last chorus), best first. Each candidate has:\n" +
             "- comment: one or two short sentences in Japanese explaining the plan and how the energy develops.\n" +
-            "- sections: the order, first to last. Repeat a section by repeating its exact name; every entry with the same name plays the " +
-            "same pattern. Each entry has:\n" +
-            "  - name: a short section name (at most 16 characters) such as Intro, Aメロ, Bメロ, サビ, 間奏, Outro. " +
-            "To play an existing pattern unchanged, use its exact listed name.\n" +
+            "- sections: the new order, first to last. Each entry has:\n" +
+            "  - pattern: the index of an existing pattern (from the Existing patterns list). The same index may appear many times.\n" +
+            "  - transpose: semitones for this entry only (for example +1 or +2 on the last chorus), usually 0.\n\n" +
+            "Use the pattern names and contents to tell their roles (intro, verse, chorus...). Avoid blank patterns unless the request asks for silence. " +
+            "Keep the song musically coherent: build contrast and energy over time, and make it loop or end naturally as the request asks.";
+
+        /// <summary>セクション：編集中のエントリの後ろに新しいセクションを 1 つ足す。</summary>
+        public const string SectionPrompt =
+            "You are an arrangement assistant inside UniDAW, a chiptune tracker. A song is a list of patterns (sections) and an order " +
+            "that plays them in sequence. You plan one new section (intro, verse = Aメロ, pre-chorus = Bメロ, " +
+            "chorus = サビ, interlude = 間奏, bridge = Cメロ, outro...) to add to the song.\n\n" +
+            "Reply with JSON only, following the schema: an object whose candidates array holds as many plans as the Options section of the request asks for, best first. Each candidate has:\n" +
+            "- comment: one or two short sentences in Japanese explaining the plan.\n" +
+            "- sections: one entry, the new section. It has:\n" +
+            "  - name: a short section name (at most 16 characters) such as Intro, Aメロ, Bメロ, サビ, 間奏, Outro.\n" +
             "  - source: for a new section, the index of the existing pattern to copy as its starting material (pick the closest in " +
             "role), or -1 to start empty. Ignored when the name is an existing pattern.\n" +
             "  - bars: length of a new section in 4/4 bars (usually 4 or 8). Ignored for existing patterns.\n" +
@@ -87,7 +115,7 @@ namespace UniDAW.Composer
                 if (p == null) continue;
                 var parts = Enumerable.Range(0, song.Channels).Select(ch => $"{song.ChannelName(ch)} {ChannelSummary(song, p, ch)}");
                 string chords = string.IsNullOrWhiteSpace(p.chords) ? "(none)" : p.chords.Trim();
-                string blank = IsBlank(p) ? " (blank placeholder: not material; its name and length need not be kept)" : "";
+                string blank = !IsBlank(p) ? "" : after >= 0 ? " (blank placeholder: not material; its name and length need not be kept)" : " (blank)";
                 sb.AppendLine($"{i}: {PatternName(song, i)}, {p.length} rows ({p.length / (double)(rpb * 4):0.#} bars), chords {chords}; {string.Join("; ", parts)}{blank}");
             }
             sb.AppendLine();
@@ -113,8 +141,8 @@ namespace UniDAW.Composer
                               "with a new name not used by the existing patterns; its parts will be filled in later.");
             }
             else
-                sb.AppendLine("Plan the structure of the whole song. Reuse the existing patterns where they fit (they are the material written so far) " +
-                              "and add new sections where the song needs them; new sections will be filled in later.");
+                sb.AppendLine("Rearrange the whole song using only the existing patterns above (refer to them by index): reorder, repeat and " +
+                              "transpose entries. Do not invent new sections; no notes are written.");
             sb.AppendLine();
             sb.AppendLine("## Request");
             sb.AppendLine(string.IsNullOrWhiteSpace(request) ? "(no specific request: a complete, natural song form)" : request.Trim());
@@ -162,53 +190,25 @@ namespace UniDAW.Composer
         }
 
         /// <summary>
-        /// セクション列を曲に組み立てる（パターンの追加と順序表の置き換え）。source は sourceCount 未満の既存パターンだけ有効。
-        /// 返り値は順序の表示（例 "Intro → Aメロ → サビ(+1)"）、組み立てられなければ null（曲は変えない）。
+        /// 構成アレンジ：エントリ列（パターン番号と転調）で順序表を置き換える。無いパターンの番号は飛ばし、パターンは足さない。
+        /// 返り値は順序の表示（例 "Intro → Aメロ → サビ(+1)"）、1 つも並べられなければ null（曲は変えない）。
         /// </summary>
-        public static string Build(Song song, IEnumerable<ClaudeReply.Section> sections, int sourceCount)
+        public static string Arrange(Song song, IEnumerable<ClaudeReply.Section> entries)
         {
-            var list = (sections ?? Enumerable.Empty<ClaudeReply.Section>()).Where(x => x != null).Take(MaxSections).ToList();
-            if (list.Count == 0 || song.patterns.Count == 0) return null;
-            int rowsPerBar = song.BarRows;
-            sourceCount = Math.Min(sourceCount, song.patterns.Count);
-            var byName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < song.patterns.Count; i++)
-            {
-                byName.TryAdd(PatternName(song, i), i);
-                byName.TryAdd("P" + i, i);
-            }
             var order = new List<int>();
             var transpose = new List<int>();
             var labels = new List<string>();
-            foreach (var sec in list)
+            foreach (var e in (entries ?? Enumerable.Empty<ClaudeReply.Section>()).Where(x => x != null))
             {
-                string name = (sec.name ?? "").Trim();
-                if (name.Length == 0) name = "Section";
-                if (name.Length > MaxNameLength) name = name.Substring(0, MaxNameLength);
-                if (!byName.TryGetValue(name, out int pi))
-                {
-                    var src = sec.source >= 0 && sec.source < sourceCount ? song.patterns[sec.source] : null;
-                    int len = sec.bars > 0 ? Math.Min(Pattern.MaxRows, Math.Min(sec.bars, Pattern.MaxRows) * rowsPerBar) : src?.length ?? song.patterns[0].length;
-                    var p = src != null ? src.Clone() : new Pattern(len, "", song.Channels);
-                    if (p.length != len) p.Resize(len);
-                    p.name = name;
-                    if (!string.IsNullOrWhiteSpace(sec.chords)) p.chords = sec.chords.Trim();
-                    song.patterns.Add(p);
-                    pi = song.patterns.Count - 1;
-                    byName[name] = pi;
-                }
-                else if (!order.Contains(pi) && IsBlank(song.patterns[pi]))
-                {
-                    // 空の仮置きパターンは枠として使い、長さとコードは依頼に合わせる
-                    var p = song.patterns[pi];
-                    if (sec.bars > 0) p.Resize(Math.Min(Pattern.MaxRows, Math.Min(sec.bars, Pattern.MaxRows) * rowsPerBar));
-                    if (!string.IsNullOrWhiteSpace(sec.chords)) p.chords = sec.chords.Trim();
-                }
-                int t = Math.Max(-12, Math.Min(12, sec.transpose));
+                if (order.Count >= MaxEntries) break;
+                int pi = e.pattern;
+                if (pi < 0 || pi >= song.patterns.Count || song.patterns[pi] == null) continue;
+                int t = Math.Max(-12, Math.Min(12, e.transpose));
                 order.Add(pi);
                 transpose.Add(t);
-                labels.Add(name + (t != 0 ? $"({t:+0;-0})" : ""));
+                labels.Add(PatternName(song, pi) + (t != 0 ? $"({t:+0;-0})" : ""));
             }
+            if (order.Count == 0) return null;
             song.order = order;
             song.orderTranspose = transpose;
             return string.Join(" → ", labels);

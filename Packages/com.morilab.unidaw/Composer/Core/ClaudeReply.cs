@@ -17,12 +17,12 @@ namespace UniDAW.Composer
             public int start, length, pitch;
         }
 
-        /// <summary>曲構成の 1 セクション（<see cref="ClaudeStructure"/>）。</summary>
+        /// <summary>セクション・構成アレンジの 1 エントリ（<see cref="ClaudeStructure"/>）。構成アレンジは pattern と transpose だけ使う。</summary>
         [Serializable]
         public sealed class Section
         {
             public string name, chords;
-            public int source = -1, bars, transpose;
+            public int source = -1, bars, transpose, pattern = -1;
         }
 
         [Serializable]

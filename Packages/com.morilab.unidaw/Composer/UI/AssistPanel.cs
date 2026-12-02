@@ -14,7 +14,7 @@ namespace UniDAW.Composer
     {
         readonly ComposerContext ctx;
         readonly SegmentedControl areaTabs;
-        readonly MenuChip channelChip, templateChip, historyChip, aiModelChip, aiBackendChip;
+        readonly MenuChip channelChip, historyChip, aiModelChip, aiBackendChip;
         readonly Label crumb, actionHelp;
         readonly Button[] actionButtons = new Button[AiAction.All.Length];
         string shownPlaceholder;
@@ -25,15 +25,16 @@ namespace UniDAW.Composer
         readonly VisualElement busyBox;
         static readonly string[] BusyFrames = { "●○○", "○●○", "○○●" };
         readonly VisualElement candBox, candTable, keyRow;
-        readonly Button candOriginal, candPrev, candNext;
-        readonly Label candName, candComment, checkInfo;
+        readonly Button[] candSegs = new Button[4];
+        readonly Button candConfirm;
+        readonly Label candComment, checkInfo;
         string shownTableKey;
         readonly VisualElement changeBox, changeList;
         readonly Label changeHead;
         string shownChangeKey;
         const int MaxChangeRows = 12;
         readonly Button draftNextButton;
-        readonly ToggleChip draftAutoChip, draftFinishChip;
+        readonly ToggleChip draftAutoChip;
         readonly ToggleChip[] lockChips;
         readonly TextField lockBars;
         readonly VisualElement draftRow, critiqueBox, nextRow;
@@ -114,13 +115,10 @@ namespace UniDAW.Composer
             aiCancel = new Button(C.Cancel) { text = Loc.T("中止", "Cancel"), tooltip = Loc.T("Claude への依頼を取り消す", "Cancel the request to Claude") };
             historyChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Enumerable.Range(0, C.HistoryCount).Select(C.HistoryLabel).ToArray(), -1, i => { C.UseHistory(i); Refresh(); }),
                 Loc.T("前に頼んだ操作と言葉を依頼欄に戻す（送りはしない）", "Put an earlier action and request back in the box (does not send)")) { Text = Loc.T("履歴", "History") };
-            templateChip = new MenuChip(a => ctx.ShowChoiceMenu(a, ClaudePrompt.DraftPresets.Select(p => p.name).ToArray(), -1, i => { C.UseDraftPreset(i); Refresh(); }),
-                Loc.T("曲の下書きのひな形（ボス戦・フィールドなど）。選ぶと依頼欄に入る。書き足してから頼んでよい", "Song draft templates (boss battle, overworld, ...). Picking one fills the request box; edit it before sending if you like")) { Text = Loc.T("ひな形", "Template") };
             sendRow.Add(aiSend);
             sendRow.Add(aiLater);
             sendRow.Add(aiCancel);
             sendRow.Add(historyChip);
-            sendRow.Add(templateChip);
             aiStatus = Info();
             ai.Add(aiStatus);
 
@@ -141,29 +139,40 @@ namespace UniDAW.Composer
             draftRow = Row(ai);
             draftNextButton = new Button(() => { C.DraftNext(); ctx.FocusMain(); }) { text = Loc.T("次へ ▶", "Next ▶"), tooltip = Loc.T("いまの案で決めて、下書きの次の段を頼む", "Keep this option and ask for the next draft step") };
             draftAutoChip = new ToggleChip(Loc.T("おまかせ", "Auto"), C.SetDraftAuto, Loc.T("オン：最後まで自動で進める / オフ：段ごとに書けた内容を聴いて「次へ」", "On: run to the end automatically / Off: listen to each step, then Next"));
-            draftFinishChip = new ToggleChip(Loc.T("仕上げまで", "Finish"), C.SetDraftFinish, Loc.T("オン：下書きの後、続けてミックス・マスタリング・講評まで頼む", "On: after the draft, also ask for mix, mastering and critique"));
             draftRow.Add(draftNextButton);
             draftRow.Add(draftAutoChip);
-            draftRow.Add(draftFinishChip);
             draftInfo = Info();
             ai.Add(draftInfo);
 
-            // ---- 案：‹ 案 n / 3 › と元に戻す・試聴
+            // ---- 案：原曲・1・2・3 の色違いボタン、確定、試聴
             candBox = new VisualElement();
             candBox.AddToClassList("cd-assist-cands");
             ai.Add(candBox);
             var candRow = Row(candBox);
-            candOriginal = new Button(() => { C.Choose(-1); ctx.FocusMain(); }) { text = Loc.T("元に戻す", "Original"), tooltip = Loc.T("依頼前の内容に戻す", "Back to before the request") };
-            candPrev = new Button(() => { C.Choose(Math.Max(0, C.Chosen - 1)); ctx.FocusMain(); }) { text = "‹", tooltip = Loc.T("前の案（Ctrl+Alt+←）", "Previous option (Ctrl+Alt+Left)") };
-            candName = ComposerContext.StyledLabel("", "cd-assist-cand-name");
-            candNext = new Button(() => { C.Choose(Math.Min(C.CandidateCount - 1, C.Chosen + 1)); ctx.FocusMain(); }) { text = "›", tooltip = Loc.T("次の案（Ctrl+Alt+→）", "Next option (Ctrl+Alt+Right)") };
-            candOriginal.AddToClassList("cd-assist-cand");
-            candPrev.AddToClassList("cd-assist-cand");
-            candNext.AddToClassList("cd-assist-cand");
-            candRow.Add(candOriginal);
-            candRow.Add(candPrev);
-            candRow.Add(candName);
-            candRow.Add(candNext);
+            var segs = new VisualElement();
+            segs.AddToClassList("cd-assist-segs");
+            for (int i = 0; i < candSegs.Length; i++)
+            {
+                int k = i - 1;
+                var b = new Button(() => { C.Choose(k); ctx.FocusMain(); })
+                {
+                    text = k < 0 ? Loc.T("原曲", "Orig") : (k + 1).ToString(),
+                    tooltip = k < 0 ? Loc.T("依頼前の内容（Ctrl+Alt+←→ で切り替え）", "Before the request (Ctrl+Alt+Left/Right to switch)")
+                        : Loc.T("この案を書き込む（Ctrl+Alt+←→ で切り替え）", "Write this option in (Ctrl+Alt+Left/Right to switch)"),
+                };
+                b.AddToClassList("cd-assist-seg");
+                b.AddToClassList("seg-" + i);
+                candSegs[i] = b;
+                segs.Add(b);
+            }
+            candRow.Add(segs);
+            candConfirm = new Button(() => { C.Confirm(); ctx.FocusMain(); })
+            {
+                text = Loc.T("確定", "Confirm"),
+                tooltip = Loc.T("選んでいる案で決める（原曲なら案を捨てて元に戻す）", "Keep the selected option (on Orig, discard the options and keep the original)"),
+            };
+            candConfirm.AddToClassList("cd-assist-confirm");
+            candRow.Add(candConfirm);
             candRow.Add(new Button(() => { ctx.Transport.PlayPatternFrom(C.AuditionRow); ctx.FocusMain(); }) { text = Loc.T("▶ 試聴", "▶ Preview"), tooltip = Loc.T("提案した範囲の頭からパターンを鳴らす", "Play the pattern from the start of the suggested range") });
             candComment = Info();
             candBox.Add(candComment);
@@ -284,6 +293,7 @@ namespace UniDAW.Composer
                 int k = i;
                 var row = new Button(() => { C.Choose(k); ctx.FocusMain(); }) { tooltip = C.CandidateComment(k) };
                 row.AddToClassList("cd-assist-table-row");
+                row.AddToClassList("seg-" + Math.Min(k + 1, 3));
                 row.EnableInClassList("on", k == C.Chosen);
                 row.SetEnabled(!C.Busy);
                 row.Add(ComposerContext.StyledLabel(C.CandidateLabel(k), "cd-assist-table-name"));
@@ -380,7 +390,7 @@ namespace UniDAW.Composer
             aiPrompt.SyncValue(st.aiPrompt);
             aiSend.text = C.Busy ? Loc.T("Claude が考え中…", "Claude is thinking…")
                 : Loc.T("Claude に頼む：", "Ask Claude: ") + C.Action.Name;
-            aiSend.tooltip = st.aiTarget == AiTarget.Draft || st.aiTarget == AiTarget.Section
+            aiSend.tooltip = st.aiTarget == AiTarget.Section
                 ? Loc.T("曲の内容と頼みごとを送り、1 つのプランで順に書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write it in step by step with one plan (Ctrl+Z undoes)")
                 : Loc.T("曲の内容と頼みごとを送り、3 案を書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write 3 options in (Ctrl+Z undoes)");
             aiSend.SetEnabled(!C.Busy);
@@ -389,29 +399,29 @@ namespace UniDAW.Composer
             aiCancel.SetEnabled(C.CanCancel);
             Show(aiCancel, !C.Busy);
             historyChip.SetEnabled(!C.Busy && C.HistoryCount > 0);
-            Show(templateChip, st.aiTarget == AiTarget.Draft);
             aiStatus.text = C.Status;
             aiStatus.EnableInClassList("error", C.StatusIsError);
             Show(aiStatus, !C.Busy && !string.IsNullOrEmpty(C.Status));
             TickBusy();
 
-            bool draftUi = C.Drafting || st.aiTarget == AiTarget.Draft || st.aiTarget == AiTarget.Section;
-            Show(draftRow, draftUi);
-            Show(draftFinishChip, C.Drafting ? !C.DraftingSection : st.aiTarget == AiTarget.Draft);
+            Show(draftRow, C.Drafting || st.aiTarget == AiTarget.Section);
             draftNextButton.SetEnabled(C.Drafting && !C.Busy);
             draftAutoChip.Value = st.aiDraftAuto;
-            draftFinishChip.Value = st.aiDraftFinish;
             draftInfo.text = C.DraftProgress;
             Show(draftInfo, C.Drafting);
             RefreshCritique();
 
             int n = C.CandidateCount, chosen = C.Chosen;
             Show(candBox, n > 0);
-            candOriginal.SetEnabled(!C.Busy && chosen >= 0);
-            candOriginal.EnableInClassList("on", chosen < 0);
-            candPrev.SetEnabled(!C.Busy && chosen > 0);
-            candNext.SetEnabled(!C.Busy && chosen < n - 1);
-            candName.text = chosen >= 0 ? $"{C.CandidateLabel(chosen)} / {n}" : Loc.T($"元 / {n}", $"Orig / {n}");
+            for (int i = 0; i < candSegs.Length; i++)
+            {
+                var b = candSegs[i];
+                Show(b, i - 1 < n);
+                b.SetEnabled(!C.Busy);
+                b.EnableInClassList("on", i - 1 == chosen);
+                if (i > 0) b.text = n == 1 ? Loc.T("案", "Option") : i.ToString();
+            }
+            candConfirm.SetEnabled(!C.Busy);
             candComment.text = chosen >= 0 ? C.CandidateComment(chosen) : "";
             Show(candComment, chosen >= 0 && !string.IsNullOrEmpty(candComment.text));
             RefreshTable();

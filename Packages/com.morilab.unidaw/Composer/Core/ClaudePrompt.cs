@@ -15,8 +15,8 @@ namespace UniDAW.Composer
     public static class ClaudePrompt
     {
         public static string[] TargetNames => Loc.English ? TargetNamesEn : TargetNamesJa;
-        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "曲構成", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション" };
-        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Structure", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section" };
+        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "構成アレンジ", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション" };
+        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Rearrange", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section" };
 
         /// <summary>ノートかコードを書く依頼か（範囲・チャンネルを持つ）。</summary>
         public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords;
@@ -56,28 +56,6 @@ namespace UniDAW.Composer
             return t == AiTarget.Melody ? part : t == AiTarget.MelodyAndChords ? part + Loc.T("＋コード", " + Chords") : TargetNames[(int)t];
         }
 
-        /// <summary>曲の下書きの依頼文のひな形（名前, 依頼文）。</summary>
-        public static (string name, string brief)[] DraftPresets => Loc.English ? DraftPresetsEn : DraftPresetsJa;
-        static readonly (string, string)[] DraftPresetsJa =
-        {
-            ("ボス戦（速い・激しい）", "ボス戦の曲。BPM 160 前後、ニ短調。ベースは 16 分で刻み、リードは速いフレーズで畳みかける。ドラムはキックとスネアを強く、フィルを多めに。イントロ短め → A → B（転調して盛り上げ）→ A に戻ってループ"),
-            ("フィールド（明るい）", "冒険のフィールド曲。BPM 140、ト長調。前向きで覚えやすいメロディ、ハモリは 3 度下、ベースはルートと 5 度で跳ねる。イントロ・A・B・サビでループ"),
-            ("町（のどか）", "のどかな町の曲。BPM 110、ヘ長調。ゆったりした 3 拍子っぽい揺れ、ハモリはアルペジオ、ドラムは控えめ。A・B の繰り返しでループ"),
-            ("ダンジョン（不穏）", "地下ダンジョンの曲。BPM 100、ホ短調。半音の動きと減和音で不穏に、ベースは低くうねる。メロディは少なめ、ドラムは間を空けて。A・B でループ"),
-            ("タイトル画面", "ゲームのタイトル画面の曲。BPM 120、ハ長調。壮大で期待感のある主題、終盤に盛り上げ。イントロ・主題・展開でループ"),
-            ("勝利ファンファーレ", "戦闘勝利のファンファーレ。BPM 150、変ロ長調。短く華やかに 4 小節、最後は主和音で伸ばして終わる（ループしない）"),
-            ("ゲームオーバー", "ゲームオーバーの曲。BPM 80、イ短調。下降するメロディで切なく、4〜8 小節で静かに終わる（ループしない）"),
-        };
-        static readonly (string, string)[] DraftPresetsEn =
-        {
-            ("Boss battle (fast, fierce)", "Boss battle theme. About BPM 160, D minor. 16th-note driving bass, fast relentless lead phrases. Strong kick and snare with plenty of fills. Short intro → A → B (modulate up to build) → back to A and loop"),
-            ("Overworld (bright)", "Adventure overworld theme. BPM 140, G major. Upbeat, catchy melody, harmony a third below, bass bouncing on root and fifth. Intro, verse, bridge, chorus, then loop"),
-            ("Town (peaceful)", "Peaceful town theme. BPM 110, F major. Relaxed lilting feel, arpeggiated harmony, light drums. Repeat A and B and loop"),
-            ("Dungeon (ominous)", "Underground dungeon theme. BPM 100, E minor. Chromatic motion and diminished chords, low rolling bass. Sparse melody, drums with space. A and B, then loop"),
-            ("Title screen", "Game title screen theme. BPM 120, C major. Grand, hopeful main theme building toward the end. Intro, theme, development, then loop"),
-            ("Victory fanfare", "Battle victory fanfare. BPM 150, B-flat major. Short and bright, 4 bars, ending on a held tonic chord (no loop)"),
-            ("Game over", "Game over theme. BPM 80, A minor. Sad descending melody, ends quietly in 4-8 bars (no loop)"),
-        };
         public static readonly string[] ModelIds = { "claude-opus-5-5", "claude-sonnet-5-5" };
         public static string[] ModelNames => Loc.English ? ModelNamesEn : ModelNamesJa;
         static readonly string[] ModelNamesJa = { "Opus 5.5（高品質）", "Sonnet 5.5（速い）" };

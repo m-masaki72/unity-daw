@@ -751,13 +751,29 @@
 .cd-arrange-start { position: absolute; top: 0; bottom: 0; width: 1px; background-color: rgba(102, 255, 153, 0.75); }
 .cd-arrange-drop { position: absolute; top: 18px; bottom: 0; width: 2px; background-color: rgb(255, 210, 90); }
 
-.cd-assist-cand { min-width: 34px; }
 /* 対象の区分とパンくず、案の切り替え */
 .cd-assist-areas { margin: 2px 0 4px 0; }
 .cd-assist-crumb { margin-bottom: 2px; }
 .cd-assist-crumb-text { flex-shrink: 1; margin-top: 0; color: rgb(190, 200, 225); }
 .cd-assist-cands { margin-top: 6px; padding: 4px 6px; border-width: 1px; border-radius: 3px; border-color: rgb(58, 62, 74); background-color: rgb(36, 38, 48); }
-.cd-assist-cand-name { min-width: 56px; -unity-text-align: middle-center; -unity-font-style: bold; color: rgb(220, 224, 240); }
+/* 案のボタン：原曲は灰、1・2・3 は青・緑・橙。選んでいるものは明るく */
+.cd-assist-segs { flex-direction: row; margin-right: 6px; }
+.cd-assist-seg { min-width: 34px; margin: 0; border-radius: 0; border-width: 1px; border-left-width: 0; -unity-font-style: bold; color: rgb(200, 204, 216); }
+.cd-assist-seg.seg-0 { border-left-width: 1px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+.cd-assist-segs > .cd-assist-seg:last-child { border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+.cd-assist-seg.seg-0 { background-color: rgb(58, 60, 68); border-color: rgb(90, 92, 102); }
+.cd-assist-seg.seg-1 { background-color: rgb(38, 56, 92); border-color: rgb(70, 104, 170); }
+.cd-assist-seg.seg-2 { background-color: rgb(34, 72, 52); border-color: rgb(66, 140, 96); }
+.cd-assist-seg.seg-3 { background-color: rgb(84, 56, 30); border-color: rgb(170, 112, 56); }
+.cd-assist-seg.on { color: rgb(255, 255, 255); }
+.cd-assist-seg.seg-0.on { background-color: rgb(120, 124, 136); border-color: rgb(180, 184, 196); }
+.cd-assist-seg.seg-1.on { background-color: rgb(62, 110, 220); border-color: rgb(140, 180, 255); }
+.cd-assist-seg.seg-2.on { background-color: rgb(50, 160, 92); border-color: rgb(130, 225, 160); }
+.cd-assist-seg.seg-3.on { background-color: rgb(214, 124, 40); border-color: rgb(255, 190, 120); }
+.cd-assist-confirm { -unity-font-style: bold; }
+.cd-assist-table-row.seg-1 .cd-assist-table-name { color: rgb(130, 170, 255); }
+.cd-assist-table-row.seg-2 .cd-assist-table-name { color: rgb(120, 215, 150); }
+.cd-assist-table-row.seg-3 .cd-assist-table-name { color: rgb(255, 170, 90); }
 /* 案ごとの数値の表 */
 /* AI の差分：ミキサー・マスターの値、アレンジ帯 */
 .cd-knob .cd-knob-val.ai-diff, .cd-strip-db.ai-diff, .cd-send-val.ai-diff { color: rgb(255, 170, 90); }
@@ -792,7 +808,6 @@
     background-color: rgb(28, 30, 36); border-width: 1px; border-color: rgb(78, 84, 100); border-radius: 3px;
 }
 .cd-tooltip > Label { white-space: normal; color: rgb(220, 224, 232); font-size: 11px; }
-.cd-assist-cand.on { background-color: rgb(62, 86, 150); border-color: rgb(90, 124, 210); color: rgb(255, 255, 255); }
 
 /* 名前を聞く画面（ゲーム内の書き出し等） */
 .cd-prompt-card { width: 420px; max-width: 100%; }

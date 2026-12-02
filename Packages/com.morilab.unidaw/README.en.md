@@ -197,7 +197,7 @@ Used from the **Tools** tab of the right zone. Everything can be undone with Ctr
 
 ## Suggestions from Claude (Assist tab, Claude Code or an API key)
 Sends words like "make it chorus-like" or "sad and slow" together with the song (key, chords, each channel's notes, the previous pattern) to Claude,
-and gets a **melody** (the bars and channel of the AI Edit Range), a **chord progression** or **both**.
+and gets a **melody** (the bars and channel of the AI Edit Range), or ideas for the song structure, sounds and mix.
 While Claude is thinking, the right zone shows moving dots, the elapsed seconds and a Cancel button.
 The sound chip (Famicom / Game Boy, DPCM, VRC6 / N163) and each channel's type are sent too, so expansion channels can be asked for as well (they are written as extra-colour parts; DPCM cannot be written).
 Every request starts with a chiptune craft reference (principles such as rhythm first, rests and open voicing; implied harmony on few channels via the Famichord, fast arpeggios, echo and channel sharing; game-music progressions; motif development; triangle bass; drum priority and grooves; instrument macro recipes; mixing; scene recipes and loop form) and one example pattern packed with these techniques. Over an API key this shared part and the system prompt get a 1-hour prompt cache, so later requests are cheaper and faster (the Console shows the tokens used as `[UniDAW] Claude input …, cache read …`).
@@ -205,21 +205,19 @@ The request follows the role of the cursor's channel: a bass channel asks for a 
 The channel with the cursor is the target, in the tracker and the piano roll alike.
 "Ask Claude" in the Assist tab runs top to bottom: **target → what it can do → ask in words → ideas**.
 - **Target**: pick an area (Part / Song / Sound / Mix) and a breadcrumb appears below it (e.g. `Pulse 2 · Sub › Pattern "A" › bar 1-2`). Part works on the channel of the AI Edit Range and Sound on the cursor channel; the channel chip picks another one (and moves the cursor and the range; × clears the range). With the mixer, Master or an instrument open in the lower zone, a button such as "Match the open view: Mix" appears and switches to that target when pressed (it never switches on its own)
-- **What it can do**: buttons per area (Part: Write, Vary, Chords, + Chords / Song: Section, Draft, Structure, Critique / Sound: Design, Tweak / Mix: Mix, Mastering). The selected one explains what will happen
+- **What it can do**: buttons per area (Part: New, Variation / Song: Section, Rearrange, Critique / Sound: Design, Tweak / Mix: Mix, Mastering). The selected one explains what will happen. New writes the range from scratch; Variation writes another version that keeps the feel and movement of the current notes
 - **Ask in words**: the request box shows an example for each action and may be left empty. "History" puts an earlier action and request back (10 entries, until the window is closed). For part requests, "Later" saves the request text as a bar comment on the first bar of the place
-- **Ideas**: three ideas come back and the first is written in. Switch with `‹ #1 / 3 ›` (Ctrl+Alt+←→), "Original" returns to before the request, and "▶ Preview" plays from the start of the requested range. The status bar also tells you when a reply arrives. To change something, edit the request box and ask again (song drafts and sections get one idea)
-- **Diff and changes list**: the differences between the idea and the version before the request show in the tracker, step and piano roll views (added notes green, removed red, changed orange; the piano roll draws removed notes and old positions dotted). Press **Tab** while playing to switch between before and the idea; the diff stays visible while the earlier version plays. The changes list under the ideas offers "Keep" (clear the mark) and "Reject" (put just that item back; rejections survive switching back with Tab) per item, and "Accept All" closes the diff. Mix, master, sound and structure changes are one item each
-- **Mix and other diffs**: mixer and master faders and knobs show an orange mark at the value being compared against (the version before the request while the idea plays, the idea while Tab plays the earlier version), and volume shows the difference under the dB. The instrument editor overlays the earlier macro and wave shapes in faint orange, structure ideas mark added arrangement blocks green and show removed ones as struck-through ghosts, and the arrangement view also puts an orange band on top of blocks the idea touched
+- **Ideas**: three ideas come back and the first is written in. Pick one directly with the coloured buttons "Orig · 1 · 2 · 3" (Ctrl+Alt+←→ also steps through them), and "▶ Preview" plays from the start of the requested range. "Confirm" settles on the current choice and closes the ideas (1-3 keeps that idea; Orig discards them and keeps the song as before the request). The status bar also tells you when a reply arrives. To change something, edit the request box and ask again (sections get one idea, with the buttons "Orig · Option")
+- **Diff and changes list**: the differences between the idea and the version before the request show in the tracker, step and piano roll views (added notes green, removed red, changed orange; the piano roll draws removed notes and old positions dotted). Press **Tab** while playing to switch between before and the idea; the diff stays visible while the earlier version plays. The changes list under the ideas offers "Keep" (clear the mark) and "Reject" (put just that item back; rejections survive switching back with Tab) per item, and "Accept All" closes the diff. Mix, master, sound and rearrangement changes are one item each
+- **Mix and other diffs**: mixer and master faders and knobs show an orange mark at the value being compared against (the version before the request while the idea plays, the idea while Tab plays the earlier version), and volume shows the difference under the dB. The instrument editor overlays the earlier macro and wave shapes in faint orange, rearrangement ideas mark added arrangement blocks green and show removed ones as struck-through ghosts, and the arrangement view also puts an orange band on top of blocks the idea touched
 
 Locked channels / bars, model, connection and the API key are folded under "Settings". Suggestions are written to the pattern and channel you asked about, so you can move the cursor while waiting for the reply. 
 
 **AI Edit Range**: part requests rewrite only this range (whole bars, one channel, one pattern). Without a range, parts cannot be requested. Make it in the blue lane under the ruler of the piano roll and the arrange view (labeled "AI" at its left), or left of the row numbers in the tracker (the lane shows only while the Assist tab is open): drag on an empty spot to create it, drag an edge to resize it by bars, drag the middle to move it, right-click to clear it. It stays when the cursor moves and glows blue in each view (fainter when it is on another channel). "AI Edit Range from here" in the bar right-click menu sets 1 / 2 / 4 bars, and "Clear AI Edit Range" removes it.
-With Draft selected, "Template" fills the song-draft request box with a brief for a boss battle, field, town, dungeon, title screen, victory fanfare or game over (edit it before sending if you like).
-**Structure** looks at the existing patterns and proposes sections such as Intro, Verse, Pre-chorus, Chorus, Interlude and Outro, plus an order (with key changes).
-New sections copy the closest existing pattern and get their bar count and chord progression; existing patterns are reused as they are.
-Switch between ideas and the state before the request with ‹ › or Ctrl+Alt+←→, then fill the sections with melody / bass / drum suggestions.
+**Rearrange** rebuilds the order from the existing patterns only (reordering, repeats and per-entry transposition). It writes no new notes or patterns, and leaves blank patterns out unless asked.
+Compare the ideas and the state before the request with "Orig · 1 · 2 · 3" or Ctrl+Alt+←→. To get a new section, add one at a time with **Section**.
 **Mix** looks at what each channel plays and the current mixer, and proposes three settings for volume, pan, EQ, DUCK, delay / reverb sends and the sidechain.
-Compare them with ‹ › or Ctrl+Alt+←→; mute / solo are left as they are.
+Compare them with "Orig · 1 · 2 · 3" or Ctrl+Alt+←→; mute / solo are left as they are.
 **Mastering** (or "3 ideas from AI" in the Master tab) first analyzes the song without the master chain, then sends loudness, peak, bands, correlation, per-channel levels and observations,
 and gets three master chains (EQ, width, compressor, limiter). Each returned idea has its gain matched to the target loudness before it is written, so you compare tone without being fooled by level.
 **Design** (Sound) proposes three versions of the four macros (volume, arpeggio, duty, pitch) of the instrument used on the cursor's channel, fitted to the tempo and ticks per second (values are clamped, at most 64 steps).
@@ -230,19 +228,13 @@ Suggestions are written straight into the song and can be undone with Ctrl+Z. Th
 Choose **Section**, write the section you want in the request box (e.g. chorus, lifting from the current bridge) and send it.
 It adds one new pattern after the entry being edited (or uses the edited pattern if it is a blank placeholder) and writes melody → harmony → bass → drums.
 It continues from the previous section's melody and chords, so you can build a song a section at a time: write the verse and then decide what comes next, or add a chorus that follows the current bridge.
-"Auto" and "Cancel" work as in the song draft; the finishing steps (mix onwards) are not run.
+Channels that already have notes and locked channels are skipped.
 
-### Song draft
-Choose **Song draft**, write an outline in the request box (e.g. a bright field theme, BPM 150, intro, verse, pre-chorus, chorus) and send it.
-It builds the structure → then, for each section in the order, melody (melody + chords if there are no chords) → harmony → bass → drums.
-Melodies of later sections get the first melody attached so the motifs match. Channels that already have notes are skipped.
-
-- **Auto** (default): runs to the end on its own. Turn it off to listen to each step and advance with "Next ▶". Each draft step gets one idea
-- **Finish**: also asks for mix → mastering → review after the draft (three more requests to Claude). Continue fixing from the review's "next steps"
+- **Auto** (default): runs to the end on its own. Turn it off to listen to each step and advance with "Next ▶". Each step gets one idea
 - "Cancel" keeps everything written so far. Each step's write is one Undo
 
 ### Locking
-- **Lock**: turn on a channel chip (Pulse1 to Noise) and that channel won't be rewritten (drafts skip it too).
+- **Lock**: turn on a channel chip (Pulse1 to Noise) and that channel won't be rewritten (sections skip it too).
   Enter bars (1-based within the pattern, like `1, 3-4`) to keep the notes in those bars, cut notes that would run into them, and have the rest written to connect
 
 ### Bar comments and fixing them in one go
@@ -258,7 +250,7 @@ Melodies of later sections get the first melody attached so the motifs match. Ch
 ### Automatic check and comparing ideas
 - **Automatic check and re-ask**: melody, bass, drum and chord replies are checked before they are written (no notes, starts outside the row range, two notes on one row, pitch outside the channel range / drum keys, notes in locked bars, more than 30% out-of-key notes, unreadable chords, an idea identical to an earlier one).
   If anything is found, Claude is asked once to fix it, with its previous answer and the problems attached; if the problems don't go down, the first answer is used. A line "Automatic check: found N, re-asked → M left" appears under the result
-- **Per-idea stats**: under ‹ ›, a table shows each idea's note count, in-key share, range, number of note lengths and rest share (drums: kick / snare / hat counts; chords: chord count). Click a row to switch to that idea
+- **Per-idea stats**: under the idea buttons, a table shows each idea's note count, in-key share, range, number of note lengths and rest share (drums: kick / snare / hat counts; chords: chord count). Click a row to switch to that idea
 
 - The "Connection" chip chooses the route. **Auto** (default) uses the API if there is an API key, otherwise the local Claude Code
 - **Claude Code**: runs the installed `claude` command as `claude -p`. No API key needed; it uses the account logged into Claude Code (subscription etc.).
@@ -343,7 +335,7 @@ Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.AiSmo
 Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.CompilePlayer [-unidawOut Temp/UniDAWPlayerCompile]
 Unity.exe -batchmode -projectPath . -executeMethod UniDAW.Editor.UniDAWCli.BuildPlayerSmoke [-unidawOut Builds/UniDAWPlayerSmoke] [-unidawData song folder]
 ```
-`AiSmoke` runs the AI assistance end to end with the local Claude Code (`claude -p`) (draft → melody with locks → instrument → review → next steps). It logs the requests and replies and saves the song.
+`AiSmoke` runs the AI assistance end to end with the local Claude Code (`claude -p`) (section → melody with locks → instrument → review → next steps). It logs the requests and replies and saves the song.
 `CompilePlayer` compiles only the scripts for players (without UNITY_EDITOR) to check that `UniDAW.Composer` builds without editor APIs (exit code 1 on failure).
 `BuildPlayerSmoke` creates a scene with only the in-game DAW (`Assets/_Smoke/PlayerSmoke.unity`) and builds a Windows player. On launch it copies the song "Player Smoke" into the Songs folder and opens it, so if that .json appears and Player.log has no exceptions, it started fine (Temp is cleared when the editor quits, so don't use it as the output).
 
