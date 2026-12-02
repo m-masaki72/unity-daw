@@ -304,6 +304,8 @@ namespace UniDAW.Composer
             editorHeader.Refresh(cur);
             statusBar.Refresh();
             ApplyLayout();
+            // AI 範囲の帯（ルーラー下・トラッカーの行番号の左）は Assist タブを開いているときだけ
+            EnableInClassList("ai-off", !(visible.right && state.rightTab == RightTab.Assist && Assist.Claude.Enabled));
             if (!has) return;
             if (visible.lower) lowerZone.Refresh();
             if (visible.band) arrangeBand.Refresh();

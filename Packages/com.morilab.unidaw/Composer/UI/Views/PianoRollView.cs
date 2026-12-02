@@ -113,13 +113,14 @@ namespace UniDAW.Composer
             rulerRow.Add(rulerPad);
             var rulerClip = new VisualElement();
             rulerClip.AddToClassList("cd-roll-ruler-clip");
-            ruler = new VisualElement { tooltip = Loc.T("クリック／ドラッグで再生開始位置を置く（再生中はそこへ飛ぶ）。右クリックで小節メニュー（固定・コメント・Claude に頼む）", "Click or drag to set the play start (jumps there while playing). Right-click for the bar menu (lock, comment, ask Claude)") };
+            ruler = new VisualElement { tooltip = AiRangeDrag.RulerTooltip + Loc.T("。ドラッグでも動かせる（再生中はそこへ飛ぶ）。右クリックで小節メニュー", ". Drag works too (jumps there while playing). Right-click for the bar menu") };
             ruler.AddToClassList("cd-roll-ruler");
             ruler.generateVisualContent += DrawRuler;
             ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);
             ruler.RegisterCallback<PointerMoveEvent>(OnRulerMove);
             ruler.RegisterCallback<PointerUpEvent>(OnRulerUp);
             ruler.RegisterCallback<PointerCaptureOutEvent>(_ => rulerPointer = -1);
+            ruler.RegisterCallback<PointerLeaveEvent>(_ => SetRulerHover(-1f));
             aiLane = new AiRangeLane(ctx, LocateRange, RangeX);
             ruler.Add(aiLane);
             rulerClip.Add(ruler);
@@ -376,8 +377,19 @@ namespace UniDAW.Composer
             ctx.Session.SetStartRow(Mathf.FloorToInt(e.localPosition.x / CellW));
         }
 
+        float rulerHover = -1f;
+
+        /// <summary>ルーラーのホバー位置（px、-1 で無し）。影線を描き直す。</summary>
+        void SetRulerHover(float x)
+        {
+            if (x == rulerHover) return;
+            rulerHover = x;
+            ruler.MarkDirtyRepaint();
+        }
+
         void OnRulerMove(PointerMoveEvent e)
         {
+            SetRulerHover(e.target == ruler ? e.localPosition.x : -1f);
             if (e.pointerId != rulerPointer) return;
             ctx.Session.SetStartRow(Mathf.FloorToInt(e.localPosition.x / CellW));
         }

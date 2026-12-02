@@ -22,7 +22,19 @@ namespace UniDAW.Composer
         Action cancel;
         int requestId;
 
-        public bool Busy { get; private set; }
+        public bool Busy
+        {
+            get => busy;
+            private set
+            {
+                if (value && !busy) BusySince = DateTime.UtcNow;
+                busy = value;
+            }
+        }
+        bool busy;
+
+        /// <summary>考え始めた時刻（UTC。経過秒の表示用）。</summary>
+        public DateTime BusySince { get; private set; }
         // 返答待ちの依頼の範囲（ノートの依頼のときだけ IsTrack）
         AiScope pendingScope = AiScope.Whole;
         /// <summary>直近の状態（表示用）。</summary>

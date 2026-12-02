@@ -201,7 +201,7 @@ namespace UniDAW.Composer
         [NonSerialized] public bool keyHelpOpen;
         /// <summary>左（パターン一覧）・右（インスペクター）パネルの開閉と、ドラッグで決めた大きさ。</summary>
         public bool leftOpen = true, rightOpen = true;
-        public float leftWidth = 150f, rightWidth = 270f, lowerHeight = 230f;
+        public float leftWidth = 150f, rightWidth = 300f, lowerHeight = 230f;
         public const float MinSideWidth = 120f, MaxSideWidth = 480f, MinLowerHeight = 90f, MaxLowerHeight = 600f;
         /// <summary>上部のアレンジ帯の開閉と高さ。</summary>
         public bool bandOpen = true;

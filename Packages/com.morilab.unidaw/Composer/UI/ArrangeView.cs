@@ -82,8 +82,10 @@ namespace UniDAW.Composer
             ruler = new VisualElement();
             ruler.AddToClassList("cd-arrange-ruler");
             ruler.generateVisualContent += DrawRuler;
-            ruler.tooltip = Loc.T("クリック：その位置を再生開始位置にする", "Click: set the playback start here");
+            ruler.tooltip = AiRangeDrag.RulerTooltip;
             ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);
+            ruler.RegisterCallback<PointerMoveEvent>(e => SetRulerHover(e.target == ruler ? e.localPosition.x : -1f));
+            ruler.RegisterCallback<PointerLeaveEvent>(_ => SetRulerHover(-1f));
             aiLane = new AiRangeLane(ctx, LocateRange, RangeX);
             ruler.Add(aiLane);
             canvas.Add(ruler);
@@ -353,6 +355,28 @@ namespace UniDAW.Composer
                 p.Line(new Vector2(x, 6f), new Vector2(x, TickBottom), new Color(1f, 1f, 1f, 0.35f));
                 mgc.DrawText((n + 1).ToString(), new Vector2(x + 2f, 1f), 9f, new Color(0.75f, 0.75f, 0.82f));
             }
+            if (rulerHover >= 0f && rulerHover < total * zoom)
+            {
+                float hx = Mathf.Floor(rulerHover / zoom) * zoom + 0.5f;
+                p.Line(new Vector2(hx, 0f), new Vector2(hx, TickBottom + 2f), AiRangeDrag.PlayHover);
+                p.fillColor = AiRangeDrag.PlayHover;
+                p.BeginPath();
+                p.MoveTo(new Vector2(hx, 1f));
+                p.LineTo(new Vector2(hx + 7f, (TickBottom + 2f) * 0.5f));
+                p.LineTo(new Vector2(hx, TickBottom + 1f));
+                p.ClosePath();
+                p.Fill();
+            }
+        }
+
+        float rulerHover = -1f;
+
+        /// <summary>ルーラーのホバー位置（px、-1 で無し）。「ここから再生」の影線を描き直す。</summary>
+        void SetRulerHover(float x)
+        {
+            if (x == rulerHover) return;
+            rulerHover = x;
+            ruler.MarkDirtyRepaint();
         }
 
         void DrawNotes(MeshGenerationContext mgc, VisualElement v, int patternIndex)

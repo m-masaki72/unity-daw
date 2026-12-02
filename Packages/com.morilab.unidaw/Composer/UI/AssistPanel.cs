@@ -21,7 +21,9 @@ namespace UniDAW.Composer
         readonly TextField aiPrompt, keyField;
         readonly Button aiSend, aiCancel, aiLater, suggestButton;
         readonly IconButton clearRange;
-        readonly Label aiStatus, keyInfo;
+        readonly Label aiStatus, keyInfo, busyDots, busyText;
+        readonly VisualElement busyBox;
+        static readonly string[] BusyFrames = { "●○○", "○●○", "○○●" };
         readonly VisualElement candBox, candTable, keyRow;
         readonly Button candOriginal, candPrev, candNext;
         readonly Label candName, candComment, checkInfo;
@@ -121,6 +123,19 @@ namespace UniDAW.Composer
             sendRow.Add(templateChip);
             aiStatus = Info();
             ai.Add(aiStatus);
+
+            // 考え中：動く点・経過秒・中止
+            busyBox = new VisualElement();
+            busyBox.AddToClassList("cd-assist-busy");
+            busyDots = StyledLabel("", "cd-assist-busy-dots");
+            busyText = StyledLabel("", "cd-assist-busy-text");
+            var busyCancel = new Button(() => { C.Cancel(); Refresh(); }) { text = Loc.T("中止", "Cancel"), tooltip = Loc.T("Claude への依頼を取り消す", "Cancel the request to Claude") };
+            busyBox.Add(busyDots);
+            busyBox.Add(busyText);
+            busyBox.Add(busyCancel);
+            ai.Add(busyBox);
+            Show(busyBox, false);
+            schedule.Execute(TickBusy).Every(150);
 
             // 曲の下書きの進行
             draftRow = Row(ai);
@@ -339,6 +354,18 @@ namespace UniDAW.Composer
             if (suggest >= 0) suggestButton.text = Loc.T("開いている画面に合わせる：", "Match the open view: ") + AiAction.All[suggest].Name;
         }
 
+        /// <summary>考え中の表示を動かす（点・経過秒）。考え中でなければ隠す。</summary>
+        void TickBusy()
+        {
+            bool on = C.Busy;
+            if ((busyBox.style.display != DisplayStyle.None) != on) Show(busyBox, on);
+            if (!on) return;
+            var t = DateTime.UtcNow - C.BusySince;
+            busyDots.text = BusyFrames[(int)(t.TotalMilliseconds / 300) % BusyFrames.Length];
+            int sec = Math.Max(0, (int)t.TotalSeconds);
+            busyText.text = C.Status + "  " + Loc.T($"{sec} 秒", $"{sec}s");
+        }
+
         public void Refresh()
         {
             var st = ctx.State;
@@ -360,10 +387,13 @@ namespace UniDAW.Composer
             Show(aiLater, ClaudePrompt.IsNoteTarget(st.aiTarget) && !C.Busy);
             aiLater.SetEnabled(!string.IsNullOrWhiteSpace(st.aiPrompt) && ctx.Session.CanEdit());
             aiCancel.SetEnabled(C.CanCancel);
+            Show(aiCancel, !C.Busy);
             historyChip.SetEnabled(!C.Busy && C.HistoryCount > 0);
             Show(templateChip, st.aiTarget == AiTarget.Draft);
             aiStatus.text = C.Status;
             aiStatus.EnableInClassList("error", C.StatusIsError);
+            Show(aiStatus, !C.Busy && !string.IsNullOrEmpty(C.Status));
+            TickBusy();
 
             bool draftUi = C.Drafting || st.aiTarget == AiTarget.Draft || st.aiTarget == AiTarget.Section;
             Show(draftRow, draftUi);

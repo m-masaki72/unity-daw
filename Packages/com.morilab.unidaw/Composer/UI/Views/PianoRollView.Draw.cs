@@ -113,7 +113,7 @@ namespace UniDAW.Composer
             var pat = ctx.State.CurrentPattern;
             if (song == null || pat == null) return;
             var p = mgc.painter2D;
-            float h = ruler.contentRect.height - AiRangeLane.Height;
+            float h = ruler.contentRect.height - (aiLane.Shown ? AiRangeLane.Height : 0f);
             int rpb = song.BeatRows, bar = rpb * 4;
             p.lineWidth = 1f;
             for (int r = 0; r <= pat.length; r += rpb)
@@ -124,6 +124,22 @@ namespace UniDAW.Composer
                 if (isBar && r < pat.length) mgc.DrawText((r / bar + 1).ToString(), new Vector2(x + 2f, 1f), 9f, new Color(0.75f, 0.75f, 0.82f));
             }
             DrawBarMarks(mgc, p, pat, bar, h);
+            if (rulerHover >= 0f && rulerPointer < 0)
+            {
+                int hr = Mathf.FloorToInt(rulerHover / CellW);
+                if (hr >= 0 && hr < pat.length)
+                {
+                    float hx = hr * CellW + 0.5f;
+                    p.Line(new Vector2(hx, 0f), new Vector2(hx, h), AiRangeDrag.PlayHover);
+                    p.fillColor = AiRangeDrag.PlayHover;
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(hx, 1f));
+                    p.LineTo(new Vector2(hx + 7f, h * 0.5f));
+                    p.LineTo(new Vector2(hx, h - 1f));
+                    p.ClosePath();
+                    p.Fill();
+                }
+            }
             int s = ctx.State.ShownStartRow;
             if (s < 0 || s >= pat.length) return;
             float sx = s * CellW;

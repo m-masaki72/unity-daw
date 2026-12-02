@@ -456,7 +456,7 @@
 .cd-len { width: 90px; }
 .cd-len > Label { min-width: 0; width: 28px; }
 .cd-chinfo { color: rgb(140, 140, 155); font-size: 11px; margin-left: 6px; }
-.cd-roll-ruler-row { flex-direction: row; height: 26px; flex-shrink: 0; background-color: rgb(30, 30, 38); border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
+.cd-roll-ruler-row { flex-direction: row; height: 30px; flex-shrink: 0; background-color: rgb(30, 30, 38); border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
 .cd-roll-ruler-clip { flex-grow: 1; overflow: hidden; }
 .cd-roll-ruler { position: absolute; top: 0; bottom: 0; left: 0; }
 .cd-steps { flex-direction: row; flex-wrap: wrap; }
@@ -740,8 +740,8 @@
 .cd-arrange-scroll { flex-grow: 1; min-height: 0; background-color: rgb(20, 20, 26); border-radius: 3px; }
 .cd-arrange-canvas { height: 90px; flex-shrink: 0; }
 /* AI 編集範囲の帯（ルーラーの下端） */
-.cd-ai-lane { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; cursor: resize-horizontal; }
-.cd-arrange-ruler { position: absolute; left: 0; right: 0; top: 0; height: 28px; border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
+.cd-ai-lane { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; cursor: resize-horizontal; }
+.cd-arrange-ruler { position: absolute; left: 0; right: 0; top: 0; height: 30px; border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
 .cd-arrange-block { position: absolute; bottom: 2px; border-radius: 3px; border-width: 1px; border-color: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .cd-arrange-block:hover { border-color: rgba(255, 255, 255, 0.4); }
 .cd-arrange-block.sel { border-color: rgb(255, 210, 90); border-width: 2px; }
@@ -826,3 +826,15 @@
     margin: 0; padding: 0 2px; font-size: 16px; -unity-font-style: bold;
     color: rgb(150, 255, 184); background-color: rgb(20, 34, 26); border-color: rgb(80, 140, 100);
 }
+
+/* ---- 0.103：右ゾーンの文字を大きく、AI 帯は Assist タブのときだけ、考え中の表示 */
+.cd-right { font-size: 13px; }
+.cd-right .cd-assist-info, .cd-right .cd-assist-help, .cd-right .cd-help,
+.cd-right .cd-assist-change-head, .cd-right .cd-assist-change-row > Button, .cd-right .cd-assist-change-text,
+.cd-right .cd-assist-table-name, .cd-right .cd-assist-table-stats,
+.cd-right .cd-seg-item, .cd-right .cd-tchip, .cd-right .cd-right-summary, .cd-right .cd-small > Label { font-size: 12px; }
+.cd-right .cd-assist-step, .cd-right .cd-assist-send { font-size: 13px; }
+.ai-off .cd-ai-lane, .ai-off .cd-tai { display: none; }
+.cd-assist-busy { flex-direction: row; align-items: center; margin-top: 6px; padding: 6px 8px; border-width: 1px; border-radius: 3px; border-color: rgb(77, 148, 255); background-color: rgb(30, 40, 60); }
+.cd-assist-busy-dots { color: rgb(130, 180, 255); font-size: 13px; margin-right: 6px; -unity-font-style: bold; }
+.cd-assist-busy-text { flex-grow: 1; flex-shrink: 1; color: rgb(210, 225, 255); white-space: normal; }

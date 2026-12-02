@@ -16,6 +16,14 @@ namespace UniDAW.Composer
         public static readonly Color RangeFill = new Color(0.30f, 0.58f, 1f, 0.85f);
         public static readonly Color RangeOther = new Color(0.30f, 0.58f, 1f, 0.35f);
         public static readonly Color RangeEdge = new Color(0.75f, 0.88f, 1f);
+        /// <summary>帯の見出し「AI」と空のときの案内の色。</summary>
+        public static readonly Color LaneLabel = new Color(0.55f, 0.72f, 1f, 0.9f);
+        public static readonly Color LaneHint = new Color(0.55f, 0.72f, 1f, 0.45f);
+        /// <summary>ルーラーのホバー（ここから再生）の影線。再生開始の印と同じ緑を薄く（AI の青と分ける）。</summary>
+        public static readonly Color PlayHover = new Color(0.4f, 1f, 0.6f, 0.55f);
+
+        /// <summary>ルーラー（再生開始位置）のツールチップ。</summary>
+        public static string RulerTooltip => Loc.T("クリックでここから再生（再生開始位置を置く）", "Click to play from here (sets the play start)");
 
         /// <summary>帯のツールチップ。</summary>
         public static string Tooltip => Loc.T(
@@ -92,14 +100,20 @@ namespace UniDAW.Composer
             p.FillRect(x0, y + 1f, x1 - x0, h - 2f, current ? RangeFill : RangeOther);
             p.FillRect(x0, y, 2f, h, RangeEdge);
             p.FillRect(x1 - 2f, y, 2f, h, RangeEdge);
-            if (label != null && x1 - x0 > 30f) mgc.DrawText(label, new Vector2(x0 + 4f, y - 1f), 8f, Color.white);
+            if (label != null && x1 - x0 > 30f) mgc.DrawText(label, new Vector2(x0 + 4f, y + (h - 12f) * 0.5f), 9f, Color.white);
         }
     }
 
-    /// <summary>ルーラーの下端に置く AI 編集範囲の帯（ピアノロール・アレンジ）。座標の変換は持ち主に聞く。</summary>
+    /// <summary>
+    /// ルーラーの下端に置く AI 編集範囲の帯（ピアノロール・アレンジ）。座標の変換は持ち主に聞く。
+    /// Assist タブが開いているときだけ出る（ComposerRoot が ai-off クラスで隠す）。
+    /// </summary>
     public sealed class AiRangeLane : VisualElement
     {
-        public const float Height = 10f;
+        public const float Height = 14f;
+
+        /// <summary>帯が出ているか（隠れていればルーラーは帯の分も使う）。</summary>
+        public bool Shown => resolvedStyle.display != DisplayStyle.None;
 
         /// <summary>
         /// x の位置のパターン・エントリ・小節（小数）と 1 小節の幅（px）。order が 0 以上ならそのエントリの中で数える（ドラッグ中）。
@@ -157,8 +171,14 @@ namespace UniDAW.Composer
         {
             var r = contentRect;
             mgc.painter2D.FillRect(0, 0, r.width, r.height, AiRangeDrag.LaneBack);
+            float ty = (r.height - 12f) * 0.5f;
+            mgc.DrawText("AI", new Vector2(3f, ty), 9f, AiRangeDrag.LaneLabel);
             var c = ctx.Assist.Claude;
-            if (!c.RangeBars(out _, out int ch, out _, out _) || !rangeX(out float x0, out float x1) || x1 <= x0) return;
+            if (!c.RangeBars(out _, out int ch, out _, out _) || !rangeX(out float x0, out float x1) || x1 <= x0)
+            {
+                mgc.DrawText(Loc.T("← ドラッグで AI 範囲を作る", "← Drag to set the AI range"), new Vector2(20f, ty), 9f, AiRangeDrag.LaneHint);
+                return;
+            }
             AiRangeDrag.DrawRange(mgc, x0, x1, 0f, r.height, ch == ctx.State.cursorCh, ctx.State.ChannelName(ch));
         }
     }
