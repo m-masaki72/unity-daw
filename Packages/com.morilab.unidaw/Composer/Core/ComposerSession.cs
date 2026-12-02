@@ -733,6 +733,49 @@ namespace UniDAW.Composer
             Transport.ApplyInstrumentGate();
         }
 
+        int loopAuditionInst = -1;
+
+        /// <summary>楽器のループ試聴中か（その楽器だけソロでパターンをループ再生している）。</summary>
+        public bool LoopAuditioning => Transport.IsPlaying && loopAuditionInst >= 0 && State.soloInstrument == loopAuditionInst;
+
+        /// <summary>
+        /// 編集中の楽器だけをソロにして、その楽器を使うパターンをループ再生する（もう一度で止めてソロを解除）。
+        /// 今のパターンで使っていなければ、曲の中で使っている所へ移動してから鳴らす。再生中の楽器の編集は次の音符から聞こえる。
+        /// </summary>
+        public void ToggleLoopAudition()
+        {
+            if (Song == null) return;
+            if (LoopAuditioning)
+            {
+                Transport.Stop();
+                State.soloInstrument = -1;
+                loopAuditionInst = -1;
+                Transport.ApplyInstrumentGate();
+                Changed?.Invoke();
+                return;
+            }
+            int inst = ChannelInstrument(State.cursorCh);
+            bool here = false;
+            var p = CurrentPattern;
+            for (int ch = 0; p != null && ch < p.tracks.Length && !here; ch++)
+                here = InstrumentUse.InTrack(Song, p, ch).Exists(x => x.instrument == inst);
+            if (!here)
+            {
+                var at = InstrumentUse.NextUse(Song, inst, State.orderIndex, State.cursorRow);
+                if (at == null)
+                {
+                    Notify(Loc.T($"楽器 {inst:X2} は曲の中で鳴らしていないので、ループ試聴できません（▶ Audition で単音を鳴らせます）",
+                        $"Instrument {inst:X2} is not played in the song, so there is nothing to loop (▶ Audition plays a single note)"));
+                    return;
+                }
+                FocusAt(at.Value.order, at.Value.row, at.Value.ch);
+            }
+            State.soloInstrument = inst;
+            loopAuditionInst = inst;
+            Transport.PlayPatternFrom(0);
+            Changed?.Invoke();
+        }
+
         /// <summary>楽器 inst を鳴らす次の音符へ移動する（カーソルの後から、曲の最後まで行ったら頭へ）。その楽器を強調する。</summary>
         public void JumpToInstrument(int inst)
         {

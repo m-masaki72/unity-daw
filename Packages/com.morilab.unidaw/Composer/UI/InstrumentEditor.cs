@@ -46,6 +46,15 @@ namespace UniDAW.Composer
         readonly TextField waveField;
         static readonly Color WaveColor = new Color(0.4f, 0.9f, 0.9f);
         int listCount = -1;
+        // かんたん調整のつまみ（音量の形・ビブラート・デューティ）
+        readonly VisualElement easyBox;
+        readonly Knob kAttack, kPeak, kDecay, kSustain, kRelease, kVibDepth, kVibPeriod, kVibDelay, kDuty;
+        readonly Button loopButton;
+        static bool easyOpen = true;
+        // つまみで作ったマクロ（読み直すと丸めで値がずれるので、同じマクロのあいだはつまみの値をそのまま出す）
+        string madeEnv, madeVib;
+        EnvelopeShape lastEnv;
+        VibratoShape lastVib;
 
         public InstrumentEditor(ComposerContext ctx)
         {
@@ -110,7 +119,41 @@ namespace UniDAW.Composer
             head.Add(colorChip);
             var audition = new Button(s.Audition) { text = "▶ Audition", tooltip = Loc.T("楽器を試聴（曲で使っているチャンネル、無ければ楽器に合う音源で鳴らす）", "Preview the instrument (on a channel that uses it, otherwise a matching voice)") };
             head.Add(audition);
+            loopButton = new Button(s.ToggleLoopAudition)
+            {
+                tooltip = Loc.T("この楽器だけ鳴らして、使っているパターンをループ再生（もう一度で止める）。鳴らしながらつまみ・マクロを変えると次の音符から聞こえる",
+                    "Loop the pattern that uses this instrument with only this instrument playing (press again to stop). Tweaks to knobs and macros are heard from the next note"),
+            };
+            head.Add(loopButton);
+            var easyToggle = new Button(() => { easyOpen = !easyOpen; Refresh(); })
+            {
+                text = Loc.T("つまみ", "Knobs"),
+                tooltip = Loc.T("かんたん調整のつまみを出す・しまう", "Show or hide the easy-tuning knobs"),
+            };
+            head.Add(easyToggle);
             right.Add(head);
+
+            // ---- かんたん調整：つまみを回すとマクロを作り直す（つまみの組ごとに、その組のマクロだけ）
+            easyBox = new VisualElement();
+            easyBox.AddToClassList("cd-insted-easy");
+            kAttack = EasyKnob("ATK", 0, 16, 0, Loc.T("アタック：音量が 0 からピークまで上がる tick 数（0 = いきなり）", "Attack: ticks to rise from 0 to the peak (0 = instant)"), CommitEnvelope);
+            kPeak = EasyKnob("PEAK", 1, 15, 15, Loc.T("ピーク：いちばん大きい音量", "Peak: the loudest volume"), CommitEnvelope);
+            kDecay = EasyKnob("DEC", 0, 32, 4, Loc.T("ディケイ：ピークからサステインまで下がる tick 数", "Decay: ticks to fall from the peak to the sustain level"), CommitEnvelope);
+            kSustain = EasyKnob("SUS", 0, 15, 10, Loc.T("サステイン：押している間の音量（0 = 鳴らし切りで消える）", "Sustain: volume while held (0 = plays out and fades)"), CommitEnvelope);
+            kRelease = EasyKnob("REL", 0, 32, 0, Loc.T("リリース：音を離してから消えるまでの tick 数（サステインが 0 なら効かない）", "Release: ticks to fade after the note ends (no effect when sustain is 0)"), CommitEnvelope);
+            easyBox.Add(EasyGroup(Loc.T("音量", "Volume"), kAttack, kPeak, kDecay, kSustain, kRelease));
+            kVibDepth = EasyKnob("DEPTH", 0, 8, 0, Loc.T("ビブラートの深さ（0 = なし）。ピッチマクロを作り直す", "Vibrato depth (0 = off). Rebuilds the pitch macro"), CommitVibrato);
+            kVibPeriod = EasyKnob("SPEED", 4, 32, 8, Loc.T("ビブラートの 1 周期の tick 数（小さいほど速い。4 の倍数）", "Ticks per vibrato cycle (smaller is faster; multiples of 4)"), CommitVibrato, 4);
+            kVibDelay = EasyKnob("DELAY", 0, 32, 6, Loc.T("揺れ始めるまでの tick 数", "Ticks before the vibrato starts"), CommitVibrato);
+            easyBox.Add(EasyGroup(Loc.T("ビブラート", "Vibrato"), kVibDepth, kVibPeriod, kVibDelay));
+            kDuty = new Knob("DUTY", -1, 7, -1, 1, v => Mathf.RoundToInt(v) < 0 ? "Auto" : Mathf.RoundToInt(v).ToString())
+            {
+                Tip = Loc.T("デューティ（音色の太さ）を固定値に。矩形波 0〜3（12.5 / 25 / 50 / 75%）、VRC6 は 0〜7。Auto = マクロを空に",
+                    "Fix the duty (tone width). Pulse 0-3 (12.5 / 25 / 50 / 75%), VRC6 0-7. Auto = empty macro"),
+            };
+            kDuty.Committed += (_, v) => s.ModifyInstrument("Easy Duty", i => i.SetMacro(MacroKind.Duty, InstrumentShape.Duty(Mathf.RoundToInt(v))));
+            easyBox.Add(EasyGroup(Loc.T("音色", "Tone"), kDuty));
+            right.Add(easyBox);
 
             graph = new MacroGraph();
             graph.Committed += seq => s.SetMacro(ctx.State.macro, seq);
@@ -188,6 +231,12 @@ namespace UniDAW.Composer
             info.text = Loc.T($"{ctx.State.ChannelName(ctx.State.cursorCh)} の入力楽器 {sel:X2} ・ 長さ {seq.values.Length}\n{MacroHelp[(int)kind]}", $"{ctx.State.ChannelName(ctx.State.cursorCh)} input instrument {sel:X2} · length {seq.values.Length}\n{MacroHelp[(int)kind]}")
                         + (voiceNote != null ? "\n" + voiceNote : "");
 
+            easyBox.style.display = easyOpen ? DisplayStyle.Flex : DisplayStyle.None;
+            if (easyOpen) SyncEasy(inst);
+            bool looping = ctx.Session.LoopAuditioning;
+            loopButton.text = looping ? Loc.T("■ ループ停止", "■ Stop loop") : Loc.T("⟳ ループ試聴", "⟳ Loop");
+            loopButton.EnableInClassList("on", looping);
+
             bool wave = song.HasWaveChannel || voice == InstrumentVoice.Wave;
             Show(waveBox, wave);
             if (wave && !waveGraph.IsDrawing)
@@ -197,6 +246,62 @@ namespace UniDAW.Composer
                 waveGraph.SetCompare(cmp?.PlayWave);
                 waveField.SyncValue(Instrument.WaveToText(w));
             }
+        }
+
+        Knob EasyKnob(string caption, int min, int max, int def, string tip, Action commit, int step = 1)
+        {
+            var k = new Knob(caption, min, max, def, step, v => Mathf.RoundToInt(v).ToString()) { Tip = tip };
+            k.Committed += (_, __) => commit();
+            return k;
+        }
+
+        static VisualElement EasyGroup(string title, params Knob[] knobs)
+        {
+            var g = new VisualElement();
+            g.AddToClassList("cd-insted-easygroup");
+            g.Add(ComposerContext.StyledLabel(title, "cd-insted-easycap"));
+            var row = new VisualElement();
+            row.AddToClassList("cd-knobrow");
+            foreach (var k in knobs) row.Add(k);
+            g.Add(row);
+            return g;
+        }
+
+        static int R(Knob k) => Mathf.RoundToInt(k.Value);
+
+        void CommitEnvelope()
+        {
+            lastEnv = new EnvelopeShape { attack = R(kAttack), peak = R(kPeak), decay = R(kDecay), sustain = R(kSustain), release = R(kRelease) };
+            var seq = InstrumentShape.Envelope(lastEnv);
+            madeEnv = seq.ToString();
+            ctx.Session.ModifyInstrument("Easy Envelope", i => i.SetMacro(MacroKind.Volume, seq));
+        }
+
+        void CommitVibrato()
+        {
+            int period = Mathf.Max(4, R(kVibPeriod) / 4 * 4);
+            lastVib = new VibratoShape { depth = R(kVibDepth), period = period, delay = R(kVibDelay) };
+            var seq = InstrumentShape.Vibrato(lastVib);
+            madeVib = seq.ToString();
+            ctx.Session.ModifyInstrument("Easy Vibrato", i => i.SetMacro(MacroKind.Pitch, seq));
+        }
+
+        /// <summary>つまみに今の楽器のマクロから読んだ値を出す（自分で作ったマクロのままなら、回した値をそのまま）。</summary>
+        void SyncEasy(Instrument inst)
+        {
+            var vol = inst?.GetMacro(MacroKind.Volume);
+            var env = vol != null && vol.ToString() == madeEnv ? lastEnv : InstrumentShape.ReadEnvelope(vol);
+            kAttack.SetValueWithoutNotify(env.attack);
+            kPeak.SetValueWithoutNotify(env.peak);
+            kDecay.SetValueWithoutNotify(env.decay);
+            kSustain.SetValueWithoutNotify(env.sustain);
+            kRelease.SetValueWithoutNotify(env.release);
+            var pit = inst?.GetMacro(MacroKind.Pitch);
+            var vib = pit != null && pit.ToString() == madeVib ? lastVib : InstrumentShape.ReadVibrato(pit);
+            kVibDepth.SetValueWithoutNotify(vib.depth);
+            kVibPeriod.SetValueWithoutNotify(vib.period);
+            kVibDelay.SetValueWithoutNotify(vib.delay);
+            kDuty.SetValueWithoutNotify(InstrumentShape.ReadDuty(inst?.GetMacro(MacroKind.Duty)));
         }
 
         /// <summary>楽器の波形の指定がこのチャンネルでどう効くか（指定が無ければ null）。</summary>

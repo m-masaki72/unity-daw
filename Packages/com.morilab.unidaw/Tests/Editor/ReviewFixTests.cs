@@ -309,6 +309,61 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void InstrumentShape_RoundTripsAndLoopAudition()
+        {
+            var e = new EnvelopeShape { attack = 2, peak = 12, decay = 3, sustain = 6, release = 4 };
+            var env = InstrumentShape.Envelope(e);
+            Assert.AreEqual(12, env.values[2], "アタック 2 tick の後にピーク");
+            Assert.AreEqual(6, env.values[env.loop], "サステインでループ");
+            Assert.AreEqual(0, env.values[env.values.Length - 1], "リリースで 0 へ");
+            var back = InstrumentShape.ReadEnvelope(env);
+            Assert.AreEqual(e.attack, back.attack);
+            Assert.AreEqual(e.peak, back.peak);
+            Assert.AreEqual(e.sustain, back.sustain);
+            Assert.AreEqual(e.release, back.release);
+
+            var pluck = InstrumentShape.Envelope(new EnvelopeShape { peak = 15, decay = 5, sustain = 0 });
+            Assert.AreEqual(-1, pluck.loop, "サステイン 0 は鳴らし切り");
+            Assert.AreEqual(0, pluck.values[pluck.values.Length - 1]);
+
+            var v = new VibratoShape { depth = 2, period = 8, delay = 4 };
+            var vib = InstrumentShape.Vibrato(v);
+            Assert.AreEqual(4, vib.loop);
+            int sum = 0;
+            for (int i = vib.loop; i < vib.values.Length; i++) sum += vib.values[i];
+            Assert.AreEqual(0, sum, "1 周期で元の音程に戻る");
+            var vb = InstrumentShape.ReadVibrato(vib);
+            Assert.AreEqual((2, 8, 4), (vb.depth, vb.period, vb.delay));
+            Assert.AreEqual(0, InstrumentShape.ReadVibrato(Sequence.Parse("1 2 3")).depth, "違う形は読まない");
+            Assert.AreEqual(0, InstrumentShape.Vibrato(new VibratoShape { depth = 0 }).values.Length);
+            Assert.AreEqual(-1, InstrumentShape.ReadDuty(InstrumentShape.Duty(-1)));
+            Assert.AreEqual(2, InstrumentShape.ReadDuty(InstrumentShape.Duty(2)));
+
+            var song = MakeSong(16);
+            try
+            {
+                while (song.instruments.Count < 3) song.instruments.Add(new Instrument("X", "15"));
+                foreach (var p0 in song.patterns)
+                    foreach (var t in p0.tracks)
+                        for (int r = 0; r < t.cells.Length; r++) t.cells[r] = Cell.Blank;
+                song.patterns[0].tracks[0].cells[0] = Cell.NoteCell(60, 1);
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, new TestHost()), DawPlatform.Current);
+                session.SetSong(song);
+                session.SetChannelInstrument(0, 2);
+                session.ToggleLoopAudition();
+                Assert.AreEqual(-1, state.soloInstrument, "使っていない楽器はループしない");
+                session.SetChannelInstrument(0, 1);
+                session.ToggleLoopAudition();
+                Assert.AreEqual(1, state.soloInstrument, "その楽器だけソロに");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void InstrumentList_CountsJumpsSoloesAndTidies()
         {
             var song = MakeSong(16);

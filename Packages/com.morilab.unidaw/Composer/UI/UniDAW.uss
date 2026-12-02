@@ -683,6 +683,10 @@
 .cd-insted-item:hover { background-color: rgb(40, 40, 52); }
 .cd-insted-item.on { background-color: rgb(50, 70, 110); color: rgb(255, 255, 255); }
 .cd-insted-row { flex-direction: row; align-items: center; }
+.cd-insted-easy { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; margin-top: 2px; margin-bottom: 2px; }
+.cd-insted-easygroup { margin-right: 10px; padding-left: 4px; padding-right: 4px; padding-top: 1px; padding-bottom: 2px; border-radius: 3px; background-color: rgb(26, 26, 32); }
+.cd-insted-easycap { font-size: 9px; color: rgb(150, 150, 165); padding: 0; margin: 0; }
+.cd-insted-easygroup .cd-knob { width: 36px; }
 .cd-insted-rowname { flex-grow: 1; flex-shrink: 1; overflow: hidden; font-size: 11px; padding: 0; margin: 0; }
 .cd-insted-row.unused .cd-insted-rowname { opacity: 0.45; }
 .cd-insted-row.silenced .cd-insted-rowname { opacity: 0.35; -unity-font-style: italic; }
