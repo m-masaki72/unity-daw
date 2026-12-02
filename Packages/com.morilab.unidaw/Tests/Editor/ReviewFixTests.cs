@@ -309,6 +309,51 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void NewInstrument_FromTemplateAndFromNotes()
+        {
+            var song = MakeSong(16);
+            try
+            {
+                foreach (var p0 in song.patterns)
+                    foreach (var t in p0.tracks)
+                        for (int r = 0; r < t.cells.Length; r++) t.cells[r] = Cell.Blank;
+                var p = song.patterns[0];
+                p.tracks[0].cells[0] = Cell.NoteCell(60, 0);
+                p.tracks[0].cells[4] = Cell.NoteCell(62, -1);
+                p.tracks[0].cells[8] = Cell.NoteCell(64, -1);
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, new TestHost()), DawPlatform.Current);
+                session.SetSong(song);
+
+                int n = song.instruments.Count;
+                var tpl = InstrumentLibrary.BuiltIn[0].instrument;
+                session.AddInstrumentFrom(tpl);
+                Assert.AreEqual(n + 1, song.instruments.Count);
+                Assert.AreNotSame(tpl, song.instruments[n], "ひな形は写しを入れる");
+                Assert.AreEqual(tpl.name, song.instruments[n].name);
+                Assert.AreEqual(n, session.ChannelInstrument(state.cursorCh));
+
+                session.NewInstrumentFromNotes(0, new[] { 4 });
+                int made = n + 1;
+                Assert.AreEqual(made + 1, song.instruments.Count);
+                Assert.AreEqual(song.instruments[0].name + " 2", song.instruments[made].name, "鳴っていた楽器 00 の複製");
+                Assert.AreEqual(made, InstrumentPlace.SoundingAt(p, 0, 4), "その音符だけ新しい楽器");
+                Assert.AreEqual(0, InstrumentPlace.SoundingAt(p, 0, 8), "後ろの音符は元の楽器のまま");
+                Assert.AreEqual(0, InstrumentPlace.SoundingAt(p, 0, 0));
+                Assert.AreEqual(made, session.ChannelInstrument(0));
+                Assert.AreEqual(made, state.focusInstrument);
+
+                int before = song.instruments.Count;
+                session.NewInstrumentFromNotes(0, new[] { 2 });
+                Assert.AreEqual(before, song.instruments.Count, "音符の無いセルでは作らない");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void InstrumentShape_RoundTripsAndLoopAudition()
         {
             var e = new EnvelopeShape { attack = 2, peak = 12, decay = 3, sustain = 6, release = 4 };

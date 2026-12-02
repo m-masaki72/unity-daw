@@ -74,8 +74,11 @@ namespace UniDAW.Composer
             presetList = new ScrollView();
             presetList.AddToClassList("cd-insted-list");
             left.Add(presetList);
+            IconButton addButton = null;
+            addButton = IconButton.Mini(Glyph.Plus, () => InstrumentGallery.Show(ctx, addButton.worldBound),
+                Loc.T("楽器を追加：空の楽器・複製・ひな形（分類ごとのプリセット）から選ぶ", "Add an instrument: blank, duplicate or a template (presets by category)"));
             songButtons = ComposerContext.ButtonRow(
-                IconButton.Mini(Glyph.Plus, () => s.AddInstrument(false), Loc.T("新しい楽器を追加", "New instrument")),
+                addButton,
                 IconButton.Mini(Glyph.Duplicate, () => s.AddInstrument(true), Loc.T("楽器を複製：選択中の楽器を複製", "Duplicate the selected instrument")),
                 IconButton.Mini(Glyph.Save, SaveCurrent, Loc.T("プリセットに保存：選択中の楽器を保存（同じ名前は上書き）", "Save as preset: the selected instrument (same name overwrites)")),
                 IconButton.Mini(Glyph.Trash, s.RemoveUnusedInstruments, Loc.T("未使用を整理：どのセルも使っていない楽器を消して番号を詰める（Undo 可）", "Tidy unused: remove instruments no cell uses and renumber the rest (undoable)")));

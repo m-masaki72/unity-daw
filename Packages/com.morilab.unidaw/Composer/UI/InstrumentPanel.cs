@@ -44,9 +44,12 @@ namespace UniDAW.Composer
             });
             Add(shared);
 
+            IconButton addButton = null;
+            addButton = IconButton.Mini(Glyph.Plus, () => InstrumentGallery.Show(ctx, addButton.worldBound),
+                Loc.T("楽器を追加：空の楽器・複製・ひな形（分類ごとのプリセット）から選ぶ", "Add an instrument: blank, duplicate or a template (presets by category)"));
             Add(ComposerContext.ButtonRow(
                 IconButton.Mini(Glyph.Pencil, () => s.ShowLowerTab(LowerTab.Instrument), Loc.T("楽器エディタを開く", "Open the instrument editor")),
-                IconButton.Mini(Glyph.Plus, () => s.AddInstrument(false), Loc.T("新しい楽器を追加", "New instrument")),
+                addButton,
                 IconButton.Mini(Glyph.Play, s.Audition, Loc.T("試聴：選択中の楽器を鳴らす", "Audition the selected instrument")),
                 new Button(ShowReplaceMenu) { text = Loc.T("差し替え…", "Replace…"), tooltip = Loc.T("編集する楽器を、曲全体（または今のパターン）で別の楽器へ一括で差し替える", "Replace the edited instrument with another one across the song (or this pattern)") },
                 new Button(ctx.Instruments.Tidy) { text = Loc.T("整理", "Tidy"), tooltip = Loc.T("直前と同じ楽器の変化点（薄い斜体の表示）を曲全体から消す。音は変わらない", "Remove instrument changes that repeat the previous instrument (shown faint and italic) across the song. The sound does not change") }));

@@ -8,13 +8,19 @@ namespace UniDAW.Composer
     /// </summary>
     public static class BarMenu
     {
-        public static void Show(ComposerContext ctx, int bar, int ch, Rect worldRect)
+        /// <param name="head">メニューの先頭に足す項目（トラッカーのセルの「この音から新しい楽器」など）。</param>
+        public static void Show(ComposerContext ctx, int bar, int ch, Rect worldRect, System.Action<DawMenu> head = null)
         {
             var song = ctx.State.song;
             if (song == null || bar < 0) return;
             var c = ctx.Assist.Claude;
             string where = CommentCommands.Where(song, bar, ch);
             var m = ctx.NewMenu();
+            if (head != null)
+            {
+                head(m);
+                m.AddSeparator("");
+            }
             if (c.Enabled)
                 m.AddItem(Loc.T($"小節 {bar + 1} を固定（Claude に書き換えさせない）", $"Lock bar {bar + 1} (Claude keeps it)"), c.IsBarLocked(bar), () => c.ToggleBarLock(bar));
             m.AddItem(Loc.T($"{where} にコメントを書く…", $"Comment on {where}…"), false, () => ctx.Comments.RequestWrite(bar, ch));

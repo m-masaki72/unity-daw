@@ -523,6 +523,8 @@ namespace UniDAW.Composer
                 return;
             }
             int ch = ctx.State.cursorCh;
+            var selCells = new List<int>(Roll.Selection);
+            m.AddItem(Loc.T("この音から新しい楽器を作る", "New instrument from these notes"), false, () => ctx.Session.NewInstrumentFromNotes(ch, selCells));
             var span = Roll.SelectionSpan();
             var sel = Roll.Selection;
             int first = span?.from ?? 0;

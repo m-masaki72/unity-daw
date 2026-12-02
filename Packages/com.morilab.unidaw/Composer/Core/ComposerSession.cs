@@ -839,6 +839,59 @@ namespace UniDAW.Composer
             });
         }
 
+        /// <summary>ひな形（プリセット）の写しを曲に足して、カーソルのチャンネルの入力に使う楽器にする。</summary>
+        public void AddInstrumentFrom(Instrument template)
+        {
+            if (Song == null || template == null) return;
+            ModifySong("Add Instrument", s =>
+            {
+                s.instruments.Add(template.Clone());
+                channelInstrument[State.cursorCh] = s.instruments.Count - 1;
+            });
+        }
+
+        /// <summary>
+        /// 音符から新しい楽器：今のパターンの ch のセル群（音符のあるもの）が鳴らしている楽器を複製し、
+        /// その音符だけを新しい楽器にする（「この音だけ」。ノイズはノートの楽器を書き替える）。Undo 1 回。
+        /// 新しい楽器を入力に使う楽器・強調にして楽器エディタを開く。
+        /// </summary>
+        public void NewInstrumentFromNotes(int ch, IEnumerable<int> cells)
+        {
+            var p = CurrentPattern;
+            if (Song == null || p == null || ch < 0 || ch >= p.tracks.Length || cells == null || !CanEdit()) return;
+            if (InstrumentPlace.Exempt(Song.Kind(ch)))
+            {
+                Notify(Loc.T("DPCM はサンプル番号で鳴らすので、楽器を作れません", "DPCM plays samples, so it has no instruments"));
+                return;
+            }
+            var t = p.tracks[ch];
+            var list = new List<int>();
+            foreach (int i in cells)
+                if (i >= 0 && i < t.cells.Length && t.cells[i].HasNote && !list.Contains(i)) list.Add(i);
+            if (list.Count == 0)
+            {
+                Notify(Loc.T("音符を選んでから使ってください", "Select notes first"));
+                return;
+            }
+            list.Sort();
+            int src = InstrumentPlace.SoundingAt(p, ch, list[0]);
+            if (src < 0) src = ChannelInstrument(ch);
+            var from = Song.GetInstrument(src);
+            int made = -1;
+            ModifySong("New Instrument From Notes", s =>
+            {
+                var inst = from != null ? from.Clone() : new Instrument("New", "15 | 12", "", "2");
+                inst.name = (from?.name ?? "New") + " 2";
+                s.instruments.Add(inst);
+                made = s.instruments.Count - 1;
+                for (int k = list.Count - 1; k >= 0; k--) // 後ろから：変化点をずらしても前の音符に影響しない
+                    InstrumentCommands.SetOnce(s, p, ch, list[k], made);
+            });
+            if (made < 0) return;
+            Notify(Loc.T($"楽器 {src:X2} を複製して {made:X2} を作り、音符 {list.Count} 個をその楽器に", $"Copied instrument {src:X2} to {made:X2} and moved {list.Count} note(s) to it"));
+            EditInstrument(ch, made);
+        }
+
         /// <summary>カーソルのチャンネルの楽器を試聴する。鳴らすチャンネルは楽器に合わせる（<see cref="AuditionTarget"/>）。</summary>
         public void Audition()
         {

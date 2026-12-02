@@ -126,7 +126,7 @@ namespace UniDAW.Composer
                         {
                             bool inSel = ctx.State.InSelection(row, ch);
                             if (e.button != 1 || !inSel) ctx.Session.SetCursor(row, ch, col, e.button == 0 && e.shiftKey);
-                            if (e.button == 1) ShowBarMenu(row, ch, l, e.localPosition);
+                            if (e.button == 1) ShowCellMenu(row, ch, l, e.localPosition);
                             ctx.FocusMain();
                             e.StopPropagation();
                         });
@@ -332,6 +332,28 @@ namespace UniDAW.Composer
         {
             if (ctx.State.song == null) return;
             BarMenu.Show(ctx, row / ctx.State.song.BarRows, ch, new Rect(el.LocalToWorld(local), Vector2.zero));
+        }
+
+        /// <summary>セルの右クリック：音符があれば「この音から新しい楽器」（選択中なら選択の音符すべて）、続けて小節のメニュー。</summary>
+        void ShowCellMenu(int row, int ch, VisualElement el, Vector2 local)
+        {
+            var song = ctx.State.song;
+            var p = ctx.Session.CurrentPattern;
+            if (song == null || p == null) return;
+            var cells = new List<int>();
+            bool inSel = ctx.State.InSelection(row, ch);
+            for (int r = 0; r < p.length; r++)
+            {
+                if (inSel ? !ctx.State.InSelection(r, ch) : r != row) continue;
+                int i = p.CellIndex(ch, r);
+                if (i >= 0 && i < p.tracks[ch].cells.Length && p.tracks[ch].cells[i].HasNote && !cells.Contains(i)) cells.Add(i);
+            }
+            System.Action<DawMenu> head = null;
+            if (cells.Count > 0 && !InstrumentPlace.Exempt(song.Kind(ch)))
+                head = m => m.AddItem(Loc.T(cells.Count > 1 ? $"この音符（{cells.Count} 個）から新しい楽器を作る" : "この音から新しい楽器を作る",
+                    cells.Count > 1 ? $"New instrument from these {cells.Count} notes" : "New instrument from this note"),
+                    false, () => ctx.Session.NewInstrumentFromNotes(ch, cells));
+            BarMenu.Show(ctx, row / song.BarRows, ch, new Rect(el.LocalToWorld(local), Vector2.zero), head);
         }
 
         public void UpdatePlayhead() => UpdatePlayhead(ctx.Transport.PlayheadRow);
