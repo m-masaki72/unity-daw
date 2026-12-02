@@ -120,7 +120,7 @@ namespace UniDAW.Composer
             if (e.button != 0) return;
             if (e.clickCount == 2)
             {
-                S.PlayFromPattern(index);
+                S.OpenPattern(index);
                 ctx.FocusMain();
                 e.StopPropagation();
                 return;

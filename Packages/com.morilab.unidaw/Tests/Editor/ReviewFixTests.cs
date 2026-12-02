@@ -257,6 +257,15 @@ namespace UniDAW.Tests
 
                 session.FocusAt(1, 999, 0);
                 Assert.AreEqual(31, state.cursorRow, "行はパターンの中に収める");
+
+                // パターン一覧のダブルクリック：選択中のエントリの頭を開く（鳴らさない）
+                state.cursorCh = 2;
+                session.OpenPattern(0);
+                Assert.AreEqual(1, state.orderIndex, "選択中のエントリを優先");
+                Assert.AreEqual(0, state.cursorRow);
+                Assert.AreEqual(0, state.startRow);
+                Assert.AreEqual(2, state.cursorCh, "チャンネルは今のまま");
+                Assert.IsFalse(transport.IsPlaying);
             }
             finally
             {
