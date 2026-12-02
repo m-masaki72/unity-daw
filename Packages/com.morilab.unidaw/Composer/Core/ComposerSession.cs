@@ -546,7 +546,7 @@ namespace UniDAW.Composer
             if (p != null && p.length != length) ModifySong("Pattern Length", _ => p.Resize(length));
         }
 
-        /// <summary>パターンを消した回数（番号がずれるので、覚えたパターン番号を使う処理はこれで古さを知る）。</summary>
+        /// <summary>パターン番号が変わった回数（削除・並べ替え。覚えたパターン番号を使う処理はこれで古さを知る）。</summary>
         public int PatternRemovals { get; private set; }
 
         /// <summary>曲中で使われている回数（パターンごと）。</summary>
@@ -576,6 +576,28 @@ namespace UniDAW.Composer
             if (unused.Count == uses.Length) unused.RemoveAt(0);
             if (unused.Count == 0 || !Edit("Delete Unused Patterns", () => RemovePatterns(unused))) return 0;
             return unused.Count;
+        }
+
+        /// <summary>
+        /// パターンの並べ替え：from 番を to 番へ移す（1 回の Undo）。曲中のエントリ・編集中・再生開始の印の番号も付け替える。
+        /// </summary>
+        public bool MovePattern(int from, int to)
+        {
+            if (Song == null || from < 0 || from >= Song.patterns.Count || to < 0 || to >= Song.patterns.Count || from == to) return false;
+            return Edit("Move Pattern", () =>
+            {
+                var song = Song;
+                int Map(int i) => i == from ? to
+                    : from < to ? (i > from && i <= to ? i - 1 : i)
+                    : (i >= to && i < from ? i + 1 : i);
+                var p = song.patterns[from];
+                song.patterns.RemoveAt(from);
+                song.patterns.Insert(to, p);
+                for (int o = 0; o < song.order.Count; o++) song.order[o] = Map(song.order[o]);
+                State.patternIndex = Map(State.patternIndex);
+                State.startPattern = Map(State.startPattern);
+                PatternRemovals++;
+            });
         }
 
         void RemovePatterns(IEnumerable<int> indices)

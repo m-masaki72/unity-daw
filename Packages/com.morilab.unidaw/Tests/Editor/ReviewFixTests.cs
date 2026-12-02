@@ -387,6 +387,45 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void MovePattern_RenumbersOrderAndKeepsTheStart()
+        {
+            var song = MakeSong(32);
+            try
+            {
+                song.patterns.Add(new Pattern(16) { name = "B" });
+                song.patterns.Add(new Pattern(32) { name = "C" });
+                song.patterns[0].name = "A";
+                song.order.Clear();
+                song.orderTranspose.Clear();
+                song.order.AddRange(new[] { 0, 1, 2, 1 });
+                var host = new TestHost();
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, host), DawPlatform.Current);
+                session.SetSong(song);
+                session.SelectOrder(2);
+                session.SetStartRow(4);
+                int removals = session.PatternRemovals;
+
+                Assert.IsTrue(session.MovePattern(2, 0));
+                CollectionAssert.AreEqual(new[] { "C", "A", "B" }, song.patterns.ConvertAll(p => p.name));
+                CollectionAssert.AreEqual(new[] { 1, 2, 0, 2 }, song.order, "曲の並びは同じパターンを指したまま");
+                Assert.AreEqual(0, state.patternIndex, "編集中のパターンも付いて行く");
+                Assert.AreEqual((2, 0), (state.startOrder, state.startPattern), "印も付いて行く");
+                Assert.AreEqual(removals + 1, session.PatternRemovals, "番号が変わったことを知らせる");
+
+                Assert.IsTrue(session.MovePattern(0, 2));
+                CollectionAssert.AreEqual(new[] { "A", "B", "C" }, song.patterns.ConvertAll(p => p.name));
+                CollectionAssert.AreEqual(new[] { 0, 1, 2, 1 }, song.order);
+                Assert.IsFalse(session.MovePattern(0, 3), "範囲外は動かさない");
+                Assert.IsFalse(session.MovePattern(1, 1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void StartRow_PlaysFromLocator_InPatternAndSong()
         {
             var song = MakeSong(32);

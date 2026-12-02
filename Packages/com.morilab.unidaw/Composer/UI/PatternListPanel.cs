@@ -8,7 +8,8 @@ namespace UniDAW.Composer
     /// <summary>
     /// 左パネル：パターン一覧（番号・名前・行数・曲中で使われている回数）。
     /// クリックで編集対象にし、ダブルクリックで曲中のその位置から再生、上のアレンジ帯へドラッグするとその位置に並べる。並び自体の編集はアレンジ帯で行う。
-    /// 右クリックで名前・行数の変更、複製、削除（曲中のエントリも外す）、使っていないパターンの一括削除。
+    /// 右クリックで名前・行数の変更、複製、削除（曲中のエントリも外す）、使っていないパターンの一括削除、並べ替え、使われている場所へ移動。
+    /// 一覧の中へドラッグすると並べ替え。クリックすると一覧がキーを受ける（↑↓ 選択・Alt+↑↓ 並べ替え・Delete 削除・F2 名前・Enter / Esc で編集へ戻る。ほかのキーはいつも通り）。
     /// ドラッグはポインタのキャプチャで行い、ウィンドウの MIDI / Song ファイルのドロップ（DragAndDrop）とは混ぜない。
     /// </summary>
     public sealed class PatternListPanel : VisualElement
@@ -25,6 +26,8 @@ namespace UniDAW.Composer
         int dragPattern = -1;
         Vector2 dragStart;
         bool dragging;
+        VisualElement dropMark;
+        int dropTo = -1;
 
         ComposerSession S => ctx.Session;
 
@@ -33,8 +36,10 @@ namespace UniDAW.Composer
             this.ctx = ctx;
             this.band = band;
             AddToClassList("cd-left");
+            focusable = true;
+            tabIndex = -1;
             var title = ComposerContext.Title("Patterns");
-            title.tooltip = Loc.T("クリックで編集、ダブルクリックで曲中のその位置から再生、上のアレンジ帯へドラッグで曲に並べる、右クリックでメニュー", "Click to edit, double-click to play from its place in the song, drag onto the arrangement strip to add it, right-click for menu");
+            title.tooltip = Loc.T("クリックで編集、ダブルクリックで曲中のその位置から再生、上のアレンジ帯へドラッグで曲に並べる、一覧の中へドラッグで並べ替え、右クリックでメニュー\n選択後のキー：↑↓ 選択 / Alt+↑↓ 並べ替え / Delete 削除 / F2 名前 / Enter・Esc 編集へ", "Click to edit, double-click to play from its place in the song, drag onto the arrangement strip to add it, drag within the list to reorder, right-click for menu\nKeys after clicking: Up/Down select / Alt+Up/Down reorder / Delete delete / F2 rename / Enter, Esc back to editing");
             Add(title);
             var sv = new ScrollView();
             sv.style.flexGrow = 1;
@@ -133,21 +138,47 @@ namespace UniDAW.Composer
             if (!dragging && ((Vector2)e.position - dragStart).magnitude < DragThreshold) return;
             dragging = true;
             v.AddToClassList("drag");
-            band.ShowPatternDrop(e.position);
+            if (list.worldBound.Contains(e.position))
+            {
+                band.ShowPatternDrop(null);
+                ShowListDrop(e.position.y);
+            }
+            else
+            {
+                ShowListDrop(float.NaN);
+                band.ShowPatternDrop(e.position);
+            }
+        }
+
+        /// <summary>一覧の中のドロップ位置（項目の間の線）を出し、移り先の番号を dropTo に。NaN で消す。</summary>
+        void ShowListDrop(float y)
+        {
+            dropMark?.RemoveFromClassList("drop-above");
+            dropMark?.RemoveFromClassList("drop-below");
+            dropMark = null;
+            dropTo = -1;
+            if (float.IsNaN(y) || items.Count == 0) return;
+            int slot = items.Count;
+            for (int i = 0; i < items.Count; i++)
+                if (y < items[i].worldBound.center.y) { slot = i; break; }
+            dropMark = slot < items.Count ? items[slot] : items[items.Count - 1];
+            dropMark.AddToClassList(slot < items.Count ? "drop-above" : "drop-below");
+            dropTo = slot > dragPattern ? slot - 1 : slot;
         }
 
         void OnUp(PointerUpEvent e, VisualElement v, int index)
         {
             if (dragPattern < 0) return;
             bool moved = dragging;
-            int pattern = dragPattern;
+            int pattern = dragPattern, to = dropTo;
             if (v.HasPointerCapture(e.pointerId)) v.ReleasePointer(e.pointerId);
             EndDrag(v);
-            if (moved) band.DropPattern(e.position, pattern);
+            if (moved && list.worldBound.Contains(e.position)) S.MovePattern(pattern, to);
+            else if (moved) band.DropPattern(e.position, pattern);
             else
             {
                 S.SelectPattern(index);
-                ctx.FocusMain();
+                Focus();
             }
             e.StopPropagation();
         }
@@ -158,6 +189,47 @@ namespace UniDAW.Composer
             dragging = false;
             v.RemoveFromClassList("drag");
             band.ShowPatternDrop(null);
+            ShowListDrop(float.NaN);
+        }
+
+        /// <summary>一覧にフォーカスがあるときのキー。処理したら true（ほかはいつものキー操作へ）。</summary>
+        public bool HandleKey(KeyCode k, bool ctrl, bool shift, bool alt)
+        {
+            var song = ctx.State.song;
+            if (song == null || ctrl || shift) return false;
+            int i = ctx.State.patternIndex;
+            switch (k)
+            {
+                case KeyCode.UpArrow:
+                case KeyCode.DownArrow:
+                    int d = k == KeyCode.UpArrow ? -1 : 1;
+                    if (alt) S.MovePattern(i, i + d);
+                    else S.SelectPattern(i + d);
+                    return true;
+                case KeyCode.Delete:
+                    if (alt) return false;
+                    if (S.DeletePattern(i)) S.Notify(Loc.T("パターンを消しました（Ctrl+Z で戻せます）", "Deleted the pattern (Ctrl+Z undoes)"));
+                    return true;
+                case KeyCode.F2:
+                    if (alt) return false;
+                    Rename(i);
+                    return true;
+                case KeyCode.Return:
+                case KeyCode.KeypadEnter:
+                case KeyCode.Escape:
+                    if (alt) return false;
+                    ctx.FocusMain();
+                    return true;
+            }
+            return false;
+        }
+
+        void Rename(int index)
+        {
+            var p = ctx.State.song?.GetPattern(index);
+            if (p == null) return;
+            ctx.ShowPrompt(Loc.T("パターンの名前", "Pattern Name"), Loc.T($"パターン {index:X2} の新しい名前", $"New name for pattern {index:X2}"), p.name,
+                name => S.RenamePattern(index, name));
         }
 
         void ShowMenu(int index)
@@ -168,9 +240,7 @@ namespace UniDAW.Composer
             m.AddItem(Loc.T("曲の最後に並べる", "Place at the end of the song"), false, () => ctx.Order.InsertPattern(song.order.Count, index));
             m.AddSeparator("");
             var p = song.patterns[index];
-            m.AddItem(Loc.T("名前を変える…", "Rename…"), false, () =>
-                ctx.ShowPrompt(Loc.T("パターンの名前", "Pattern Name"), Loc.T($"パターン {index:X2} の新しい名前", $"New name for pattern {index:X2}"), p.name,
-                    name => S.RenamePattern(index, name)));
+            m.AddItem(Loc.T("名前を変える…（F2）", "Rename… (F2)"), false, () => Rename(index));
             foreach (int rows in Lengths(song))
             {
                 int r = rows;
@@ -183,6 +253,20 @@ namespace UniDAW.Composer
                 }));
             m.AddItem(Loc.T("複製", "Duplicate"), false, S.ClonePattern);
             m.AddItem(Loc.T("新規パターン", "New pattern"), false, S.NewPattern);
+            m.Item(Loc.T("上へ移動（Alt+↑）", "Move up (Alt+Up)"), index > 0, () => S.MovePattern(index, index - 1));
+            m.Item(Loc.T("下へ移動（Alt+↓）", "Move down (Alt+Down)"), index < song.patterns.Count - 1, () => S.MovePattern(index, index + 1));
+            m.AddSeparator("");
+            int songRow = 0;
+            for (int o = 0; o < song.order.Count; o++)
+            {
+                int bar = songRow / song.BarRows + 1;
+                songRow += song.GetPattern(song.order[o])?.length ?? 0;
+                if (song.order[o] != index) continue;
+                int entry = o;
+                m.AddItem(Loc.T($"使われている場所へ/エントリ {o + 1}（{bar} 小節目〜）", $"Go to where it is used/Entry {o + 1} (bar {bar}~)"),
+                    ctx.State.orderIndex == o, () => { S.SelectOrder(entry); ctx.FocusMain(); });
+            }
+            if (!song.order.Contains(index)) m.AddDisabledItem(Loc.T("使われている場所へ（曲に並んでいません）", "Go to where it is used (not in the song)"));
             m.AddSeparator("");
             int uses = ComposerSession.PatternUses(song)[index];
             if (song.patterns.Count > 1)

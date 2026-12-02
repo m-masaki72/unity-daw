@@ -390,6 +390,12 @@ namespace UniDAW.Composer
         void OnKeyDown(KeyDownEvent ev)
         {
             if (ev.keyCode == KeyCode.None || FocusTakesKey(ev.keyCode)) return;
+            if (patternList != null && focusController?.focusedElement == patternList
+                && patternList.HandleKey(ev.keyCode, ev.actionKey, ev.shiftKey, ev.altKey))
+            {
+                ev.StopImmediatePropagation();
+                return;
+            }
             // ウィンドウ全体のキーを外（エディタの Shortcut Manager）が受け持つなら、ここで処理すると二重に効く
             if (WindowCommandsHandledOutside && ComposerKeymap.IsWindowCommand(ev.keyCode, ev.actionKey, ev.shiftKey, ev.altKey)) return;
             if (HandleKey(ev.keyCode, ev.actionKey, ev.shiftKey, ev.altKey))

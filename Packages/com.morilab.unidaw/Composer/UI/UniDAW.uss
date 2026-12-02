@@ -324,6 +324,9 @@
 .cd-patitem:hover { background-color: rgb(42, 42, 54); }
 .cd-patitem.selected { background-color: rgb(50, 70, 110); border-color: rgb(255, 210, 90); }
 .cd-patitem.drag { opacity: 0.6; }
+.cd-patitem.drop-above { border-top-color: rgb(255, 210, 90); border-top-width: 2px; }
+.cd-patitem.drop-below { border-bottom-color: rgb(255, 210, 90); border-bottom-width: 2px; }
+.cd-left:focus .cd-patitem.selected { border-color: rgb(120, 170, 255); }
 .cd-patitem-name { flex-grow: 1; flex-shrink: 1; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cd-patitem-meta { flex-shrink: 0; font-size: 10px; color: rgb(150, 150, 170); }
 .cd-patitem.unused .cd-patitem-name { color: rgb(140, 140, 150); }
