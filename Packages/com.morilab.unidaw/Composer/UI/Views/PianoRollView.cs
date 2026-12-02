@@ -56,7 +56,7 @@ namespace UniDAW.Composer
         // ---- ドラッグ中の状態
         Drag drag;
         Vector2 dragFrom;
-        int dragRow, dragPitch, dragDeltaRow, dragDeltaPitch, dragPointer;
+        int dragRow, dragPitch, dragDeltaRow, dragDeltaPitch, dragPointer, dragButton;
         bool dragCopy, dragAdditive;
         List<RollNote> preview;
         HashSet<int> previewSelection;
@@ -300,7 +300,15 @@ namespace UniDAW.Composer
 
             if (e.button == 1)
             {
-                if (NoteAt(e.localPosition, out var hitNote, out _) && !Roll.IsSelected(hitNote.start)) Roll.Select(hitNote.start, false);
+                bool onNote = NoteAt(e.localPosition, out var hitNote, out _);
+                // 鉛筆：ノートの上の右クリックは消す（そのままなぞると続けて消す）。空き地ではメニュー
+                if (onNote && ctx.State.rollTool == RollTool.Draw)
+                {
+                    Roll.Delete(hitNote.start);
+                    BeginDrag(Drag.Erase, e, row, pitch);
+                    return;
+                }
+                if (onNote && !Roll.IsSelected(hitNote.start)) Roll.Select(hitNote.start, false);
                 ShowContextMenu(e.localPosition);
                 return;
             }
@@ -308,14 +316,21 @@ namespace UniDAW.Composer
 
             bool hit = NoteAt(e.localPosition, out var note, out bool edge);
             var tool = ctx.State.rollTool;
-            if (tool == RollTool.Erase)
+            if (tool == RollTool.Erase || (tool == RollTool.Draw && e.altKey))
             {
                 if (hit) Roll.Delete(note.start);
                 BeginDrag(Drag.Erase, e, row, pitch);
                 return;
             }
-            // ダブルクリック（選択ツール）／クリック（鉛筆）：ノートの上なら消す、空き地なら作って長さをドラッグで決める
-            if (tool == RollTool.Draw || e.clickCount == 2)
+            // 鉛筆：ノートの上でも押した場所に作り直す（上書き。前の音はそこで切れる）、長さはドラッグで決める
+            if (tool == RollTool.Draw)
+            {
+                Roll.Create(Wrap(row), pitch, Roll.NewNoteLength);
+                BeginDrag(Drag.Resize, e, row, pitch);
+                return;
+            }
+            // ダブルクリック（選択ツール）：ノートの上なら消す、空き地なら作って長さをドラッグで決める
+            if (e.clickCount == 2)
             {
                 if (hit)
                 {
@@ -410,6 +425,7 @@ namespace UniDAW.Composer
             dragDeltaRow = dragDeltaPitch = 0;
             dragCopy = false;
             dragPointer = e.pointerId;
+            dragButton = e.button;
             canvas.CapturePointer(dragPointer);
         }
 
@@ -458,7 +474,7 @@ namespace UniDAW.Composer
 
         void OnPointerUp(PointerUpEvent e)
         {
-            if (drag == Drag.None || e.button != 0) return;
+            if (drag == Drag.None || e.button != dragButton) return;
             var kind = drag;
             int dr = dragDeltaRow, dp = dragDeltaPitch;
             bool copy = e.altKey || dragCopy;

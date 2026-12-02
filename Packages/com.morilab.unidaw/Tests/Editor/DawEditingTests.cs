@@ -119,6 +119,26 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void Roll_CreateOverwritesNoteOnTheSameRow()
+        {
+            WithWindow((w, song) =>
+            {
+                var t = song.patterns[0].tracks[0];
+                for (int r = 0; r < t.cells.Length; r++) t.cells[r] = Cell.Blank;
+                w.SetCursor(0, 0, 0);
+                w.Roll.Create(0, 60, 8);
+                w.Roll.Create(0, 64, 2);
+                Assert.AreEqual(64, t.cells[0].note, "同じ行は上書き");
+                Assert.AreEqual(1, w.Roll.Notes().Count);
+                w.Roll.Create(4, 60, 8);
+                w.Roll.Create(6, 67, 2);
+                var notes = w.Roll.Notes();
+                Assert.AreEqual(3, notes.Count);
+                Assert.AreEqual(2, notes.Find(n => n.start == 4).length, "途中から描き直すと前の音はそこで切れる");
+            });
+        }
+
+        [Test]
         public void Selection_CopyPasteDeleteTranspose_ActOnRectangle()
         {
             WithWindow((w, song) =>

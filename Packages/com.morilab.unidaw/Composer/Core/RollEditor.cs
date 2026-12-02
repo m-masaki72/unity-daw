@@ -176,7 +176,9 @@ namespace UniDAW.Composer
         {
             if (!s.CanEdit() || row < 0 || row >= TrackLength) return;
             pitch = Math.Max(MinPitch, Math.Min(MaxPitch, pitch));
+            // 同じ行に始まる音は置き換える（鉛筆で上書きして描き直す。手前の音はここで切れる）
             var notes = Notes();
+            notes.RemoveAll(n => n.start == row);
             notes.Add(new RollNote(row, Math.Max(1, length), pitch, Cell.NoteCell(pitch, s.ChannelInstrument(Channel))));
             Apply("Roll Create", notes, new HashSet<int> { row });
             s.SetCursor(row, Channel, 0);
