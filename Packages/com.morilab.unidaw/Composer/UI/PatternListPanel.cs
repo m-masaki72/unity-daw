@@ -42,8 +42,8 @@ namespace UniDAW.Composer
             sv.Add(list);
             Add(sv);
             Add(ComposerContext.ButtonRow(
-                new Button(() => { S.NewPattern(); ctx.FocusMain(); }) { text = "New", tooltip = Loc.T("空のパターンを追加", "Add an empty pattern") },
-                new Button(() => { S.ClonePattern(); ctx.FocusMain(); }) { text = "Clone", tooltip = Loc.T("編集中のパターンを複製", "Duplicate the pattern being edited") },
+                IconButton.Mini(Glyph.Plus, () => { S.NewPattern(); ctx.FocusMain(); }, Loc.T("新しいパターン：空のパターンを追加", "New pattern: add an empty pattern")),
+                IconButton.Mini(Glyph.Duplicate, () => { S.ClonePattern(); ctx.FocusMain(); }, Loc.T("パターンを複製：編集中のパターンを複製", "Clone pattern: duplicate the pattern being edited")),
                 new Button(ctx.Order.Insert) { text = "→ Song", tooltip = Loc.T("編集中のパターンを、アレンジ帯で選択中のエントリの後ろに並べる（Alt+Insert）", "Place the pattern being edited after the selected arrangement entry (Alt+Insert)") }));
         }
 

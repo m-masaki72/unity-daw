@@ -134,8 +134,11 @@ namespace UniDAW.Composer
                 var rate = new MenuChip(a => ctx.ShowChoiceMenu(a, RateNames, smp.rate, r => s.SetSampleRate(idx, r)),
                     Loc.T("再生レート（高いほど速く・高く鳴る。15 = 33.1 kHz）", "Playback rate (higher plays faster and higher; 15 = 33.1 kHz)")) { Text = smp.rate.ToString() };
                 row.Add(rate);
-                row.Add(new ToggleChip("Loop", on => s.SetSampleLoop(idx, on), Loc.T("ノートオフまで繰り返す", "Repeat until note off")) { Value = smp.loop });
-                var del = new Button(() => s.RemoveSample(idx)) { text = "×", tooltip = Loc.T("このサンプルを消す（後ろの番号は 1 つ詰まる）", "Delete this sample (later numbers shift down)") };
+                IconButton loop = null;
+                loop = IconButton.Mini(Glyph.Loop, () => { loop.Active = !loop.Active; s.SetSampleLoop(idx, loop.Active); }, Loc.T("ループ：ノートオフまで繰り返す", "Loop: repeat until note off"));
+                loop.Active = smp.loop;
+                row.Add(loop);
+                var del = IconButton.Mini(Glyph.Trash, () => s.RemoveSample(idx), Loc.T("このサンプルを消す（後ろの番号は 1 つ詰まる）", "Delete this sample (later numbers shift down)"));
                 row.Add(del);
                 samplesBox.Add(row);
             }

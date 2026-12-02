@@ -49,7 +49,7 @@ namespace UniDAW.Composer
             var spacer = new VisualElement();
             spacer.style.flexGrow = 1;
             head.Add(spacer);
-            head.Add(new Button(Close) { text = "×", tooltip = Loc.T("閉じる（F1 / Esc）", "Close (F1 / Esc)") });
+            head.Add(IconButton.Mini(Glyph.Close, Close, Loc.T("閉じる（F1 / Esc）", "Close (F1 / Esc)")));
             card.Add(head);
             var sv = new ScrollView();
             sv.style.flexShrink = 1;

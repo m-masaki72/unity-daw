@@ -113,7 +113,7 @@ namespace UniDAW.Composer
                     text = c.resolved ? "↺" : "✓",
                     tooltip = c.resolved ? Loc.T("未対応に戻す", "Reopen") : Loc.T("済みにする", "Mark as done")
                 });
-                head.Add(new Button(() => Cm.Remove(idx)) { text = "×", tooltip = Loc.T("コメントを消す", "Delete the comment") });
+                head.Add(IconButton.Mini(Glyph.Close, () => Cm.Remove(idx), Loc.T("コメントを消す", "Delete the comment")));
                 item.Add(head);
                 if (!string.IsNullOrEmpty(c.reply))
                     item.Add(ComposerContext.StyledLabel("Claude: " + c.reply, "cd-comment-reply"));

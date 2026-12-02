@@ -31,7 +31,7 @@ namespace UniDAW.Composer
             var spacer = new VisualElement();
             spacer.style.flexGrow = 1;
             bar.Add(spacer);
-            var close = new Button(ctx.Session.ToggleLowerZone) { text = "×", tooltip = Loc.T("下ゾーンを閉じる（Ctrl+Alt+E）", "Close the lower zone (Ctrl+Alt+E)") };
+            var close = IconButton.Mini(Glyph.Close, ctx.Session.ToggleLowerZone, Loc.T("下ゾーンを閉じる（Ctrl+Alt+E）", "Close the lower zone (Ctrl+Alt+E)"));
             close.AddToClassList("cd-lower-close");
             bar.Add(close);
             Add(bar);

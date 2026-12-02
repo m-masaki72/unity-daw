@@ -108,6 +108,17 @@
 }
 .cd-ibtn.flat:hover { background-color: rgb(48, 48, 62); }
 .cd-ibtn.flat > .cd-ibtn-icon { margin-bottom: 0; }
+/* 小さいアイコンボタン（パネルの道具・閉じる・トグル）。見出しはアイコンの右 */
+.cd-ibtn.mini { flex-direction: row; width: auto; min-width: 24px; height: 22px; padding: 0 5px; margin: 0 1px; border-radius: 4px; }
+.cd-ibtn.mini > .cd-ibtn-icon { width: 12px; height: 12px; margin-bottom: 0; }
+.cd-ibtn.mini > .cd-ibtn-cap { margin-left: 4px; font-size: 10px; }
+.cd-ibtn.on { background-color: rgb(46, 64, 108); border-color: rgb(90, 124, 210); color: rgb(190, 212, 255); }
+.cd-ibtn.on > .cd-ibtn-cap { color: rgb(190, 212, 255); }
+.cd-ibtn:disabled { opacity: 0.4; }
+.cd-btnrow > .cd-ibtn.mini { flex-grow: 1; margin: 1px; }
+.cd-ibtn.cd-follow { color: rgb(150, 140, 110); border-color: rgb(90, 80, 50); }
+.cd-ibtn.cd-follow.on { background-color: rgb(110, 88, 20); border-color: rgb(255, 216, 51); color: rgb(255, 236, 160); }
+.cd-ibtn.cd-follow.on > .cd-ibtn-cap { color: rgb(255, 236, 160); }
 
 /* 液晶風の位置表示 */
 .cd-lcd {
@@ -201,8 +212,6 @@
 .cd-tchip:hover { color: rgb(220, 220, 235); }
 .cd-tchip.on { background-color: rgb(46, 64, 108); border-color: rgb(90, 124, 210); color: rgb(190, 212, 255); }
 /* 再生追従は再生位置（黄）と同じ色で、オンかどうかが一目で分かるように */
-.cd-tchip.cd-follow { color: rgb(150, 140, 110); border-color: rgb(90, 80, 50); }
-.cd-tchip.cd-follow.on { background-color: rgb(110, 88, 20); border-color: rgb(255, 216, 51); color: rgb(255, 236, 160); }
 
 .cd-mchip {
     flex-direction: row;

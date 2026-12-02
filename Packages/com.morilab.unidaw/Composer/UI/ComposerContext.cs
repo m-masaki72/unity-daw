@@ -85,7 +85,7 @@ namespace UniDAW.Composer
         }
 
         /// <summary>ボタンを横に並べる行。</summary>
-        public static VisualElement ButtonRow(params Button[] buttons)
+        public static VisualElement ButtonRow(params VisualElement[] buttons)
         {
             var row = new VisualElement();
             row.AddToClassList("cd-btnrow");

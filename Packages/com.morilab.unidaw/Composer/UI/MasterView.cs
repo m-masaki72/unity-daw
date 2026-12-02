@@ -22,7 +22,8 @@ namespace UniDAW.Composer
         };
 
         readonly ComposerContext ctx;
-        readonly ToggleChip onChip, limitChip;
+        readonly ToggleChip limitChip;
+        readonly IconButton onChip;
         readonly Fader[] faders = new Fader[SongMaster.ParamCount];
         string compareCaption = "";
         readonly Label[] values = new Label[SongMaster.ParamCount];
@@ -51,9 +52,9 @@ namespace UniDAW.Composer
             chain.Add(title);
             var row = new VisualElement();
             row.AddToClassList("cd-btnrow");
-            onChip = new ToggleChip("ON", v => M.SetEnabled(v), Loc.T("マスターチェーンを使う（OFF で素通し。聴き比べに）", "Use the master chain (OFF bypasses it, for comparison)"));
+            onChip = IconButton.Mini(Glyph.Power, () => M.SetEnabled(!onChip.Active), Loc.T("マスターチェーンのオン／オフ（オフで素通し。聴き比べに）", "Master chain on/off (off bypasses it, for comparison)"));
             limitChip = new ToggleChip("LIMIT", v => M.SetLimiter(v), Loc.T("リミッター：上限（CEIL）を超えないように音量を抑える", "Limiter: keeps the level under the ceiling (CEIL)"));
-            var reset = new Button(() => M.ResetChain()) { text = "Reset", tooltip = Loc.T("EQ・幅・コンプ・ゲイン・リミッターを初期値に戻す", "Reset EQ, width, compressor, gain and limiter") };
+            var reset = IconButton.Mini(Glyph.Reset, () => M.ResetChain(), Loc.T("リセット：EQ・幅・コンプ・ゲイン・リミッターを初期値に戻す", "Reset EQ, width, compressor, gain and limiter"));
             reset.AddToClassList("cd-strip-clear");
             row.Add(onChip);
             row.Add(limitChip);
@@ -149,7 +150,7 @@ namespace UniDAW.Composer
         {
             var m = M;
             bool has = m.Master != null;
-            onChip.Value = m.Enabled;
+            onChip.Active = m.Enabled;
             limitChip.Value = m.Limiter;
             var cmpMaster = ctx.Assist.Claude.MasterCompare;
             compareCaption = ctx.Assist.Claude.CompareCaption;

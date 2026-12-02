@@ -198,7 +198,7 @@ namespace UniDAW.Composer
             var clear = new Button(m.ClearMuteSolo) { text = "M/S", tooltip = Loc.T("すべてのミュートとソロを解除", "Clear all mutes and solos") };
             clear.AddToClassList("cd-strip-clear");
             btns.Add(clear);
-            var reset = new Button(m.ResetMixer) { text = "Reset", tooltip = Loc.T("ミキサーを初期値（0 dB・センター）に戻す", "Reset the mixer (0 dB, centred)") };
+            var reset = IconButton.Mini(Glyph.Reset, m.ResetMixer, Loc.T("リセット：ミキサーを初期値（0 dB・センター）に戻す", "Reset the mixer (0 dB, centred)"));
             reset.AddToClassList("cd-strip-clear");
             btns.Add(reset);
             mr.Add(btns);

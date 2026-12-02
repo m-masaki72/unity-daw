@@ -63,8 +63,8 @@ namespace UniDAW.Composer
             title.AddToClassList("cd-arrange-name");
             bar.Add(title);
             bar.Add(ToolButton("Ins", Loc.T("現在のパターンを選択中のエントリの後ろに挿入（Alt+Insert）", "Insert the current pattern after the selected entry (Alt+Insert)"), O.Insert));
-            bar.Add(ToolButton("Dup", Loc.T("選択中のエントリを後ろに複製（同じパターン）", "Duplicate the selected entry after itself (same pattern)"), () => O.Duplicate(ctx.State.orderIndex)));
-            bar.Add(ToolButton("Del", Loc.T("選択中のエントリを順序表から外す（パターンは残る、Alt+Delete）", "Remove the selected entry from the order (the pattern stays, Alt+Delete)"), O.RemoveSelected));
+            bar.Add(IconButton.Mini(Glyph.Duplicate, () => O.Duplicate(ctx.State.orderIndex), Loc.T("エントリを複製：選択中のエントリを後ろに複製（同じパターン）", "Duplicate entry: after itself (same pattern)")));
+            bar.Add(IconButton.Mini(Glyph.Trash, O.RemoveSelected, Loc.T("エントリを外す：順序表から外す（パターンは残る、Alt+Delete）", "Remove entry from the order (the pattern stays, Alt+Delete)")));
             bar.Add(ToolButton("Unique", Loc.T("このエントリのパターンを複製して、ここだけ別に編集できるようにする", "Copy this entry's pattern so it can be edited on its own"), () => O.MakeUnique(ctx.State.orderIndex)));
             bar.Add(ToolButton("◀", Loc.T("前へ移動（Alt+PageUp）", "Move earlier (Alt+PageUp)"), () => O.MoveSelected(-1)));
             bar.Add(ToolButton("▶", Loc.T("後ろへ移動（Alt+PageDown）", "Move later (Alt+PageDown)"), () => O.MoveSelected(1)));

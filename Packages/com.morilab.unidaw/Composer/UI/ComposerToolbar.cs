@@ -17,7 +17,7 @@ namespace UniDAW.Composer
         readonly Label lcdState, lcdOrder, lcdPattern, lcdRow, lcdBpm, lcdKey;
         readonly VisualElement lcd;
         readonly NumberEntry bpmEdit;
-        readonly ToggleChip clickChip, preChip, leftChip, bandChip, lowerChip, rightChip;
+        readonly IconButton clickChip, preChip, leftChip, bandChip, lowerChip, rightChip;
         readonly LevelMeter meter;
 
         public ComposerToolbar(ComposerContext ctx)
@@ -58,8 +58,8 @@ namespace UniDAW.Composer
             transport.Add(playButton);
             transport.Add(recButton);
             transport.Add(loopButton);
-            clickChip = new ToggleChip("CLICK", _ => { t.ToggleMetronome(); ctx.FocusMain(); }, Loc.T("メトロノーム (Alt+C)。再生中に拍ごとにクリック（書き出しには入りません）", "Metronome (Alt+C). Clicks each beat while playing (not in exports)"));
-            preChip = new ToggleChip("PRE", _ => { t.ToggleCountIn(); ctx.FocusMain(); }, Loc.T("プリカウント。録音オンで再生を始めると 1 小節数えてから始めます", "Count-in. With record on, counts one bar before playback starts"));
+            clickChip = new IconButton(Glyph.Metronome, "CLICK", () => { t.ToggleMetronome(); ctx.FocusMain(); }, Loc.T("メトロノーム (Alt+C)。再生中に拍ごとにクリック（書き出しには入りません）", "Metronome (Alt+C). Clicks each beat while playing (not in exports)"));
+            preChip = new IconButton(Glyph.CountIn, "PRE", () => { t.ToggleCountIn(); ctx.FocusMain(); }, Loc.T("プリカウント。録音オンで再生を始めると 1 小節数えてから始めます", "Count-in. With record on, counts one bar before playback starts"));
             transport.Add(clickChip);
             transport.Add(preChip);
             Add(transport);
@@ -110,10 +110,10 @@ namespace UniDAW.Composer
 
             // ---- ゾーンの開閉（Cubase の Left / Lower / Right Zone）----
             var zones = Group();
-            leftChip = new ToggleChip("LEFT", _ => s.ToggleLeftZone(), Loc.T("左ゾーン：パターン一覧（Ctrl+Alt+L）", "Left zone: pattern list (Ctrl+Alt+L)"));
-            bandChip = new ToggleChip("ARRANGE", _ => s.ToggleBandZone(), Loc.T("上部のアレンジ帯（Ctrl+Alt+A）", "Arrangement strip at the top (Ctrl+Alt+A)"));
-            lowerChip = new ToggleChip("LOWER", _ => s.ToggleLowerZone(), Loc.T("下ゾーン：ミキサーなど（Ctrl+Alt+E）", "Lower zone: mixer and more (Ctrl+Alt+E)"));
-            rightChip = new ToggleChip("RIGHT", _ => s.ToggleRightZone(), Loc.T("右ゾーン：インスペクター（Ctrl+Alt+R）", "Right zone: inspector (Ctrl+Alt+R)"));
+            leftChip = IconButton.Mini(Glyph.PanelLeft, s.ToggleLeftZone, Loc.T("左ゾーン：パターン一覧（Ctrl+Alt+L）", "Left zone: pattern list (Ctrl+Alt+L)"));
+            bandChip = IconButton.Mini(Glyph.PanelTop, s.ToggleBandZone, Loc.T("上部のアレンジ帯（Ctrl+Alt+A）", "Arrangement strip at the top (Ctrl+Alt+A)"));
+            lowerChip = IconButton.Mini(Glyph.PanelBottom, s.ToggleLowerZone, Loc.T("下ゾーン：ミキサーなど（Ctrl+Alt+E）", "Lower zone: mixer and more (Ctrl+Alt+E)"));
+            rightChip = IconButton.Mini(Glyph.PanelRight, s.ToggleRightZone, Loc.T("右ゾーン：インスペクター（Ctrl+Alt+R）", "Right zone: inspector (Ctrl+Alt+R)"));
             zones.Add(leftChip);
             zones.Add(bandChip);
             zones.Add(lowerChip);
@@ -259,12 +259,12 @@ namespace UniDAW.Composer
             songChip.EnableInClassList("empty", st.song == null);
             recButton.Active = st.recording;
             loopButton.Active = st.loop;
-            clickChip.Value = st.metronome;
-            preChip.Value = st.countIn;
-            leftChip.Value = st.leftOpen;
-            bandChip.Value = st.bandOpen;
-            lowerChip.Value = st.lowerOpen;
-            rightChip.Value = st.rightOpen;
+            clickChip.Active = st.metronome;
+            preChip.Active = st.countIn;
+            leftChip.Active = st.leftOpen;
+            bandChip.Active = st.bandOpen;
+            lowerChip.Active = st.lowerOpen;
+            rightChip.Active = st.rightOpen;
             midiChip.Text = MidiInput.IsOpen ? "MIDI  " + MidiInput.OpenDeviceName : "MIDI  —";
             midiChip.EnableInClassList("on", MidiInput.IsOpen);
             if (st.song != null)

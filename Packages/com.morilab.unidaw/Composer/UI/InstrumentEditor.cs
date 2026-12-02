@@ -32,7 +32,7 @@ namespace UniDAW.Composer
         readonly ScrollView list, presetList;
         readonly SegmentedControl sourceSeg;
         readonly VisualElement songButtons, presetButtons;
-        readonly Button deleteButton;
+        readonly IconButton deleteButton;
         bool showPresets;
         List<InstrumentPreset> presets;
         int presetSel = -1;
@@ -66,14 +66,14 @@ namespace UniDAW.Composer
             presetList.AddToClassList("cd-insted-list");
             left.Add(presetList);
             songButtons = ComposerContext.ButtonRow(
-                new Button(() => s.AddInstrument(false)) { text = "New", tooltip = Loc.T("新しい楽器を追加", "Add a new instrument") },
-                new Button(() => s.AddInstrument(true)) { text = "Dup", tooltip = Loc.T("選択中の楽器を複製", "Duplicate the selected instrument") },
-                new Button(SaveCurrent) { text = "Save", tooltip = Loc.T("選択中の楽器をプリセットに保存（同じ名前は上書き）", "Save the selected instrument as a preset (same name overwrites)") });
+                IconButton.Mini(Glyph.Plus, () => s.AddInstrument(false), Loc.T("新しい楽器を追加", "New instrument")),
+                IconButton.Mini(Glyph.Duplicate, () => s.AddInstrument(true), Loc.T("楽器を複製：選択中の楽器を複製", "Duplicate the selected instrument")),
+                IconButton.Mini(Glyph.Save, SaveCurrent, Loc.T("プリセットに保存：選択中の楽器を保存（同じ名前は上書き）", "Save as preset: the selected instrument (same name overwrites)")));
             left.Add(songButtons);
-            deleteButton = new Button(DeletePreset) { text = "Del", tooltip = Loc.T("保存したプリセットを消す（内蔵は消せない）", "Delete a saved preset (built-ins cannot be deleted)") };
+            deleteButton = IconButton.Mini(Glyph.Trash, DeletePreset, Loc.T("プリセットを削除：保存したプリセットを消す（内蔵は消せない）", "Delete preset: a saved one (built-ins cannot be deleted)"));
             presetButtons = ComposerContext.ButtonRow(
-                new Button(() => s.LoadPreset(SelectedPreset?.instrument)) { text = "Load", tooltip = Loc.T("選択中の楽器をこのプリセットで置き換える（ダブルクリックでも）", "Replace the selected instrument with this preset (or double-click)") },
-                new Button(() => s.AddPreset(SelectedPreset?.instrument)) { text = "Add", tooltip = Loc.T("新しい楽器として曲に足す", "Add it to the song as a new instrument") },
+                IconButton.Mini(Glyph.Folder, () => s.LoadPreset(SelectedPreset?.instrument), Loc.T("プリセットを読み込む：選択中の楽器をこのプリセットで置き換える（ダブルクリックでも）", "Load preset: replace the selected instrument with it (or double-click)")),
+                IconButton.Mini(Glyph.Plus, () => s.AddPreset(SelectedPreset?.instrument), Loc.T("プリセットを曲に足す：新しい楽器として", "Add preset to the song as a new instrument")),
                 deleteButton);
             left.Add(presetButtons);
             Add(left);

@@ -14,7 +14,7 @@ namespace UniDAW.Composer
         readonly SegmentedControl viewSeg;
         readonly VisualElement toolsHost;
         readonly NumberBox octaveBox, stepBox;
-        readonly ToggleChip followChip;
+        readonly IconButton followChip;
         readonly Label label;
         readonly TextField nameField;
         readonly IntegerField lenField;
@@ -33,8 +33,8 @@ namespace UniDAW.Composer
 
             octaveBox = new NumberBox("OCT", 0, ComposerState.MaxOctave, 1, "0", v => s.SetOctave((int)v), Loc.T("ノート入力のオクターブ（[ ]）", "Octave for note input ([ ])"));
             stepBox = new NumberBox("STEP", 0, ComposerState.MaxEditStep, 1, "0", v => s.SetEditStep((int)v), Loc.T("ノート入力後に進む行数", "Rows to advance after note input"));
-            followChip = new ToggleChip("▶ FOLLOW", v => s.SetFollow(v), Loc.T("再生追従：再生中は表示が再生位置に付いていく（トラッカーは縦、ピアノロールは横にめくり、別のパターンに移ればその表示へ）",
-                "Follow playback: while playing, the view follows the play position (the tracker scrolls down, the piano roll pages across, and the view switches when playback moves to another pattern)"));
+            followChip = IconButton.Mini(Glyph.Follow, () => s.SetFollow(!ctx.State.follow), Loc.T("再生追従：再生中は表示が再生位置に付いていく（トラッカーは縦、ピアノロールは横にめくり、別のパターンに移ればその表示へ）",
+                "Follow playback: while playing, the view follows the play position (the tracker scrolls down, the piano roll pages across, and the view switches when playback moves to another pattern)"), "FOLLOW");
             followChip.AddToClassList("cd-follow");
             Add(Group(octaveBox, stepBox, followChip));
 
@@ -60,8 +60,8 @@ namespace UniDAW.Composer
             lenField.AddToClassList("cd-small");
             lenField.RegisterValueChangedCallback(e => s.ResizePattern(e.newValue));
             pat.Add(lenField);
-            pat.Add(new Button(() => { s.NewPattern(); ctx.FocusMain(); }) { text = "New", tooltip = Loc.T("空のパターンを追加", "Add an empty pattern") });
-            pat.Add(new Button(() => { s.ClonePattern(); ctx.FocusMain(); }) { text = "Clone", tooltip = Loc.T("現在のパターンを複製", "Duplicate the current pattern") });
+            pat.Add(IconButton.Mini(Glyph.Plus, () => { s.NewPattern(); ctx.FocusMain(); }, Loc.T("新しいパターン：空のパターンを追加", "New pattern: add an empty pattern")));
+            pat.Add(IconButton.Mini(Glyph.Duplicate, () => { s.ClonePattern(); ctx.FocusMain(); }, Loc.T("パターンを複製：現在のパターンを複製", "Clone pattern: duplicate the current pattern")));
             Add(pat);
         }
 
@@ -87,7 +87,7 @@ namespace UniDAW.Composer
             toolsHost.style.display = tools == null ? DisplayStyle.None : DisplayStyle.Flex;
             octaveBox.SetValueWithoutNotify(st.octave);
             stepBox.SetValueWithoutNotify(st.editStep);
-            followChip.Value = st.follow;
+            followChip.Active = st.follow;
 
             var song = st.song;
             var p = st.CurrentPattern;
