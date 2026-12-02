@@ -8,7 +8,7 @@ using static UniDAW.Composer.ComposerContext;
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// 楽器エディタ（下ゾーン）：左に楽器一覧、右にマクロ（Volume / Arp / Pitch / Duty）のグラフとテキスト。
+    /// 楽器エディタ（下ゾーン）：左に楽器一覧（使用数・ソロ／ミュート・使っている所へ移動・未使用の整理）、右にマクロ（Volume / Arp / Pitch / Duty）のグラフとテキスト。
     /// 編集対象はカーソルのチャンネルで入力に使う楽器（一覧のクリックで切り替え）。
     /// </summary>
     public sealed class InstrumentEditor : VisualElement
@@ -68,7 +68,8 @@ namespace UniDAW.Composer
             songButtons = ComposerContext.ButtonRow(
                 IconButton.Mini(Glyph.Plus, () => s.AddInstrument(false), Loc.T("新しい楽器を追加", "New instrument")),
                 IconButton.Mini(Glyph.Duplicate, () => s.AddInstrument(true), Loc.T("楽器を複製：選択中の楽器を複製", "Duplicate the selected instrument")),
-                IconButton.Mini(Glyph.Save, SaveCurrent, Loc.T("プリセットに保存：選択中の楽器を保存（同じ名前は上書き）", "Save as preset: the selected instrument (same name overwrites)")));
+                IconButton.Mini(Glyph.Save, SaveCurrent, Loc.T("プリセットに保存：選択中の楽器を保存（同じ名前は上書き）", "Save as preset: the selected instrument (same name overwrites)")),
+                IconButton.Mini(Glyph.Trash, s.RemoveUnusedInstruments, Loc.T("未使用を整理：どのセルも使っていない楽器を消して番号を詰める（Undo 可）", "Tidy unused: remove instruments no cell uses and renumber the rest (undoable)")));
             left.Add(songButtons);
             deleteButton = IconButton.Mini(Glyph.Trash, DeletePreset, Loc.T("プリセットを削除：保存したプリセットを消す（内蔵は消せない）", "Delete preset: a saved one (built-ins cannot be deleted)"));
             presetButtons = ComposerContext.ButtonRow(
@@ -261,6 +262,10 @@ namespace UniDAW.Composer
             deleteButton.SetEnabled(SelectedPreset?.user == true);
         }
 
+        /// <summary>
+        /// 曲の楽器一覧。行は「番号 名前・曲で鳴らす音符の数・S・M」。クリックで選択、ダブルクリックで試聴、
+        /// 数のクリックで使っている所へ移動、右クリックでメニュー。使っていない楽器は薄く。
+        /// </summary>
         void RebuildList(Song song, int sel)
         {
             int n = song.instruments.Count;
@@ -268,28 +273,87 @@ namespace UniDAW.Composer
             {
                 listCount = n;
                 list.Clear();
-                for (int i = 0; i < n; i++)
-                {
-                    int idx = i;
-                    var row = new Label();
-                    row.AddToClassList("cd-insted-item");
-                    row.RegisterCallback<PointerDownEvent>(e =>
-                    {
-                        if (e.button != 0) return;
-                        ctx.Session.SetChannelInstrument(ctx.State.cursorCh, idx);
-                        if (e.clickCount >= 2) ctx.Session.Audition();
-                    });
-                    list.Add(row);
-                }
+                for (int i = 0; i < n; i++) list.Add(ListRow(i));
             }
+            var notes = InstrumentUse.NotesInSong(song);
+            var st = ctx.State;
             for (int i = 0; i < n; i++)
             {
-                var row = (Label)list[i];
+                var row = list[i];
+                var name = (Label)row[0];
+                var count = (Label)row[1];
                 string t = $"{i:X2} {song.instruments[i]?.name}";
-                if (row.text != t) row.text = t;
-                row.style.borderLeftColor = InstrumentColors.Of(song, ctx.State.cursorCh, i);
+                if (name.text != t) name.text = t;
+                string c = notes[i] > 0 ? $"×{notes[i]}" : "–";
+                if (count.text != c) count.text = c;
+                row.style.borderLeftColor = InstrumentColors.Of(song, st.cursorCh, i);
                 row.EnableInClassList("on", i == Mathf.Clamp(sel, 0, Math.Max(0, n - 1)));
+                row.EnableInClassList("unused", notes[i] == 0);
+                row.EnableInClassList("silenced", st.soloInstrument >= 0 ? st.soloInstrument != i : st.mutedInstruments != null && st.mutedInstruments.Contains(i));
+                row[2].EnableInClassList("lit", st.soloInstrument == i);
+                row[3].EnableInClassList("lit", st.mutedInstruments != null && st.mutedInstruments.Contains(i));
             }
+        }
+
+        VisualElement ListRow(int idx)
+        {
+            var s = ctx.Session;
+            var row = new VisualElement();
+            row.AddToClassList("cd-insted-item");
+            row.AddToClassList("cd-insted-row");
+            var name = new Label();
+            name.AddToClassList("cd-insted-rowname");
+            row.Add(name);
+            var count = new Label { tooltip = Loc.T("曲で鳴らす音符の数。クリックで次に使っている所へ移動", "Notes played in the song. Click to jump to the next place it is used") };
+            count.AddToClassList("cd-insted-count");
+            count.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0) return;
+                s.SetChannelInstrument(ctx.State.cursorCh, idx);
+                s.JumpToInstrument(idx);
+                ctx.FocusMain();
+                e.StopPropagation();
+            });
+            row.Add(count);
+            row.Add(Toggle("S", Loc.T("ソロ：この楽器の音符だけ鳴らす（再生だけ。曲には保存しない）", "Solo: play only this instrument's notes (playback only, not saved)"), () => s.ToggleInstrumentSolo(idx)));
+            row.Add(Toggle("M", Loc.T("ミュート：この楽器の音符を鳴らさない（再生だけ。曲には保存しない）", "Mute: silence this instrument's notes (playback only, not saved)"), () => s.ToggleInstrumentMute(idx)));
+            row.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button == 1) { ShowRowMenu(row, idx); e.StopPropagation(); return; }
+                if (e.button != 0) return;
+                s.SetChannelInstrument(ctx.State.cursorCh, idx);
+                if (e.clickCount >= 2) s.Audition();
+            });
+            return row;
+        }
+
+        static Label Toggle(string text, string tip, Action click)
+        {
+            var l = new Label(text) { tooltip = tip };
+            l.AddToClassList("cd-insted-sm");
+            l.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0) return;
+                click();
+                e.StopPropagation();
+            });
+            return l;
+        }
+
+        void ShowRowMenu(VisualElement row, int idx)
+        {
+            var s = ctx.Session;
+            var st = ctx.State;
+            var m = ctx.NewMenu();
+            m.AddItem(Loc.T("使っている所へ移動", "Jump to where it is used"), false, () => { s.SetChannelInstrument(st.cursorCh, idx); s.JumpToInstrument(idx); ctx.FocusMain(); });
+            m.AddItem(Loc.T("この楽器の音符を強調", "Highlight this instrument's notes"), st.focusInstrument == idx, () => s.FocusInstrument(st.focusInstrument == idx ? -1 : idx));
+            m.AddItem(Loc.T("試聴", "Audition"), false, () => { s.SetChannelInstrument(st.cursorCh, idx); s.Audition(); });
+            m.AddSeparator("");
+            m.AddItem(Loc.T("ソロ", "Solo"), st.soloInstrument == idx, () => s.ToggleInstrumentSolo(idx));
+            m.AddItem(Loc.T("ミュート", "Mute"), st.mutedInstruments != null && st.mutedInstruments.Contains(idx), () => s.ToggleInstrumentMute(idx));
+            m.AddSeparator("");
+            m.AddItem(Loc.T("使っていない楽器をまとめて消す", "Remove all unused instruments"), false, s.RemoveUnusedInstruments);
+            m.DropDown(row.worldBound);
         }
     }
 }

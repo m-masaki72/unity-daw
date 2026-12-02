@@ -84,6 +84,8 @@ namespace UniDAW
         /// <summary>ゲーム側からの一時的なミュート/ソロ（曲のミキサー設定 <see cref="Song.mixer"/> に重ねて効く）。</summary>
         public readonly bool[] Mute = new bool[Channels];
         public readonly bool[] Solo = new bool[Channels];
+        /// <summary>鳴らさない楽器（番号で引く。null なら全部鳴らす）。作曲画面の楽器のソロ・ミュート。差し替えはまるごと。</summary>
+        public volatile bool[] SilencedInstruments;
         /// <summary>チャンネル毎の出力レベル（フェーダー後、0..1、オーディオスレッドが更新）</summary>
         public readonly float[] Levels = new float[Channels];
         /// <summary>マスター出力の L/R ピーク（0..1）。</summary>
@@ -570,8 +572,14 @@ namespace UniDAW
                     var p = s.GetPattern(rc.pi);
                     ch.Instrument = p != null && c < p.tracks.Length ? InstrumentPlace.SoundingAt(p.tracks[c], rc.idx) : -1;
                     ch.SetKind(s.VoiceKind(c, InstrumentOf(s, ch.Instrument)));
-                    Trigger(c, note, cell.volume >= 0 ? cell.volume : 15, false, row);
-                    if (ch.Kind == ChannelKind.Dpcm) ch.StartSample(s.GetSample(note));
+                    var gate = SilencedInstruments;
+                    if (gate != null && ch.Instrument >= 0 && ch.Instrument < gate.Length && gate[ch.Instrument])
+                        ch.Cut();
+                    else
+                    {
+                        Trigger(c, note, cell.volume >= 0 ? cell.volume : 15, false, row);
+                        if (ch.Kind == ChannelKind.Dpcm) ch.StartSample(s.GetSample(note));
+                    }
                 }
             }
             else if (cell.volume >= 0)

@@ -98,6 +98,7 @@ namespace UniDAW.Composer
             if (s != null) s.Validate();
             State.Clamp();
             Transport.Attach(s);
+            ClearInstrumentGate();
             if (s != null) for (int c = 0; c < s.Channels; c++) FollowInstrument(c);
             Changed?.Invoke();
             if (s != null && s.IsNewerFormat)
@@ -703,6 +704,68 @@ namespace UniDAW.Composer
             channelInstrument[ch] = inst;
             State.focusInstrument = inst;
             ShowLowerTab(LowerTab.Instrument);
+        }
+
+        /// <summary>楽器のミュートを切り替える（再生だけ。曲には保存しない）。</summary>
+        public void ToggleInstrumentMute(int inst)
+        {
+            if (Song == null || inst < 0 || inst >= Song.instruments.Count) return;
+            State.mutedInstruments ??= new HashSet<int>();
+            if (!State.mutedInstruments.Remove(inst)) State.mutedInstruments.Add(inst);
+            Transport.ApplyInstrumentGate();
+            Changed?.Invoke();
+        }
+
+        /// <summary>楽器のソロを切り替える（その楽器の音符だけ鳴らす。もう一度で解除）。</summary>
+        public void ToggleInstrumentSolo(int inst)
+        {
+            if (Song == null || inst < 0 || inst >= Song.instruments.Count) return;
+            State.soloInstrument = State.soloInstrument == inst ? -1 : inst;
+            Transport.ApplyInstrumentGate();
+            Changed?.Invoke();
+        }
+
+        void ClearInstrumentGate()
+        {
+            State.soloInstrument = -1;
+            State.mutedInstruments?.Clear();
+            State.focusInstrument = -1;
+            Transport.ApplyInstrumentGate();
+        }
+
+        /// <summary>楽器 inst を鳴らす次の音符へ移動する（カーソルの後から、曲の最後まで行ったら頭へ）。その楽器を強調する。</summary>
+        public void JumpToInstrument(int inst)
+        {
+            var at = InstrumentUse.NextUse(Song, inst, State.orderIndex, State.cursorRow);
+            if (at == null)
+            {
+                Notify(Loc.T($"楽器 {inst:X2} は曲の中で鳴らしていません", $"Instrument {inst:X2} is not played anywhere in the song"));
+                return;
+            }
+            State.focusInstrument = inst;
+            FocusAt(at.Value.order, at.Value.row, at.Value.ch);
+        }
+
+        /// <summary>どのセルも使っていない楽器を消して番号を詰める（Undo 可）。</summary>
+        public void RemoveUnusedInstruments()
+        {
+            int removed = 0;
+            ModifySong("Remove Unused Instruments", s =>
+            {
+                int before = s.instruments.Count;
+                var map = InstrumentUse.RemoveUnused(s);
+                if (map == null) return;
+                removed = before - s.instruments.Count;
+                for (int c = 0; c < channelInstrument.Length; c++)
+                {
+                    int k = channelInstrument[c];
+                    channelInstrument[c] = k >= 0 && k < map.Length && map[k] >= 0 ? map[k] : 0;
+                }
+                ClearInstrumentGate();
+            });
+            Notify(removed > 0
+                ? Loc.T($"使っていない楽器を {removed} 個消しました（Undo で戻せます）", $"Removed {removed} unused instrument(s) (Undo restores them)")
+                : Loc.T("使っていない楽器はありません", "There are no unused instruments"));
         }
 
         public void SetChannelInstrument(int ch, int inst)

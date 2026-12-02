@@ -203,6 +203,9 @@ namespace UniDAW.Composer
         [NonSerialized] public int revealSerial;
         /// <summary>強調する楽器（-1 = なし）。ピアノロール・トラッカーでほかの楽器の音符を薄くする。曲には保存しない。</summary>
         [NonSerialized] public int focusInstrument = -1;
+        /// <summary>楽器のソロ（-1 = なし）とミュート。再生だけに効き、曲には保存しない。</summary>
+        [NonSerialized] public int soloInstrument = -1;
+        [NonSerialized] public System.Collections.Generic.HashSet<int> mutedInstruments = new System.Collections.Generic.HashSet<int>();
         /// <summary>左（パターン一覧）・右（インスペクター）パネルの開閉と、ドラッグで決めた大きさ。</summary>
         public bool leftOpen = true, rightOpen = true;
         public float leftWidth = 150f, rightWidth = 300f, lowerHeight = 230f;

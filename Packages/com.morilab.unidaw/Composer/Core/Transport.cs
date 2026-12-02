@@ -69,7 +69,26 @@ namespace UniDAW.Composer
             host?.EnsureRunning();
             e.Song = state.song;
             e.Metronome = state.metronome;
+            e.SilencedInstruments = InstrumentGate();
             return e;
+        }
+
+        /// <summary>楽器のソロ・ミュートをエンジンへ（再生中もすぐ、次の音符から効く）。</summary>
+        public void ApplyInstrumentGate()
+        {
+            var e = Engine;
+            if (e != null) e.SilencedInstruments = InstrumentGate();
+        }
+
+        bool[] InstrumentGate()
+        {
+            var s = state.song;
+            int solo = state.soloInstrument;
+            var muted = state.mutedInstruments;
+            if (s == null || (solo < 0 && (muted == null || muted.Count == 0))) return null;
+            var g = new bool[s.instruments.Count];
+            for (int i = 0; i < g.Length; i++) g[i] = solo >= 0 ? i != solo : muted.Contains(i);
+            return g;
         }
 
         /// <summary>メトロノームの切り替え（再生中もすぐ効く）。</summary>

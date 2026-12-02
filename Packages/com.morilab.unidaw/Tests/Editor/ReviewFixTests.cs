@@ -309,6 +309,60 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void InstrumentList_CountsJumpsSoloesAndTidies()
+        {
+            var song = MakeSong(16);
+            try
+            {
+                while (song.instruments.Count < 4) song.instruments.Add(new Instrument("X", "15"));
+                foreach (var p0 in song.patterns)
+                    foreach (var t in p0.tracks)
+                        for (int r = 0; r < t.cells.Length; r++) t.cells[r] = Cell.Blank;
+                song.order.Clear();
+                song.orderTranspose.Clear();
+                song.order.AddRange(new[] { 0, 0 });
+                var p = song.patterns[0];
+                p.tracks[0].cells[0] = Cell.NoteCell(60, 1);
+                p.tracks[0].cells[4] = Cell.NoteCell(62, 3);
+                p.tracks[1].cells[8] = Cell.NoteCell(64, 3);
+
+                var notes = InstrumentUse.NotesInSong(song);
+                Assert.AreEqual(2, notes[1], "順序表に 2 回出る");
+                Assert.AreEqual(4, notes[3]);
+                Assert.AreEqual(0, notes[0]);
+
+                Assert.AreEqual((0, 4, 0), InstrumentUse.NextUse(song, 3, 0, 0));
+                Assert.AreEqual((0, 8, 1), InstrumentUse.NextUse(song, 3, 0, 4));
+                Assert.AreEqual((1, 4, 0), InstrumentUse.NextUse(song, 3, 0, 8), "次のエントリへ");
+                Assert.AreEqual((0, 0, 0), InstrumentUse.NextUse(song, 1, 1, 0), "末尾から頭へ戻る");
+                Assert.IsNull(InstrumentUse.NextUse(song, 2, 0, 0));
+
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, new TestHost()), DawPlatform.Current);
+                session.SetSong(song);
+                session.ToggleInstrumentSolo(3);
+                Assert.AreEqual(3, state.soloInstrument);
+                session.ToggleInstrumentSolo(3);
+                Assert.AreEqual(-1, state.soloInstrument);
+                session.ToggleInstrumentMute(1);
+                Assert.IsTrue(state.mutedInstruments.Contains(1));
+
+                int count = song.instruments.Count;
+                var keep = song.instruments[3];
+                session.RemoveUnusedInstruments();
+                Assert.AreEqual(2, song.instruments.Count, $"使っている 1 と 3 だけ残る（元は {count} 個）");
+                Assert.AreSame(keep, song.instruments[1]);
+                Assert.AreEqual(1, p.tracks[0].cells[4].instrument, "番号を詰める");
+                Assert.AreEqual(0, p.tracks[0].cells[0].instrument);
+                Assert.AreEqual(0, state.mutedInstruments.Count, "ソロ・ミュートは解除");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void OrderIds_StayUniqueAndInStep()
         {
             var song = MakeSong(16);

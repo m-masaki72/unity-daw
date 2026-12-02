@@ -676,12 +676,22 @@
 .cd-fader.horizontal { height: 14px; flex-shrink: 0; margin: 2px 0; }
 
 .cd-insted { flex-direction: row; flex-grow: 1; min-height: 0; padding: 4px; }
-.cd-insted-left { width: 170px; flex-shrink: 0; margin-right: 6px; }
+.cd-insted-left { width: 220px; flex-shrink: 0; margin-right: 6px; }
 .cd-insted-left > .cd-roll-tools { margin: 0 0 3px 0; }
 .cd-insted-list { flex-grow: 1; background-color: rgb(18, 18, 24); border-radius: 3px; }
 .cd-insted-item { padding: 1px 6px; font-size: 11px; border-left-width: 4px; }
 .cd-insted-item:hover { background-color: rgb(40, 40, 52); }
 .cd-insted-item.on { background-color: rgb(50, 70, 110); color: rgb(255, 255, 255); }
+.cd-insted-row { flex-direction: row; align-items: center; }
+.cd-insted-rowname { flex-grow: 1; flex-shrink: 1; overflow: hidden; font-size: 11px; padding: 0; margin: 0; }
+.cd-insted-row.unused .cd-insted-rowname { opacity: 0.45; }
+.cd-insted-row.silenced .cd-insted-rowname { opacity: 0.35; -unity-font-style: italic; }
+.cd-insted-count { font-size: 10px; color: rgb(140, 140, 155); margin-left: 4px; margin-right: 3px; padding-left: 3px; padding-right: 3px; border-radius: 3px; }
+.cd-insted-count:hover { background-color: rgb(70, 70, 90); color: rgb(230, 230, 240); }
+.cd-insted-sm { font-size: 9px; width: 14px; height: 13px; margin-left: 2px; -unity-text-align: middle-center; border-radius: 2px; background-color: rgb(40, 40, 48); color: rgb(130, 130, 140); padding: 0; }
+.cd-insted-sm:hover { background-color: rgb(64, 64, 76); }
+.cd-insted-sm.lit { background-color: rgb(220, 180, 60); color: rgb(20, 20, 20); }
+.cd-insted-row > .cd-insted-sm.lit:last-child { background-color: rgb(210, 80, 80); color: rgb(255, 255, 255); }
 .cd-insted-right { flex-grow: 1; min-width: 0; }
 .cd-insted-head { flex-direction: row; align-items: center; flex-shrink: 0; }
 .cd-insted-name { width: 140px; margin-right: 6px; }
