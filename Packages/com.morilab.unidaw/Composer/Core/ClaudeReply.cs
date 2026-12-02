@@ -17,6 +17,13 @@ namespace UniDAW.Composer
             public int start, length, pitch;
         }
 
+        /// <summary>デューティの依頼の 1 音分（音の頭の行と Vxx の値）。</summary>
+        [Serializable]
+        public sealed class NoteDuty
+        {
+            public int start, duty;
+        }
+
         /// <summary>伴奏の 1 チャンネル分のノート。</summary>
         [Serializable]
         public sealed class PartNotes
@@ -41,6 +48,8 @@ namespace UniDAW.Composer
             public SuggestedNote[] notes;
             /// <summary>伴奏の依頼のときだけ入る：チャンネルごとのノート。</summary>
             public PartNotes[] parts;
+            /// <summary>デューティの依頼のときだけ入る：音ごとの Vxx。</summary>
+            public NoteDuty[] duties;
             /// <summary>構成アレンジ・セクションの依頼のときだけ入る。</summary>
             public Section[] sections;
             /// <summary>ミックスの依頼のときだけ入る（-1 は変えない）。</summary>
@@ -102,6 +111,7 @@ namespace UniDAW.Composer
                 {
                     sg.notes ??= Array.Empty<SuggestedNote>();
                     sg.parts ??= Array.Empty<PartNotes>();
+                    sg.duties ??= Array.Empty<NoteDuty>();
                     sg.sections ??= Array.Empty<Section>();
                     sg.chords ??= "";
                     sg.comment ??= "";

@@ -559,6 +559,77 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ClaudeAssist_DutyPerNote()
+        {
+            var song = Song.CreateDefault(32);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var p = song.patterns[0];
+                foreach (var t in p.tracks)
+                    for (int r = 0; r < t.cells.Length; r++) t.cells[r] = Cell.Blank;
+                p.tracks[0].cells[0] = Cell.NoteCell(60, 0);
+                var c4 = Cell.NoteCell(62, -1);
+                c4.fx1 = new Fx(FxType.Duty, 2);
+                p.tracks[0].cells[4] = c4;
+                var c8 = Cell.NoteCell(64, -1);
+                c8.fx1 = new Fx(FxType.Arpeggio, 0x37);
+                c8.fx2 = new Fx(FxType.VolumeSlide, 0x01);
+                p.tracks[0].cells[8] = c8;
+                p.tracks[2].cells[0] = Cell.NoteCell(40, 0);
+                p.chords = "F";
+                Assert.AreEqual(AiArea.Sound, AiAction.All[AiAction.Find(AiTarget.Duty, -1)].area);
+
+                string sent = null;
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
+                c.SetRange(0, 2, 0, 1);
+                var req = c.CurrentRequest();
+                req.target = AiTarget.Duty;
+                Assert.IsFalse(c.Request(req), "三角波には付けない");
+                Assert.IsTrue(c.StatusIsError);
+
+                c.SetRange(0, 0, 0, 1);
+                req = c.CurrentRequest();
+                req.target = AiTarget.Duty;
+                Assert.IsTrue(c.Request(req), c.Status);
+                StringAssert.Contains("4: D4 ", sent);
+                StringAssert.Contains("3 = 75%", sent);
+                StringAssert.DoesNotContain("Write a chord progression", sent);
+                StringAssert.Contains("\"duties\"", ClaudeAssist.PromptFor(AiTarget.Duty).schema);
+
+                string a = "{\"comment\":\"a\",\"duties\":[{\"start\":0,\"duty\":1},{\"start\":4,\"duty\":3},{\"start\":8,\"duty\":0},{\"start\":12,\"duty\":2}]}";
+                string b = "{\"comment\":\"b\",\"duties\":[{\"start\":0,\"duty\":9}]}";
+                pending(Reply("{\"candidates\":[" + a + "," + b + "]}"), null);
+                Assert.IsFalse(c.StatusIsError, c.Status);
+                Assert.AreEqual("F", p.chords, "コードはそのまま");
+                Assert.AreEqual(60, p.tracks[0].cells[0].note, "音符はそのまま");
+                Assert.AreEqual(1, p.tracks[0].cells[0].FxParam(FxType.Duty));
+                Assert.AreEqual(3, p.tracks[0].cells[4].FxParam(FxType.Duty), "今の Vxx を置き換える");
+                Assert.AreEqual(FxType.None, p.tracks[0].cells[4].fx2.type, "Vxx を二重に置かない");
+                Assert.AreEqual(-1, p.tracks[0].cells[8].FxParam(FxType.Duty), "エフェクト列が埋まった音は飛ばす");
+                Assert.AreEqual(FxType.Arpeggio, p.tracks[0].cells[8].fx1.type);
+                Assert.IsFalse(p.tracks[0].cells[12].HasNote, "音符の無い行には書かない");
+                StringAssert.Contains("25% 1", c.CandidateStats(0));
+                Assert.AreEqual(2, c.ChangeItems().Count(x => x.channel == 0 && x.kind == AiDiffKind.Changed));
+
+                Assert.IsTrue(c.Choose(1));
+                Assert.AreEqual(3, p.tracks[0].cells[0].FxParam(FxType.Duty), "上限に収める");
+                Assert.AreEqual(2, p.tracks[0].cells[4].FxParam(FxType.Duty), "案に無い音は元のまま");
+
+                Assert.IsTrue(c.Choose(-1));
+                Assert.AreEqual(-1, p.tracks[0].cells[0].FxParam(FxType.Duty));
+                Assert.AreEqual(2, p.tracks[0].cells[4].FxParam(FxType.Duty));
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void ClaudeAssist_RangeIsBarsAndRequired()
         {
             var song = Song.CreateDefault(64);

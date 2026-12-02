@@ -85,6 +85,10 @@ namespace UniDAW.Composer
                 "伴奏＝メロディに合わせて伴奏チャンネルを書く。範囲のメロディはそのままに、合うコードを決めてサブ・伴奏・ベース・リズムのチャンネル（固定していないもの）を書きます。3 案はコード付けの違いで、採用するとコード欄にも入ります。",
                 "Accompany = write the backing channels for the melody. Keeps the melody in the range, picks chords that fit it and writes the sub, backing, bass and rhythm channels (unlocked ones). The 3 ideas differ in their chords, and the chosen one also goes into the chord column.",
                 "例：8 ビートで軽快に / しっとりバラード風", "e.g. upbeat 8-beat / a gentle ballad"),
+            new AiAction(AiArea.Sound, AiTarget.Duty, null, "デューティ", "Duty",
+                "デューティ＝音ごとの Vxx。範囲の音符はそのままに、矩形波の音ごとにデューティ（音の細さ）を付けて表情を出します。矩形波のチャンネルだけ。",
+                "Duty = per-note Vxx. Keeps the notes in the range and sets a pulse duty (how thin the tone is) on each note for expression. Pulse channels only.",
+                "例：強拍だけ太く / フレーズの終わりで開く", "e.g. fuller on strong beats / open up at the end of each phrase"),
         };
 
         /// <summary>区分の最初の操作。</summary>

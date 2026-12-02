@@ -6,7 +6,7 @@ using System.Text;
 namespace UniDAW.Composer
 {
     /// <summary>Claude に頼む内容。</summary>
-    public enum AiTarget { Melody = 0, Chords = 1, MelodyAndChords = 2, Structure = 3, Mix = 4, Master = 5, Draft = 6, Instrument = 7, Critique = 8, Section = 9, Accompany = 10 }
+    public enum AiTarget { Melody = 0, Chords = 1, MelodyAndChords = 2, Structure = 3, Mix = 4, Master = 5, Draft = 6, Instrument = 7, Critique = 8, Section = 9, Accompany = 10, Duty = 11 }
 
     /// <summary>
     /// Claude への依頼文：曲の文脈の文章化と、返答の形（スキーマ）・システムプロンプト。返答の読み取りは <see cref="ClaudeReply"/>。
@@ -15,11 +15,11 @@ namespace UniDAW.Composer
     public static class ClaudePrompt
     {
         public static string[] TargetNames => Loc.English ? TargetNamesEn : TargetNamesJa;
-        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "構成アレンジ", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション", "伴奏" };
-        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Rearrange", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section", "Accompaniment" };
+        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "構成アレンジ", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション", "伴奏", "デューティ" };
+        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Rearrange", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section", "Accompaniment", "Duty" };
 
         /// <summary>ノートかコードを書く依頼か（範囲・チャンネルを持つ）。</summary>
-        public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords || t == AiTarget.Accompany;
+        public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords || t == AiTarget.Accompany || t == AiTarget.Duty;
 
         /// <summary>"1, 3-4" のような小節の指定（1 始まり）を 0 始まりの集合にする。読めない語は飛ばす。</summary>
         public static HashSet<int> ParseBars(string text)
@@ -266,13 +266,14 @@ namespace UniDAW.Composer
             sb.AppendLine();
             sb.AppendLine("## Task");
             if (req.target == AiTarget.Accompany) sb.Append(ClaudeAccompany.Task(song, p, req));
+            else if (req.target == AiTarget.Duty) sb.Append(ClaudeDuty.Task(song, p, req));
             else if (req.target != AiTarget.Chords)
             {
                 sb.AppendLine($"Write notes for ch{req.channel} {song.ChannelName(req.channel)}, rows {req.from} to {req.to - 1} " +
                               $"(existing notes there will be replaced). Allowed pitch range: {req.minPitch}-{req.maxPitch}.");
                 sb.AppendLine(RoleHint(song, req.channel));
             }
-            if (req.target != AiTarget.Melody && req.target != AiTarget.Accompany)
+            if (req.target != AiTarget.Melody && req.target != AiTarget.Accompany && req.target != AiTarget.Duty)
                 sb.AppendLine($"Write a chord progression for the whole pattern ({p.length} rows).");
             if (req.target == AiTarget.MelodyAndChords)
                 sb.AppendLine("The melody must fit the new chords.");

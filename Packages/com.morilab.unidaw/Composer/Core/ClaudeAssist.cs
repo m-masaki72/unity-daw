@@ -101,6 +101,7 @@ namespace UniDAW.Composer
                 case AiTarget.Instrument: return (ClaudeInstrument.SystemPrompt, ClaudeInstrument.Schema);
                 case AiTarget.Critique: return (ClaudeCritique.SystemPrompt, ClaudeCritique.Schema);
                 case AiTarget.Accompany: return (ClaudeAccompany.SystemPrompt, ClaudeAccompany.Schema);
+                case AiTarget.Duty: return (ClaudeDuty.SystemPrompt, ClaudeDuty.Schema);
                 default: return (ClaudePrompt.SystemPrompt, ClaudePrompt.Schema);
             }
         }
@@ -320,6 +321,19 @@ namespace UniDAW.Composer
                 return false;
             }
 
+            if (target == AiTarget.Duty)
+            {
+                if (!ClaudeDuty.Supports(song.Kind(ch)))
+                {
+                    SetStatus(Loc.T("デューティ（Vxx）は矩形波のチャンネルだけに付けられます", "Duty (Vxx) can only be set on pulse channels"), true);
+                    return false;
+                }
+                if (!RollNotes.Extract(song.GetPattern(pi), ch).Any(n => n.start >= from && n.start < to))
+                {
+                    SetStatus(Loc.T("範囲に音符がありません。先に音を置いてください", "No notes in the range. Write some notes first"), true);
+                    return false;
+                }
+            }
             int[] parts = null;
             if (accompany)
             {
@@ -341,7 +355,7 @@ namespace UniDAW.Composer
                 Loc.T($"{ClaudePrompt.TargetLabel(target, song, ch)}、行 {from}〜{to - 1}", $"{ClaudePrompt.TargetLabel(target, song, ch)}, rows {from}-{to - 1}"),
                 NoteStale(song, pi, req),
                 () => Remember(req, AiChange.Capture(song, r)),
-                written: r.written, check: accompany ? null : NoteCheck(req, r.lockBars));
+                written: r.written, check: accompany || target == AiTarget.Duty ? null : NoteCheck(req, r.lockBars));
         }
 
         /// <summary>ノートの依頼の返答を調べる条件。</summary>
@@ -589,7 +603,8 @@ namespace UniDAW.Composer
                 }
                 candidates = list;
                 candidateStats = check != null ? list.Select(sg => ClaudeCheck.Stats(sg, check)).ToList()
-                    : target == AiTarget.Accompany ? list.Select(sg => ClaudeAccompany.Stats(s.Song, sg)).ToList() : null;
+                    : target == AiTarget.Accompany ? list.Select(sg => ClaudeAccompany.Stats(s.Song, sg)).ToList()
+                    : target == AiTarget.Duty ? list.Select(sg => ClaudeDuty.Stats(s.Song.Kind(pendingScope.channel), sg)).ToList() : null;
                 CheckSummary = CheckLine(side);
                 remember();
                 Chosen = -1;
@@ -846,6 +861,7 @@ namespace UniDAW.Composer
         /// <summary>ノート・コードの候補を書き込み、書いた内容の説明を返す。</summary>
         string ApplyNotes(ClaudeReply.Suggestion sg, ClaudePrompt.Request req)
         {
+            if (req.target == AiTarget.Duty) return ApplyDuty(sg, req);
             string done = "";
             if (req.target != AiTarget.Melody && sg.chords.Trim().Length > 0)
             {
@@ -877,6 +893,18 @@ namespace UniDAW.Composer
                 done += (done.Length > 0 ? " / " : "") + Loc.T($"{n} 音（行 {req.from}〜{req.to - 1}）", $"{n} notes (rows {req.from}-{req.to - 1})") + (kept > 0 ? Loc.T($"・固定 {kept} 音", $", {kept} locked") : "");
             }
             return done;
+        }
+
+        /// <summary>依頼前の音符に案のデューティ（Vxx）を付ける。固定した小節の音はそのまま。</summary>
+        string ApplyDuty(ClaudeReply.Suggestion sg, ClaudePrompt.Request req)
+        {
+            var bars = LockedBars(change.request.lockBars);
+            int rpb = s.Song.BarRows;
+            var written = ClaudeDuty.Apply(change.notes, sg.duties, ClaudeDuty.MaxDuty(s.Song.Kind(req.channel)),
+                row => bars.Contains(row / rpb), out int set, out int full);
+            roll.ReplaceRange("AI Duty", LastPattern, req.channel, req.from, req.to, written);
+            return Loc.T($"Vxx {set} 音", $"Vxx on {set} notes") +
+                   (full > 0 ? Loc.T($"（エフェクト列が埋まっていて {full} 音は飛ばしました）", $" ({full} skipped: effect columns full)") : "");
         }
 
         /// <summary>提案のノートをチャンネル ch の行 from..to-1 に書く（音域に収め、ドラムは打点に、固定小節は守る）。書いた新しい音の数を返す。</summary>
