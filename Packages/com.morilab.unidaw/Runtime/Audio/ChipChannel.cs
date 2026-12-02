@@ -17,6 +17,8 @@ namespace UniDAW
         float pitch;
         float volume;
         int volPos, arpPos, dutyPos, pitchPos;
+        /// <summary>ピッチマクロが最後まで進んで止まった（相対値なので、ループが無ければ最後の値を足し続けない）。</summary>
+        bool pitchDone;
         float pitchMacro;
         int arpX, arpY, arpStep;
         int slide;
@@ -99,6 +101,7 @@ namespace UniDAW
             volume = Math.Max(0, Math.Min(15, vol));
             volPos = arpPos = dutyPos = pitchPos = 0;
             pitchMacro = 0;
+            pitchDone = false;
             arpX = arpY = arpStep = 0;
             slide = 0;
             sweep = 0;
@@ -130,7 +133,7 @@ namespace UniDAW
                 volPos = inst.volume.release;
                 if (inst.arpeggio.release >= 0) arpPos = inst.arpeggio.release;
                 if (inst.duty.release >= 0) dutyPos = inst.duty.release;
-                if (inst.pitch != null && inst.pitch.release >= 0) pitchPos = inst.pitch.release;
+                if (inst.pitch != null && inst.pitch.release >= 0) { pitchPos = inst.pitch.release; pitchDone = false; }
             }
             else Cut();
         }
@@ -207,7 +210,13 @@ namespace UniDAW
                 if (!inst.volume.IsEmpty) seqVol = inst.volume.Step(ref volPos, released);
                 if (!inst.arpeggio.IsEmpty) seqArp = inst.arpeggio.Step(ref arpPos, released);
                 if (!inst.duty.IsEmpty) seqDuty = inst.duty.Step(ref dutyPos, released);
-                if (inst.pitch != null && !inst.pitch.IsEmpty) pitchMacro += inst.pitch.Step(ref pitchPos, released) / 16f;
+                if (inst.pitch != null && !inst.pitch.IsEmpty && !pitchDone)
+                {
+                    int before = pitchPos;
+                    pitchMacro += inst.pitch.Step(ref pitchPos, released) / 16f;
+                    // 進めなかった＝終わり（ループ点に留まるのは 1 値のループなので足し続ける）。FamiTracker も終わった相対マクロは止まる
+                    if (pitchPos == before && inst.pitch.loop != before) pitchDone = true;
+                }
             }
 
             if (volSlide != 0)

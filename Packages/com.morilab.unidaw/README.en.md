@@ -57,7 +57,7 @@ Assemblies: `UniDAW.Runtime` (model, synth, MIDI, playback components) / `UniDAW
     - **Master**: the master chain (EQ → width → compressor → gain → limiter), song analysis (loudness, peak, bands, per-channel levels, hints) and automatic adjustment to a target loudness. See "Mastering"
     - **Instrument editor**: the instrument list (click to assign to the cursor's channel, double-click to audition) and bar-graph editing of the Volume / Arp / Pitch / Duty macros (drag to draw, the empty column on the right extends, the lower lane sets loop / release, right-click for a menu). Text editing also works (`|` loop, `/` release). Songs with a wave RAM channel (GB Wave) also show a 32-step wave (0-15) below
     - **Presets**: "Presets" above the instrument list shows the built-in ones (22 in Lead / Bass / Chord / Pad / Drum / FX) and saved ones. Click to audition without adding to the song (played on a fitting voice: square for leads, Noise for drums); double-click or the folder icon (load) replaces the selected instrument, + adds it as a new instrument. The save icon on the "Song" side saves the current instrument (stored in Unity's settings folder, so it works across projects)
-    - The Pitch macro is in 1/16 semitones and accumulates every tick (pitch envelopes, kicks, etc.)
+    - The Pitch macro is in 1/16 semitones and accumulates every tick (pitch envelopes, kicks, etc.); without a loop it stops once it reaches the end
   - WAV export is stereo (with pan)
 - MIDI
   - A `.mid` placed in Assets is imported automatically as a read-only Song (the assignment mode etc. can be changed in the Inspector)
