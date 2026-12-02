@@ -224,6 +224,18 @@ namespace UniDAW.Composer
             Changed?.Invoke();
         }
 
+        /// <summary>
+        /// アレンジ帯のダブルクリック：そのエントリを編集画面に開き、カーソルをチャンネル・行に置いて再生開始位置もそこへ。
+        /// 鳴らさない（再生は Space）。表示はカーソルまでスクロールする。
+        /// </summary>
+        public void FocusAt(int order, int row, int ch)
+        {
+            if (Song == null || Song.order.Count == 0) return;
+            State.revealSerial++;
+            SetStartAt(order, row);
+            SetCursor(State.startRow, ch, 0);
+        }
+
         /// <summary>カーソル行を再生開始位置にして鳴らす（Shift+Space）。</summary>
         public void PlayFromCursor()
         {

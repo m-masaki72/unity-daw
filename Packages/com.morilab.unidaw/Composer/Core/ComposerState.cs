@@ -199,6 +199,8 @@ namespace UniDAW.Composer
         public RightTab rightTab;
         /// <summary>キー操作の一覧（F1）を重ねて表示中か。保存しない。</summary>
         [NonSerialized] public bool keyHelpOpen;
+        /// <summary>「カーソルの場所を見せて」の合図。増えたら各表示がカーソルまでスクロールする（<see cref="ComposerSession.FocusAt"/>）。</summary>
+        [NonSerialized] public int revealSerial;
         /// <summary>左（パターン一覧）・右（インスペクター）パネルの開閉と、ドラッグで決めた大きさ。</summary>
         public bool leftOpen = true, rightOpen = true;
         public float leftWidth = 150f, rightWidth = 300f, lowerHeight = 230f;

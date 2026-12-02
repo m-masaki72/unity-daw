@@ -55,6 +55,31 @@ namespace UniDAW.Composer
             UpdatePlayhead();
             canvas.MarkDirtyRepaint();
             lane.Refresh();
+            if (lastReveal != ctx.State.revealSerial)
+            {
+                lastReveal = ctx.State.revealSerial;
+                int row = ctx.State.cursorRow;
+                // 縦はカーソル以降で最初の音（無ければ手前の音）の高さへ。キャンバスの大きさが決まってから動かす
+                int pitch = -1;
+                var cells = p.tracks[ch].cells;
+                for (int r = Math.Min(row, tl - 1); r < tl && pitch < 0; r++) if (r >= 0 && cells[r].HasNote) pitch = cells[r].note;
+                for (int r = Math.Min(row, tl) - 1; r >= 0 && pitch < 0; r--) if (cells[r].HasNote) pitch = cells[r].note;
+                scroll.schedule.Execute(() => Reveal(row, noise ? -1 : pitch));
+            }
+        }
+
+        int lastReveal;
+
+        /// <summary>行 row を左寄りに、音 pitch（-1 なら縦はそのまま）を縦の中央に見せる。</summary>
+        void Reveal(int row, int pitch)
+        {
+            var vp = scroll.contentViewport.layout;
+            if (float.IsNaN(vp.width) || vp.width <= 0) return;
+            var off = scroll.scrollOffset;
+            float x = row * CellW;
+            if (x < off.x || x > off.x + vp.width - CellW * 2) off.x = Mathf.Max(0f, x - CellW * 2);
+            if (pitch >= lo && pitch <= hi) off.y = Mathf.Max(0f, YOf(pitch) - vp.height * 0.5f);
+            scroll.scrollOffset = off;
         }
 
         void RebuildKeys(bool noise, string labels)

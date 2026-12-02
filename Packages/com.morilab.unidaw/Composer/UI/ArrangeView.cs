@@ -508,8 +508,8 @@ namespace UniDAW.Composer
             if (e.button != 0) return;
             if (e.clickCount == 2)
             {
-                S.SelectOrder(index);
-                ctx.Transport.PlayFromOrder(index);
+                // 押した場所（横＝行、縦＝チャンネルの段）を編集画面で開く。再生はしない
+                FocusBlockAt(v, index, e.localPosition);
                 e.StopPropagation();
                 return;
             }
@@ -518,6 +518,18 @@ namespace UniDAW.Composer
             dragging = false;
             v.CapturePointer(e.pointerId);
             e.StopPropagation();
+        }
+
+        void FocusBlockAt(VisualElement v, int index, Vector2 local)
+        {
+            var rect = v.contentRect;
+            int len = index < blocks.Count ? blocks[index].length : 1;
+            int row = Mathf.Clamp(Mathf.FloorToInt(local.x / Mathf.Max(1f, rect.width) * len), 0, Mathf.Max(0, len - 1));
+            // 段の割り方は DrawNotes と同じ（上 14px は名前）
+            float top = 14f, laneH = (rect.height - top - 2f) / Mathf.Max(1, ctx.State.Channels);
+            int ch = laneH > 0f && local.y >= top ? Mathf.Clamp(Mathf.FloorToInt((local.y - top) / laneH), 0, ctx.State.Channels - 1) : ctx.State.cursorCh;
+            S.FocusAt(index, row, ch);
+            ctx.FocusMain();
         }
 
         void OnBlockMove(PointerMoveEvent e, VisualElement v)

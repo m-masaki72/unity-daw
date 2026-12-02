@@ -30,7 +30,7 @@ namespace UniDAW.Composer
         readonly Button[] solo;
         readonly MenuChip[] role;
         int lastPlayRow = -1;
-        int lastCursorRow = -1;
+        int lastCursorRow = -1, lastReveal;
         readonly AiRangeDrag aiDrag;
         VisualElement aiCaptured;
         int aiPointer = -1, aiRow;
@@ -217,9 +217,10 @@ namespace UniDAW.Composer
             if (lastPlayRow >= 0 && lastPlayRow < rows.Count) rows[lastPlayRow].root.RemoveFromClassList("playing");
             lastPlayRow = -1;
             UpdatePlayhead(ctx.Transport.PlayheadRow);
-            if (lastCursorRow != ctx.State.cursorRow)
+            if (lastCursorRow != ctx.State.cursorRow || lastReveal != ctx.State.revealSerial)
             {
                 lastCursorRow = ctx.State.cursorRow;
+                lastReveal = ctx.State.revealSerial;
                 ScrollToRow(ctx.State.cursorRow);
             }
         }

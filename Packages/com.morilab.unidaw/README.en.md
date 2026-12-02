@@ -162,7 +162,7 @@ For Fx, choose the effect type (V duty, 4 vibrato, etc.) and draw values of that
 ## Recording, arrangement and effects
 - **Metronome / count-in**: CLICK (Alt+C) on the transport bar clicks on every beat (higher on the bar's first beat).
   With PRE on, recording (REC) counts one bar (4 beats) before playback starts, and MIDI input during it isn't recorded. Clicks are not in WAV exports
-- **Arrange band** (above the editing area): lays the order out on a timeline with a miniature of every channel's notes in each block. Click to select, double-click to play from there,
+- **Arrange band** (above the editing area): lays the order out on a timeline with a miniature of every channel's notes in each block. Click to select, double-click to open that spot in the editor (across = row, down = the channel's lane: the cursor and playback start move there and the tracker / piano roll scroll to it; play with Space or "Play from here" on the right-click menu),
   drag to reorder, right-click to insert, duplicate, delete, make unique (copy the pattern so only this entry changes), switch to the previous / next pattern, transpose, or set the playback start. Ctrl+wheel zooms; click the ruler to set the playback start.
   Ins / duplicate / trash / Unique / ◀ ▶ on the band do the same
 - **Send effects**: DLY / REV on each mixer channel send to a tempo-synced delay (1/16 to 1/2, ping-pong, feedback) and

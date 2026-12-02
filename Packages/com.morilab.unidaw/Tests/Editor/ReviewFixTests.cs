@@ -232,6 +232,39 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void FocusAt_OpensTheSpotWithoutPlaying()
+        {
+            var song = MakeSong(32);
+            try
+            {
+                song.order.Clear();
+                song.orderTranspose.Clear();
+                song.order.AddRange(new[] { 0, 0, 0 });
+                var state = new ComposerState();
+                var transport = new Transport(state, new TestHost());
+                var session = new ComposerSession(state, transport, DawPlatform.Current);
+                session.SetSong(song);
+                int reveal = state.revealSerial;
+
+                session.FocusAt(2, 12, 1);
+                Assert.AreEqual(2, state.orderIndex);
+                Assert.AreEqual(2, state.startOrder);
+                Assert.AreEqual(12, state.startRow);
+                Assert.AreEqual(12, state.cursorRow);
+                Assert.AreEqual(1, state.cursorCh);
+                Assert.AreNotEqual(reveal, state.revealSerial, "表示にスクロールの合図");
+                Assert.IsFalse(transport.IsPlaying, "鳴らさない");
+
+                session.FocusAt(1, 999, 0);
+                Assert.AreEqual(31, state.cursorRow, "行はパターンの中に収める");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void OrderIds_StayUniqueAndInStep()
         {
             var song = MakeSong(16);
