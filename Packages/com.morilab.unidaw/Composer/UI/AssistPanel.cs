@@ -19,7 +19,7 @@ namespace UniDAW.Composer
         readonly Button[] actionButtons = new Button[AiAction.All.Length];
         string shownPlaceholder;
         readonly TextField aiPrompt, keyField;
-        readonly Button aiSend, aiCancel, aiLater, suggestButton;
+        readonly Button aiSend, aiCancel, suggestButton;
         readonly IconButton clearRange;
         readonly Label aiStatus, keyInfo, busyDots, busyText;
         readonly VisualElement busyBox;
@@ -39,7 +39,6 @@ namespace UniDAW.Composer
         readonly TextField lockBars;
         readonly VisualElement draftRow, critiqueBox, nextRow;
         readonly Label draftInfo, critiqueText;
-        readonly CommentBox commentBox;
         ClaudeReply.Suggestion shownCritique;
         readonly VisualElement aiSection;
 
@@ -106,17 +105,10 @@ namespace UniDAW.Composer
             var sendRow = Row(ai);
             aiSend = new Button(() => { C.Request(); ctx.FocusMain(); });
             aiSend.AddToClassList("cd-assist-send");
-            aiLater = new Button(() => { C.SaveAsComment(); Refresh(); })
-            {
-                text = Loc.T("あとで頼む", "Later"),
-                tooltip = Loc.T("依頼欄の言葉を、頼む場所の頭の小節へコメントとして残す。小節コメントの「全部 Claude に直してもらう」でまとめて頼めます",
-                    "Save the request as a comment on the first bar of the place. Ask for all of them later with \"Have Claude address all\" under Bar Comments")
-            };
             aiCancel = new Button(C.Cancel) { text = Loc.T("中止", "Cancel"), tooltip = Loc.T("Claude への依頼を取り消す", "Cancel the request to Claude") };
             historyChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Enumerable.Range(0, C.HistoryCount).Select(C.HistoryLabel).ToArray(), -1, i => { C.UseHistory(i); Refresh(); }),
                 Loc.T("前に頼んだ操作と言葉を依頼欄に戻す（送りはしない）", "Put an earlier action and request back in the box (does not send)")) { Text = Loc.T("履歴", "History") };
             sendRow.Add(aiSend);
-            sendRow.Add(aiLater);
             sendRow.Add(aiCancel);
             sendRow.Add(historyChip);
             aiStatus = Info();
@@ -189,11 +181,6 @@ namespace UniDAW.Composer
             var changeTop = Row(changeBox);
             changeHead = ComposerContext.StyledLabel("", "cd-assist-change-head");
             changeTop.Add(changeHead);
-            changeTop.Add(new Button(() => { C.AcceptAllChanges(); ctx.FocusMain(); })
-            {
-                text = Loc.T("すべて採用", "Accept All"),
-                tooltip = Loc.T("差分の印と変更欄を閉じる（曲はそのまま）", "Close the diff marks and this list (the song stays as is)")
-            });
             changeList = new VisualElement();
             changeBox.Add(changeList);
 
@@ -238,11 +225,6 @@ namespace UniDAW.Composer
             keyRow.Add(new Button(() => { ClaudeClient.StoredKey = ""; Refresh(); }) { text = Loc.T("消去", "Clear"), tooltip = Loc.T("保存した API キーを消す", "Remove the saved API key") });
             keyInfo = Info();
             more.Add(keyInfo);
-
-            // ---- 小節コメント：メモを付けて、まとめて Claude に直してもらう
-            var com = Section(Loc.T("小節コメント", "Bar Comments"));
-            commentBox = new CommentBox(ctx);
-            com.Add(commentBox);
         }
 
         VisualElement Section(string title)
@@ -308,10 +290,8 @@ namespace UniDAW.Composer
             var items = C.ChangeItems();
             Show(changeBox, items.Count > 0);
             if (items.Count == 0) return;
-            changeHead.text = C.ReviewingComments
-                ? Loc.T($"コメントの直し {items.Count} 件", $"{items.Count} comment fix(es)")
-                : (C.ShowingBefore ? Loc.T("依頼前を再生中・", "Playing before · ") : "")
-                  + Loc.T($"変更 {items.Count} 件（再生中 Tab で前⇄後）", $"{items.Count} change(s) (Tab while playing: before ⇄ after)");
+            changeHead.text = (C.ShowingBefore ? Loc.T("依頼前を再生中・", "Playing before · ") : "")
+                + Loc.T($"変更 {items.Count} 件（再生中 Tab で前⇄後）", $"{items.Count} change(s) (Tab while playing: before ⇄ after)");
             var labels = items.Select(it => C.DiffLabel(it)).ToList();
             string key = C.Chosen + "|" + C.Busy + "|" + string.Join("\n", labels);
             if (key == shownChangeKey) return;
@@ -382,7 +362,6 @@ namespace UniDAW.Composer
             bool has = st.song != null && st.CurrentPattern != null;
             SetEnabled(has);
             aiSection.style.display = C.Enabled ? DisplayStyle.Flex : DisplayStyle.None;
-            if (has) commentBox.Refresh();
             RefreshTarget(st);
 
             string ph = C.Action.Example;
@@ -394,8 +373,6 @@ namespace UniDAW.Composer
                 ? Loc.T("曲の内容と頼みごとを送り、1 つのプランで順に書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write it in step by step with one plan (Ctrl+Z undoes)")
                 : Loc.T("曲の内容と頼みごとを送り、3 案を書き込みます（Ctrl+Z で戻せます）", "Send the song and your request, then write 3 options in (Ctrl+Z undoes)");
             aiSend.SetEnabled(!C.Busy);
-            Show(aiLater, ClaudePrompt.IsNoteTarget(st.aiTarget) && !C.Busy);
-            aiLater.SetEnabled(!string.IsNullOrWhiteSpace(st.aiPrompt) && ctx.Session.CanEdit());
             aiCancel.SetEnabled(C.CanCancel);
             Show(aiCancel, !C.Busy);
             historyChip.SetEnabled(!C.Busy && C.HistoryCount > 0);

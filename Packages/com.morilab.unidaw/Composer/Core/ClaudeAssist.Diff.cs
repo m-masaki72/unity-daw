@@ -44,7 +44,6 @@ namespace UniDAW.Composer
         // 依頼前へ切り替える直前の案（-1 は無し）
         int afterChosen = -1;
         readonly HashSet<string> accepted = new HashSet<string>();
-        bool diffClosed;
 
         void ResetDiff()
         {
@@ -54,7 +53,6 @@ namespace UniDAW.Composer
             afterWhole = null;
             afterChosen = -1;
             accepted.Clear();
-            diffClosed = false;
         }
 
         /// <summary>Choose の直前：案を選んだら採用の印を消し、依頼前へ移るなら今の案の姿を控える。</summary>
@@ -64,7 +62,6 @@ namespace UniDAW.Composer
             {
                 afterChosen = now;
                 accepted.Clear();
-                diffClosed = false;
             }
             else if (was >= 0) SnapAfter();
         }
@@ -89,21 +86,14 @@ namespace UniDAW.Composer
         /// <summary>依頼前を鳴らしているか（案に戻れるとき）。</summary>
         public bool ShowingBefore => candidates.Count > 0 && Chosen < 0 && afterChosen >= 0;
 
-        /// <summary>差分を出すか：案があり、まだ「すべて採用」していない。</summary>
-        bool DiffLive => change != null && !diffClosed && candidates.Count > 0 && s.Song == change.song && (Chosen >= 0 || afterChosen >= 0);
+        /// <summary>差分を出すか：案がある（確定すると消える）。</summary>
+        bool DiffLive => change != null && candidates.Count > 0 && s.Song == change.song && (Chosen >= 0 || afterChosen >= 0);
 
         /// <summary>
-        /// ノートの差分を出す相手：依頼前（AiChange）と、比べる今の姿。コメントの直しの確認中は対応したチャンネルぶんの書き終えた姿（確認中の手直しは出さない）、
-        /// それ以外は今の案（依頼前を鳴らしている間は控えた案の姿）。
+        /// ノートの差分を出す相手：依頼前（AiChange）と、比べる今の案（依頼前を鳴らしている間は控えた案の姿）。
         /// </summary>
         IEnumerable<(AiChange before, List<RollNote> now)> NoteSources()
         {
-            if (ReviewingComments)
-            {
-                foreach (var e in review)
-                    if (e.after != null && e.before.Pattern != null) yield return (e.before, e.after);
-                yield break;
-            }
             if (!DiffLive || change.notes == null) yield break;
             var now = Chosen >= 0 ? change.NotesNow() : afterNotes;
             if (now != null) yield return (change, now);
@@ -269,21 +259,18 @@ namespace UniDAW.Composer
         public string ChordsBefore => change?.chords;
         public string ChordsAfter => Chosen >= 0 ? change?.Pattern?.chords ?? "" : afterChords;
 
-        /// <summary>変更欄の項目（チャンネル・行の順。コメントの直しの確認中は対応したチャンネルぶん）。</summary>
+        /// <summary>変更欄の項目（チャンネル・行の順）。</summary>
         public List<AiDiffItem> ChangeItems()
         {
             var items = new List<AiDiffItem>();
-            if (!ReviewingComments)
+            if (!DiffLive) return items;
+            if (!ClaudePrompt.IsNoteTarget(change.request.target))
             {
-                if (!DiffLive) return items;
-                if (!ClaudePrompt.IsNoteTarget(change.request.target))
-                {
-                    if (!accepted.Contains(new AiDiffItem(AiDiffKind.Whole).Key)) items.Add(new AiDiffItem(AiDiffKind.Whole));
-                    return items;
-                }
-                if (change.chords != null && ChordsAfter != null && ChordsAfter != change.chords && !accepted.Contains(new AiDiffItem(AiDiffKind.Chords).Key))
-                    items.Add(new AiDiffItem(AiDiffKind.Chords));
+                if (!accepted.Contains(new AiDiffItem(AiDiffKind.Whole).Key)) items.Add(new AiDiffItem(AiDiffKind.Whole));
+                return items;
             }
+            if (change.chords != null && ChordsAfter != null && ChordsAfter != change.chords && !accepted.Contains(new AiDiffItem(AiDiffKind.Chords).Key))
+                items.Add(new AiDiffItem(AiDiffKind.Chords));
             foreach (var (before, now) in NoteSources())
             {
                 int ch = before.request.scope.channel;
@@ -311,7 +298,7 @@ namespace UniDAW.Composer
             var its = BarItems(bar, ch);
             if (its.Count == 0) return false;
             foreach (var it in its) accepted.Add(it.Key);
-            if (!ReviewDecided()) s.NotifyChanged();
+            s.NotifyChanged();
             return true;
         }
 
@@ -322,7 +309,7 @@ namespace UniDAW.Composer
         public string DiffLabel(in AiDiffItem it)
         {
             var kind = it.channel >= 0 ? s.Song.Kind(it.channel) : ChannelKind.Pulse;
-            string head = ReviewingComments && it.channel >= 0 ? s.Song.ChannelName(it.channel) + "  " : "";
+            string head = it.channel >= 0 && change?.request.target == AiTarget.Accompany ? s.Song.ChannelName(it.channel) + "  " : "";
             string N(RollNote n) => NoteText.Format(n.cell.note, kind);
             string L(RollNote n) => Loc.T($"{n.length} 行", $"{n.length} rows");
             switch (it.kind)
@@ -363,7 +350,7 @@ namespace UniDAW.Composer
         public void Accept(in AiDiffItem it)
         {
             accepted.Add(it.Key);
-            if (!ReviewDecided()) s.NotifyChanged();
+            s.NotifyChanged();
         }
 
         /// <summary>その項目の行へカーソルを移す（ほかのパターンならそのパターンと順序表の位置も）。</summary>
@@ -380,31 +367,17 @@ namespace UniDAW.Composer
             s.SetCursor(it.Row, it.channel, 0);
         }
 
-        /// <summary>この項目を今却下できるか（コメントの直しの確認中はいつでも、ほかは案を書き込んでいるとき）。</summary>
-        public bool CanReject(in AiDiffItem it) => !Busy && (ReviewingComments || Chosen >= 0);
-
-        /// <summary>すべて採用：差分の表示と変更欄を閉じる（別の案を選ぶとまた出る）。コメントの直しは確認を終える。</summary>
-        public void AcceptAllChanges()
-        {
-            if (ReviewingComments)
-            {
-                ClearReview();
-                SetStatus(Loc.T("コメントの直しの確認が終わりました", "Comment fix review finished"), false);
-                return;
-            }
-            if (!DiffLive) return;
-            diffClosed = true;
-            SetStatus(Loc.T("変更をすべて採用しました", "Accepted all changes"), false);
-        }
+        /// <summary>この項目を今却下できるか（案を書き込んでいるとき）。</summary>
+        public bool CanReject(in AiDiffItem it) => !Busy && Chosen >= 0;
 
         /// <summary>
         /// この項目を却下する：ノートはその 1 音だけ依頼前に戻し、コードは依頼前のコードに、まとめての項目は依頼前に戻す（1 回の Undo）。
-        /// 案を書き込んでいるとき（コメントの直しは確認中ずっと）だけ。
+        /// 案を書き込んでいるときだけ。
         /// </summary>
         public bool Reject(in AiDiffItem it)
         {
             if (it.IsNote) return RejectNotes(new List<AiDiffItem> { it });
-            if (!CanReject(it) || ReviewingComments || !CanWriteBack() || !s.CanEdit()) return false;
+            if (!CanReject(it) || !CanWriteBack() || !s.CanEdit()) return false;
             if (it.kind == AiDiffKind.Whole) return Choose(-1);
             var p = change.Pattern;
             s.ModifySong("AI Reject", _ => p.chords = change.chords);
@@ -419,8 +392,7 @@ namespace UniDAW.Composer
         /// </summary>
         bool RejectNotes(List<AiDiffItem> items)
         {
-            bool reviewing = ReviewingComments;
-            if (items.Count == 0 || !CanReject(items[0]) || (!reviewing && !CanWriteBack())) return false;
+            if (items.Count == 0 || !CanReject(items[0]) || !CanWriteBack()) return false;
             int ch = items[0].channel;
             var src = SourceOf(ch);
             var list = src?.NotesNow();
@@ -437,16 +409,8 @@ namespace UniDAW.Composer
                 return l;
             }
             var sc = src.request.scope;
-            // 確認中は比べる相手（書き終えた姿）も同じように戻す
-            var entry = reviewing ? review.Find(e => e.before == src) : null;
-            if (entry != null) entry.after = RollNotes.Normalize(Revert(entry.after), sc.from, sc.to);
-            roll.ReplaceRange(reviewing ? "Reject Comment Fix" : "AI Reject", sc.pattern, sc.channel, sc.from, sc.to, Revert(list),
+            roll.ReplaceRange("AI Reject", sc.pattern, sc.channel, sc.from, sc.to, Revert(list),
                 restored.Select(n => n.start));
-            if (reviewing)
-            {
-                ReviewDecided();
-                return true;
-            }
             SnapAfter();
             SetStatus(items.Count == 1 ? Loc.T("1 件を依頼前に戻しました", "Reverted one change to before the request")
                 : Loc.T($"{items.Count} 件を依頼前に戻しました", $"Reverted {items.Count} changes to before the request"), false);

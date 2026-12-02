@@ -6,12 +6,11 @@ using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
-    /// <summary>ピアノロールの小節の印：固定した小節・コメント・Claude の直しと案の差分（足した音＝緑、消した音＝赤の点線、変えた音＝橙）。</summary>
+    /// <summary>ピアノロールの小節の印：固定した小節・Claude の案の差分（足した音＝緑、消した音＝赤の点線、変えた音＝橙）。</summary>
     public partial class PianoRollView
     {
         static readonly Color LockTint = new Color(0.55f, 0.6f, 0.75f, 0.10f);
         static readonly Color LockStripe = new Color(0.65f, 0.7f, 0.85f, 0.16f);
-        static readonly Color CommentColor = new Color(1f, 0.82f, 0.3f);
         static readonly Color AddedColor = new Color(0.35f, 1f, 0.5f);
         static readonly Color RemovedColor = new Color(1f, 0.35f, 0.35f);
         static readonly Color ChangedColor = new Color(1f, 0.68f, 0.25f);
@@ -20,7 +19,7 @@ namespace UniDAW.Composer
 
         ClaudeAssist Claude => ctx.Assist.Claude;
 
-        /// <summary>ルーラー：固定した小節に下線と錠の四角、未対応コメントのある小節に旗。</summary>
+        /// <summary>ルーラー：固定した小節に下線と錠の四角。</summary>
         void DrawBarMarks(MeshGenerationContext mgc, Painter2D p, Pattern pat, int rpBar, float h)
         {
             int ch = ctx.State.cursorCh;
@@ -32,19 +31,6 @@ namespace UniDAW.Composer
                 {
                     p.FillRect(x, h - 3f, w, 3f, new Color(0.65f, 0.7f, 0.85f, 0.6f));
                     p.FillRect(x + w - 11f, 2f, 8f, 7f, new Color(0.75f, 0.8f, 0.95f, 0.9f));
-                }
-                bool here = false, other = false;
-                foreach (var c in pat.comments)
-                {
-                    if (c == null || c.resolved || c.bar != b) continue;
-                    if (c.channel == ch) here = true; else other = true;
-                }
-                if (here || other)
-                {
-                    var col = here ? CommentColor : new Color(CommentColor.r, CommentColor.g, CommentColor.b, 0.45f);
-                    float fx = x + 16f;
-                    p.FillRect(fx, 2f, 1.5f, h - 4f, col);
-                    p.FillRect(fx + 1.5f, 2f, 7f, 5f, col);
                 }
             }
         }
@@ -59,7 +45,7 @@ namespace UniDAW.Composer
             p.FillRect(x + w - 2f, 0, 2f, height, ScopeEdge);
         }
 
-        /// <summary>キャンバス：固定した小節に斜線、コメントのある小節の上端に帯。</summary>
+        /// <summary>キャンバス：固定した小節に斜線。</summary>
         void DrawBarTints(Painter2D p, Pattern pat, int ch, int rpBar, float height)
         {
             for (int b = 0; b * rpBar < pat.length; b++)
@@ -78,15 +64,13 @@ namespace UniDAW.Composer
                         p.Line(new Vector2(x0, height - y0), new Vector2(x0 + len, height - y0 - len), LockStripe);
                     }
                 }
-                if (pat.comments.Any(c => c != null && !c.resolved && c.bar == b && c.channel == ch))
-                    p.FillRect(x, 0, w, 2f, CommentColor);
             }
             DrawScope(p, ch, height);
         }
 
         /// <summary>
         /// AI の案と依頼前の差分：足した音を緑枠、消した音を赤の点線の影、変えた音を橙枠（元の位置は橙の点線）。
-        /// 依頼前を鳴らしている間も案との差分を描く（緑枠は案で鳴る場所）。コメントの直しの確認も同じ。
+        /// 依頼前を鳴らしている間も案との差分を描く（緑枠は案で鳴る場所）。
         /// </summary>
         void DrawAiDiff(Painter2D p, int ch)
         {

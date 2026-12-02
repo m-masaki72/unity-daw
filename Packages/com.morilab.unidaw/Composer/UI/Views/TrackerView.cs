@@ -93,7 +93,7 @@ namespace UniDAW.Composer
                 ui.num = new Label(r.ToString("X2"));
                 ui.num.AddToClassList("cd-cell");
                 ui.num.AddToClassList("cd-num");
-                ui.num.tooltip = Loc.T("クリックで再生開始位置にする（Shift+Space でカーソル行から再生）。右クリックで小節メニュー（固定・コメント・Claude に頼む）", "Click to set the play start (Shift+Space plays from the cursor row). Right-click for the bar menu (lock, comment, ask Claude)");
+                ui.num.tooltip = Loc.T("クリックで再生開始位置にする（Shift+Space でカーソル行から再生）。右クリックで小節メニュー（固定・Claude に頼む）", "Click to set the play start (Shift+Space plays from the cursor row). Right-click for the bar menu (lock, ask Claude)");
                 int startAt = r;
                 ui.num.RegisterCallback<PointerDownEvent>(e =>
                 {
@@ -183,7 +183,6 @@ namespace UniDAW.Composer
                 int bar = r / rpBar;
                 bool locked = claude.IsBarLocked(bar);
                 ui.num.EnableInClassList("locked", locked);
-                ui.num.EnableInClassList("commented", r % rpBar == 0 && HasOpenComment(p, bar, -1));
                 int focus = ctx.State.focusInstrument;
                 for (int c = 0; c < mute.Length; c++)
                 {
@@ -192,7 +191,6 @@ namespace UniDAW.Composer
                     var cell = p.tracks[c].cells[ghost ? r % tl : r];
                     ui.g[c].EnableInClassList("locked", locked);
                     ui.g[c].EnableInClassList("sel", ctx.State.InSelection(r, c));
-                    ui.g[c].EnableInClassList("commented", HasOpenComment(p, bar, c));
                     AiMarks.Apply(ui.g[c], scope, aiRows, r, c);
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
@@ -311,21 +309,11 @@ namespace UniDAW.Composer
             if (text != null && ghost) text += Loc.T($"\n（ポリメーター：行 {v.x % tl:X2} の繰り返し）", $"\n(polymeter: repeats row {v.x % tl:X2})");
             int bar = v.x / ctx.State.song.BarRows;
             var extra = new System.Text.StringBuilder();
-            foreach (var c in CommentCommands.At(p, bar, v.y))
-                extra.Append(c.resolved ? Loc.T("\n✓ コメント（済み）：", "\n✓ Comment (done): ") : Loc.T("\n💬 コメント：", "\n💬 Comment: ")).Append(c.text);
             if (!ghost && ctx.Assist.Claude.DiffBefore(v.y, v.x, out var before))
                 extra.Append(Loc.T("\nClaude の変更前：", "\nBefore Claude's change: ")).Append(CellDescription.Describe(ctx.State.song, v.y, before.cell) ?? Loc.T("（空）", "(empty)"));
             if (ctx.Assist.Claude.IsBarLocked(bar)) extra.Append(Loc.T("\n🔒 固定した小節（Claude は書き換えません）", "\n🔒 Locked bar (Claude keeps it)"));
             if (extra.Length > 0) text = (text ?? "").TrimEnd() + extra.ToString();
             return string.IsNullOrEmpty(text) ? null : text.TrimStart('\n');
-        }
-
-        static bool HasOpenComment(Pattern p, int bar, int ch)
-        {
-            if (p?.comments == null) return false;
-            foreach (var c in p.comments)
-                if (c != null && !c.resolved && c.bar == bar && (ch < 0 || c.channel == ch)) return true;
-            return false;
         }
 
         void ShowBarMenu(int row, int ch, VisualElement el, Vector2 local)

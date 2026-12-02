@@ -108,19 +108,5 @@ namespace UniDAW.Composer
                 return State.aiTarget == t ? -1 : AiAction.Find(t, -1);
             }
         }
-
-        /// <summary>依頼欄の言葉を、頼む場所の頭の小節（範囲が無ければカーソルの小節）へコメントとして残す（あとで「全部 Claude に直してもらう」でまとめて頼む）。</summary>
-        public bool SaveAsComment()
-        {
-            var song = s.Song;
-            if (song == null || !ClaudePrompt.IsNoteTarget(State.aiTarget)) return false;
-            var sc = PartScope;
-            int bar = (HasRange ? sc.from : State.cursorRow) / song.BarRows;
-            if (!CommentCommands.Add(s, sc.pattern, bar, sc.channel, State.aiPrompt)) return false;
-            State.aiPrompt = "";
-            SetStatus(Loc.T($"{CommentCommands.Where(song, bar, sc.channel)} にコメントとして残しました。小節コメントの「全部 Claude に直してもらう」でまとめて頼めます",
-                $"Saved as a comment on {CommentCommands.Where(song, bar, sc.channel)}. Use \"Have Claude address all\" under Bar Comments to ask later"), false);
-            return true;
-        }
     }
 }

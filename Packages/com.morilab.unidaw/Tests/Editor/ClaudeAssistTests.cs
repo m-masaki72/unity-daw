@@ -351,14 +351,13 @@ namespace UniDAW.Tests
                 Assert.IsTrue(c.ToggleBefore());
                 Assert.AreEqual(-6f, song.mixer[1].volumeDb);
                 Assert.AreEqual(-9f, song.mixer[2].volumeDb, "Tab で案へ戻っても手直しは残る");
-                c.AcceptAllChanges();
-                Assert.IsNull(c.MixCompare(1));
-                Assert.IsNull(c.TouchedPatterns(out _));
-
                 song.mixer[1].mute = false;
                 Assert.IsTrue(c.Choose(-1));
                 Assert.AreEqual((0f, 0f), (song.mixer[1].volumeDb, song.mixer[1].eqLowDb));
                 Assert.IsFalse(song.mixer[1].mute, "切り替えの間に変えたミュートは残す");
+                Assert.IsTrue(c.Confirm());
+                Assert.IsNull(c.MixCompare(1), "確定で差分は閉じる");
+                Assert.IsNull(c.TouchedPatterns(out _));
             }
             finally
             {
@@ -785,10 +784,10 @@ namespace UniDAW.Tests
                 Assert.AreEqual(64, p.tracks[1].cells[16].note, "却下は残る");
                 Assert.AreEqual("C", p.chords);
 
-                // 別の案を選ぶと採用の印は消え、すべて採用で閉じる
+                // 別の案を選ぶと採用の印は消え、確定で閉じる
                 Assert.IsTrue(c.Choose(1));
                 Assert.IsTrue(c.ChangeItems().Exists(x => x.kind == AiDiffKind.Added && x.Row == 10));
-                c.AcceptAllChanges();
+                Assert.IsTrue(c.Confirm());
                 Assert.AreEqual(0, c.ChangeItems().Count);
                 Assert.IsNull(c.DiffRows());
             }

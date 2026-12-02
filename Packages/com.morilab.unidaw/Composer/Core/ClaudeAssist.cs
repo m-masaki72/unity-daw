@@ -65,7 +65,7 @@ namespace UniDAW.Composer
         int rememberedRemovals;
 
         /// <summary>頼む案の数：下書き・コメント対応のように何パートも続けて頼むときは 1 つ、ほかは 3 つ。</summary>
-        int OptionCount => Drafting || AddressingComments ? 1 : ClaudePrompt.CandidateCount;
+        int OptionCount => Drafting ? 1 : ClaudePrompt.CandidateCount;
 
         /// <summary>候補の数（0 なら切り替えるものがない）。</summary>
         public int CandidateCount => candidates.Count;
@@ -228,21 +228,14 @@ namespace UniDAW.Composer
             if (!Enabled || !s.CanEdit()) return false;
             if (r.target == AiTarget.Section)
             {
-                if (AddressingComments) EndComments(null, false);
-                if (!StartDraft(song, r.text)) return false;
-                ClearReview();
-                return true;
+                return StartDraft(song, r.text);
             }
             // 下書きの途中でほかの依頼をしたら、下書きはそこで終える（ここまでの内容は残る）
-            if (AddressingComments) EndComments(null, false);
             if (Drafting) EndDraft(null, false);
-            if (!Dispatch(song, r)) return false;
-            // 決めていないコメントの直しは、新しい依頼で採用扱いにする（変更欄は直近の依頼の分だけ出す）
-            ClearReview();
-            return true;
+            return Dispatch(song, r);
         }
 
-        /// <summary>依頼の種類ごとに送る（下書き・コメント対応の途中の段もここから。進行中の流れは止めない）。</summary>
+        /// <summary>依頼の種類ごとに送る（下書きの途中の段もここから。進行中の流れは止めない）。</summary>
         bool Dispatch(Song song, AiRequest r)
         {
             pendingScope = r.scope;
@@ -665,14 +658,14 @@ namespace UniDAW.Composer
                 ? null
                 : Loc.T($"自動チェック: {x.problemsBefore} 件見つけて頼み直し → 残り {x.problemsAfter} 件", $"Automatic check: found {x.problemsBefore}, asked again → {x.problemsAfter} left");
 
-        /// <summary>中止できるか（返答待ち・下書きの途中・コメント対応の途中）。</summary>
-        public bool CanCancel => Busy || Drafting || AddressingComments;
+        /// <summary>中止できるか（返答待ち・下書きの途中）。</summary>
+        public bool CanCancel => Busy || Drafting;
 
         /// <summary>依頼を中止する。下書きの途中なら下書きも止める（ここまで書いた内容は残る）。</summary>
         public void Cancel()
         {
             if (!CanCancel) return;
-            bool wasDrafting = Drafting, wasComments = AddressingComments;
+            bool wasDrafting = Drafting;
             if (Busy)
             {
                 requestId++;
@@ -681,8 +674,7 @@ namespace UniDAW.Composer
                 cancel = null;
                 c?.Invoke();
             }
-            if (wasComments) EndComments(Loc.T("コメント対応を止めました。ここまでの直しは差分で確かめられます", "Comment pass stopped. Review what was changed so far in the diff"), false);
-            else if (wasDrafting) EndDraft(Loc.T("セクションを止めました。ここまでの内容は残っています", "Section stopped. What was written so far is kept"), false);
+            if (wasDrafting) EndDraft(Loc.T("セクションを止めました。ここまでの内容は残っています", "Section stopped. What was written so far is kept"), false);
             else SetStatus(Loc.T("中止しました", "Cancelled"), false);
         }
 
