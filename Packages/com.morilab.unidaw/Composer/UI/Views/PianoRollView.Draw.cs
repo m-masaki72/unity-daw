@@ -43,9 +43,10 @@ namespace UniDAW.Composer
             info.text = (tl < p.length ? $"poly {tl}/{p.length}   " : "") + (sel > 0 ? Loc.T($"{sel} 選択", $"{sel} selected") : "");
 
             string labels = IsDpcm ? string.Join("|", ctx.State.song.samples.Select(x => x?.name)) : null;
-            if (keysBuilt != (lo, hi, noise, labels)) RebuildKeys(noise, labels);
+            if (keysBuilt != (lo, hi, noise, labels, RowH)) RebuildKeys(noise, labels);
             canvas.style.width = p.length * CellW;
             canvas.style.height = (hi - lo + 1) * RowH;
+            cursorCol.style.width = CellW;
             PlaceOverlay(cursorCol, ctx.State.cursorRow, p.length);
             PlaceOverlay(startLine, ctx.State.ShownStartRow, p.length);
             ruler.style.width = p.length * CellW;
@@ -57,13 +58,13 @@ namespace UniDAW.Composer
 
         void RebuildKeys(bool noise, string labels)
         {
-            keysBuilt = (lo, hi, noise, labels);
+            keysBuilt = (lo, hi, noise, labels, RowH);
             keys.Clear();
             for (int n = hi; n >= lo; n--)
             {
                 var l = new Label(KeyLabel(n));
                 l.style.height = RowH;
-                l.style.fontSize = 9;
+                l.style.fontSize = Mathf.Min(9f, RowH - 1f);
                 l.style.paddingTop = l.style.paddingBottom = 0;
                 l.style.unityTextAlign = TextAnchor.MiddleRight;
                 l.style.color = !noise && NoteText.IsBlackKey(n) ? new Color(0.55f, 0.55f, 0.55f) : new Color(0.85f, 0.85f, 0.85f);
@@ -90,13 +91,12 @@ namespace UniDAW.Composer
         {
             float vw = scroll.contentViewport.layout.width;
             if (float.IsNaN(vw) || vw <= 0) return;
-            float keysW = keys.layout.width;
-            float x = keysW + row * CellW, off = scroll.scrollOffset.x;
-            if (x >= off + keysW && x <= off + vw - CellW * 2) return;
-            scroll.scrollOffset = new Vector2(Mathf.Max(0, x - keysW), scroll.scrollOffset.y);
+            float x = row * CellW, off = scroll.scrollOffset.x;
+            if (x >= off && x <= off + vw - CellW * 2) return;
+            scroll.scrollOffset = new Vector2(x, scroll.scrollOffset.y);
         }
 
-        static void PlaceOverlay(VisualElement e, int row, int len)
+        void PlaceOverlay(VisualElement e, int row, int len)
         {
             bool show = row >= 0 && row < len;
             e.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;

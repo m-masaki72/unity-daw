@@ -558,6 +558,13 @@
 .cd-roll-tools { height: 26px; margin: 0 6px; padding: 2px; }
 .cd-roll-tools > .cd-seg-item { padding: 0 10px; font-size: 11px; }
 .cd-roll-canvas.resize { cursor: resize-horizontal; }
+/* スクロールバー端の拡大縮小ボタン */
+.cd-roll-zoom { flex-shrink: 0; }
+.cd-roll-zoom.h { flex-direction: row; }
+.cd-roll-zoom.v { flex-direction: column; }
+.cd-roll-zoom-btn { width: 14px; height: 14px; margin: 0; padding: 0; border-radius: 2px; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.cd-roll-zoom.h > .cd-roll-zoom-btn { height: auto; }
+.cd-roll-zoom.v > .cd-roll-zoom-btn { width: auto; }
 .cd-lane { flex-shrink: 0; border-top-width: 1px; border-color: rgb(60, 60, 72); }
 .cd-lane-fx { width: 150px; margin: 0 4px; font-size: 10px; }
 .cd-roll-marquee {

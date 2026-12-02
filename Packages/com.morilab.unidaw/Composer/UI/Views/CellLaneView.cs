@@ -102,12 +102,12 @@ namespace UniDAW.Composer
                 ? Loc.T("クリック: 楽器を選ぶ（次の変化点まで）   ドラッグ: 範囲   ▸ ドラッグ: 移動   右クリック: 変化点を消す",
                     "Click: pick instrument (to the next change)   Drag: range   Drag ▸: move   Right-click: remove change")
                 : Loc.T("ドラッグ: 描く   Shift: 直線   右ドラッグ / Alt: 消す", "Drag: draw   Shift: line   Right-drag / Alt: erase");
-            canvas.style.width = (p?.length ?? 0) * PianoRollView.CellW;
+            canvas.style.width = (p?.length ?? 0) * PianoRollView.CellWFor(ctx.State);
             canvas.MarkDirtyRepaint();
         }
 
         int Max => CellLane.Max(kind, fx);
-        int RowAt(float x) => Mathf.FloorToInt(x / PianoRollView.CellW);
+        int RowAt(float x) => Mathf.FloorToInt(x / PianoRollView.CellWFor(ctx.State));
         int ValueAt(float y) => Mathf.Clamp(Mathf.RoundToInt((1f - y / LaneH) * Max), 0, Max);
 
         void OnDown(PointerDownEvent e)
@@ -201,7 +201,7 @@ namespace UniDAW.Composer
             if (song == null || pat == null) return;
             var p = mgc.painter2D;
             int ch = ctx.State.cursorCh, len = pat.length, rpb = song.BeatRows, max = Max;
-            float w = PianoRollView.CellW;
+            float w = PianoRollView.CellWFor(ctx.State);
             p.FillRect(0, 0, len * w, LaneH, new Color(0.14f, 0.14f, 0.16f));
             for (int r = 0; r <= len; r++)
                 p.FillRect(r * w, 0, 1, LaneH, r % rpb == 0 ? new Color(0.32f, 0.32f, 0.36f) : new Color(0.2f, 0.2f, 0.23f));
@@ -294,7 +294,7 @@ namespace UniDAW.Composer
         void DrawInstruments(MeshGenerationContext mgc, Song song, Pattern pat, int ch)
         {
             var p = mgc.painter2D;
-            float w = PianoRollView.CellW;
+            float w = PianoRollView.CellWFor(ctx.State);
             int len = pat.length, tl = pat.TrackLength(ch);
             var kind = song.Kind(ch);
             if (InstrumentPlace.Exempt(kind) || tl <= 0)

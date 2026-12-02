@@ -12,7 +12,12 @@ namespace UniDAW.Composer
     /// </summary>
     public partial class PianoRollView : VisualElement, IPatternView, ITooltipSource
     {
-        public const float CellW = 18f, RowH = 12f;
+        const float BaseCellW = 18f, BaseRowH = 12f, KeysW = 34f;
+        const float MinZoomX = 0.25f, MaxZoomX = 4f, MinZoomY = 0.5f, MaxZoomY = 3f;
+        /// <summary>1 行の幅（横の倍率込み）。下のセルレーンも同じ幅で並べる。</summary>
+        public static float CellWFor(ComposerState st) => BaseCellW * st.rollZoomX;
+        float CellW => CellWFor(ctx.State);
+        float RowH => BaseRowH * ctx.State.rollZoomY;
         const int DefaultLo = 36, DefaultHi = 84;
         /// <summary>ノート右端のこの幅（px）を掴むと長さ変更。</summary>
         const float EdgeGrab = 5f;
@@ -44,7 +49,7 @@ namespace UniDAW.Composer
         int rulerPointer = -1;
         readonly CellLaneView lane;
         int lo = DefaultLo, hi = DefaultHi;
-        (int lo, int hi, bool noise, string labels) keysBuilt = (-1, -1, false, null);
+        (int lo, int hi, bool noise, string labels, float rowH) keysBuilt = (-1, -1, false, null, 0f);
 
         // ---- ドラッグ中の状態
         Drag drag;
@@ -102,7 +107,7 @@ namespace UniDAW.Composer
             var rulerRow = new VisualElement();
             rulerRow.AddToClassList("cd-roll-ruler-row");
             var rulerPad = new VisualElement();
-            rulerPad.style.width = 34;
+            rulerPad.style.width = KeysW;
             rulerRow.Add(rulerPad);
             var rulerClip = new VisualElement();
             rulerClip.AddToClassList("cd-roll-ruler-clip");
@@ -117,15 +122,32 @@ namespace UniDAW.Composer
             rulerRow.Add(rulerClip);
             Add(rulerRow);
 
+            // 鍵盤は横スクロールの外に置いて左に固定し、縦スクロールにだけ付いて行かせる
+            var body = new VisualElement();
+            body.style.flexDirection = FlexDirection.Row;
+            body.style.flexGrow = 1;
+            var keysClip = new VisualElement();
+            keysClip.style.width = KeysW;
+            keysClip.style.flexShrink = 0;
+            keysClip.style.overflow = Overflow.Hidden;
+            keys = new VisualElement();
+            keys.style.position = Position.Absolute;
+            keys.style.left = 0;
+            keys.style.right = 0;
+            keysClip.Add(keys);
+            body.Add(keysClip);
             scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
             scroll.style.flexGrow = 1;
-            var content = new VisualElement();
-            content.style.flexDirection = FlexDirection.Row;
-            keys = new VisualElement();
-            keys.style.width = 34;
-            content.Add(keys);
+            // Ctrl＋ホイールで横、Alt＋ホイールで縦の拡大縮小（スクロールより先に受け取る）
+            scroll.RegisterCallback<WheelEvent>(OnZoomWheel, TrickleDown.TrickleDown);
+            // スクロールバーの端に − / ＋（DAW と同じく横は横バー、縦は縦バー）。消えないようにバーは常に出す
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.AlwaysVisible;
+            scroll.verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible;
+            AddZoomButtons(scroll.horizontalScroller, true);
+            AddZoomButtons(scroll.verticalScroller, false);
             canvas = new VisualElement();
             canvas.AddToClassList("cd-roll-canvas");
+            canvas.style.flexShrink = 0;
             canvas.generateVisualContent += Draw;
             canvas.RegisterCallback<PointerDownEvent>(OnPointerDown);
             canvas.RegisterCallback<PointerMoveEvent>(OnPointerMove);
@@ -139,13 +161,68 @@ namespace UniDAW.Composer
             marquee.style.position = Position.Absolute;
             marquee.style.display = DisplayStyle.None;
             canvas.Add(marquee);
-            content.Add(canvas);
-            scroll.Add(content);
-            Add(scroll);
+            scroll.Add(canvas);
+            body.Add(scroll);
+            Add(body);
             lane = new CellLaneView(ctx);
             Add(lane);
             scroll.horizontalScroller.valueChanged += lane.SyncScroll;
             scroll.horizontalScroller.valueChanged += x => ruler.style.left = -x;
+            scroll.verticalScroller.valueChanged += y => keys.style.top = -y;
+        }
+
+        void OnZoomWheel(WheelEvent e)
+        {
+            bool x = e.actionKey, y = e.altKey && !x;
+            if (!x && !y) return;
+            e.StopPropagation();
+            float d = e.delta.y != 0 ? e.delta.y : e.delta.x;
+            if (d == 0) return;
+            Zoom(x, d < 0 ? 1.25f : 0.8f, canvas.WorldToLocal(e.mousePosition));
+        }
+
+        void AddZoomButtons(Scroller bar, bool horizontal)
+        {
+            var box = new VisualElement();
+            box.AddToClassList("cd-roll-zoom");
+            box.AddToClassList(horizontal ? "h" : "v");
+            string hint = horizontal ? Loc.T("横", "horizontally") : Loc.T("縦", "vertically");
+            string key = horizontal ? "Ctrl" : "Alt";
+            foreach (var (text, f) in new[] { ("−", 0.8f), ("+", 1.25f) })
+            {
+                var b = new Button(() => { Zoom(horizontal, f, ViewCenter()); ctx.FocusMain(); })
+                {
+                    text = text,
+                    focusable = false,
+                    tooltip = f > 1f ? Loc.T($"{hint}に拡大（{key}＋ホイール）", $"Zoom in {hint} ({key}+wheel)")
+                                     : Loc.T($"{hint}に縮小（{key}＋ホイール）", $"Zoom out {hint} ({key}+wheel)"),
+                };
+                b.AddToClassList("cd-roll-zoom-btn");
+                box.Add(b);
+            }
+            bar.Add(box);
+        }
+
+        /// <summary>見えている範囲の中央（キャンバスの座標）。</summary>
+        Vector2 ViewCenter()
+        {
+            var vp = scroll.contentViewport.layout;
+            return scroll.scrollOffset + new Vector2(vp.width, vp.height) * 0.5f;
+        }
+
+        /// <summary>横（horizontal）または縦を f 倍にする。キャンバス上の at の位置が画面上で動かないようにスクロールを合わせる。</summary>
+        void Zoom(bool horizontal, float f, Vector2 at)
+        {
+            var st = ctx.State;
+            var off = scroll.scrollOffset;
+            float oldW = CellW, oldH = RowH;
+            if (horizontal) st.rollZoomX = Mathf.Clamp(st.rollZoomX * f, MinZoomX, MaxZoomX);
+            else st.rollZoomY = Mathf.Clamp(st.rollZoomY * f, MinZoomY, MaxZoomY);
+            float kx = CellW / oldW, ky = RowH / oldH;
+            if (kx == 1f && ky == 1f) return;
+            Refresh();
+            var target = new Vector2(off.x + at.x * (kx - 1f), off.y + at.y * (ky - 1f));
+            scroll.schedule.Execute(() => scroll.scrollOffset = new Vector2(Mathf.Max(0, target.x), Mathf.Max(0, target.y)));
         }
 
         VisualElement Overlay(float width, Color color)

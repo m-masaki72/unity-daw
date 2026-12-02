@@ -176,6 +176,8 @@ namespace UniDAW.Composer
         public int editStep = 1;
         public PatternViewKind view;
         public bool follow = true;
+        /// <summary>ピアノロールの横（1 行の幅）・縦（1 音の高さ）の倍率。</summary>
+        public float rollZoomX = 1f, rollZoomY = 1f;
         /// <summary>DAW のサイクル（ループ）。オン = パターンをループ再生、オフ = 順序表に沿って曲を再生。</summary>
         public bool loop = true;
         public RollTool rollTool;
