@@ -54,6 +54,7 @@ namespace UniDAW.Composer
         VisualElement readOnlyBanner, mainArea;
         PatternListPanel patternList;
         EditorHeader editorHeader;
+        InstrumentStrip instrumentStrip;
         ArrangeView arrangeBand;
         Splitter bandSplit;
         RightPanel rightPanel;
@@ -211,6 +212,8 @@ namespace UniDAW.Composer
             center.Add(bandSplit);
             editorHeader = new EditorHeader(Context);
             center.Add(editorHeader);
+            instrumentStrip = new InstrumentStrip(Context);
+            center.Add(instrumentStrip);
             mainArea = new VisualElement { focusable = true };
             mainArea.AddToClassList("cd-main");
             mainArea.RegisterCallback<PointerDownEvent>(_ => FocusMain());
@@ -245,7 +248,7 @@ namespace UniDAW.Composer
         {
             if (body == null) return;
             bool has = state.song != null;
-            float h = center.resolvedStyle.height - editorHeader.resolvedStyle.height;
+            float h = center.resolvedStyle.height - editorHeader.resolvedStyle.height - (instrumentStrip.resolvedStyle.display == DisplayStyle.None ? 0f : instrumentStrip.resolvedStyle.height);
             visible = PanelLayout.Fit(body.resolvedStyle.width, h, new PanelVisibility(has && state.leftOpen, has && state.rightOpen, has && state.bandOpen, has && state.lowerOpen),
                 state.leftWidth + SplitterSize, state.rightWidth + SplitterSize, state.bandHeight + SplitterSize, state.lowerHeight + SplitterSize, state.view);
             patternList.style.width = state.leftWidth;
@@ -294,6 +297,7 @@ namespace UniDAW.Composer
             toolbar.Refresh();
             mainArea.SetEnabled(has);
             SetDisplay(editorHeader, has);
+            SetDisplay(instrumentStrip, has);
             SetDisplay(mainArea, has);
             if (SetDisplay(startScreen, !has) && !has) startScreen.Refresh();
             SetDisplay(keyHelp, state.keyHelpOpen);
@@ -310,6 +314,7 @@ namespace UniDAW.Composer
             if (visible.lower) lowerZone.Refresh();
             if (visible.band) arrangeBand.Refresh();
             if (visible.left) patternList.Refresh();
+            instrumentStrip.Refresh();
             cur.Refresh();
             if (visible.right) rightPanel.Refresh();
         }

@@ -371,6 +371,22 @@
 .cd-patname { width: 140px; }
 
 .cd-main { flex-grow: 1; min-height: 0; }
+/* 楽器の帯（見出しの下） */
+.cd-inststrip { flex-direction: row; align-items: center; flex-shrink: 0; height: 24px; padding-left: 8px; padding-right: 6px; background-color: rgb(32, 32, 36); border-bottom-width: 1px; border-color: rgb(18, 18, 20); overflow: hidden; }
+.cd-inststrip-title { color: rgb(150, 150, 160); font-size: 11px; margin-right: 8px; -unity-text-align: middle-left; }
+.cd-inststrip-chips { flex-direction: row; align-items: center; flex-grow: 1; overflow: hidden; }
+.cd-inststrip-note { color: rgb(120, 120, 130); font-size: 11px; }
+.cd-inststrip-chip { flex-direction: row; align-items: center; height: 18px; padding-left: 6px; padding-right: 7px; margin-right: 4px; border-radius: 9px; border-width: 1px; border-color: rgba(255, 255, 255, 0.12); background-color: rgb(44, 44, 50); }
+.cd-inststrip-chip:hover { background-color: rgb(58, 58, 66); }
+.cd-inststrip-chip.here { border-color: rgb(255, 210, 90); }
+.cd-inststrip-chip.focus { background-color: rgb(64, 82, 130); }
+.cd-inststrip-chip.dimmed { opacity: 0.45; }
+.cd-inststrip-chip.input { opacity: 0.75; }
+.cd-inststrip-chip > Label { font-size: 11px; color: rgb(225, 225, 230); padding: 0; margin: 0; }
+.cd-inststrip-chip > .cd-inststrip-count { color: rgb(140, 140, 150); margin-left: 5px; }
+.cd-inststrip-dot { width: 9px; height: 9px; border-radius: 5px; margin-right: 5px; }
+.cd-inststrip-clear { font-size: 11px; height: 18px; margin: 0; }
+.inst-dim { opacity: 0.3; }
 .cd-main:focus { border-color: rgb(80, 110, 170); }
 
 /* ---------------- Tracker ---------------- */

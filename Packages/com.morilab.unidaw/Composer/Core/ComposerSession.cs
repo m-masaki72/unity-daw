@@ -689,6 +689,22 @@ namespace UniDAW.Composer
 
         public Instrument CursorInstrument => Song != null ? Song.GetInstrument(ChannelInstrument(State.cursorCh)) : null;
 
+        /// <summary>楽器を強調する（-1 で解除）。</summary>
+        public void FocusInstrument(int inst)
+        {
+            State.focusInstrument = Song != null && inst >= 0 && inst < Song.instruments.Count ? inst : -1;
+            Changed?.Invoke();
+        }
+
+        /// <summary>楽器の帯のダブルクリック：その楽器を ch の編集する楽器にして、下ゾーンの楽器エディタを開く。強調もその楽器に。</summary>
+        public void EditInstrument(int ch, int inst)
+        {
+            if (Song == null || inst < 0 || inst >= Song.instruments.Count || ch < 0 || ch >= channelInstrument.Length) return;
+            channelInstrument[ch] = inst;
+            State.focusInstrument = inst;
+            ShowLowerTab(LowerTab.Instrument);
+        }
+
         public void SetChannelInstrument(int ch, int inst)
         {
             if (inst >= 0) channelInstrument[ch] = inst;

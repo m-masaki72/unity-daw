@@ -31,7 +31,7 @@ namespace UniDAW.Composer
             public string comment;
             public string chords;
             public SuggestedNote[] notes;
-            /// <summary>曲構成の依頼のときだけ入る。</summary>
+            /// <summary>構成アレンジ・セクションの依頼のときだけ入る。</summary>
             public Section[] sections;
             /// <summary>ミックスの依頼のときだけ入る（-1 は変えない）。</summary>
             public ChannelSetting[] mix;

@@ -15,7 +15,7 @@ namespace UniDAW.Composer
         // ノート・コード（ノートの依頼）
         public readonly List<RollNote> notes;
         public readonly string chords;
-        // 曲構成
+        // 構成アレンジ・セクション
         public readonly int patternCount;
         public readonly List<int> order, transpose, ids;
         // ミックス・マスター

@@ -274,6 +274,41 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void InstrumentStrip_ListsUsedInstrumentsAndFocuses()
+        {
+            var song = MakeSong(16);
+            try
+            {
+                Assert.GreaterOrEqual(song.instruments.Count, 2);
+                var p = song.patterns[0];
+                p.tracks[0].cells[0] = Cell.NoteCell(60, 1);
+                p.tracks[0].cells[2] = Cell.NoteCell(62, -1);
+                p.tracks[0].cells[4] = Cell.NoteCell(64, 0);
+                var used = InstrumentUse.InTrack(song, p, 0);
+                Assert.AreEqual(2, used.Count);
+                Assert.AreEqual((1, 2), used[0], "場所の楽器が次の音符にも続く");
+                Assert.AreEqual((0, 1), used[1]);
+                Assert.AreEqual(1, InstrumentUse.OfNote(song, p.tracks[0], 0, 2));
+
+                var state = new ComposerState();
+                var session = new ComposerSession(state, new Transport(state, new TestHost()), DawPlatform.Current);
+                session.SetSong(song);
+                Assert.AreEqual(-1, state.focusInstrument);
+                session.FocusInstrument(1);
+                Assert.AreEqual(1, state.focusInstrument);
+                session.FocusInstrument(999);
+                Assert.AreEqual(-1, state.focusInstrument, "無い楽器は解除扱い");
+                session.EditInstrument(0, 1);
+                Assert.AreEqual(1, state.focusInstrument);
+                Assert.AreEqual(1, session.ChannelInstrument(0), "その楽器を編集する楽器に");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void OrderIds_StayUniqueAndInStep()
         {
             var song = MakeSong(16);

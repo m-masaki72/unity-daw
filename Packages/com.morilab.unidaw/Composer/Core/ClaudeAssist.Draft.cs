@@ -95,12 +95,12 @@ namespace UniDAW.Composer
             var song = s.Song;
             if (song != draftSong)
             {
-                EndDraft(Loc.T("曲が変わったので、下書きを終えました", "The song changed, so the draft was stopped"), true);
+                EndDraft(Loc.T("曲が変わったので、セクションを終えました", "The song changed, so the section was stopped"), true);
                 return false;
             }
             if (s.PatternRemovals != draftRemovals)
             {
-                EndDraft(Loc.T("パターンを消したので、下書きを終えました", "A pattern was deleted, so the draft was stopped"), true);
+                EndDraft(Loc.T("パターンを消したので、セクションを終えました", "A pattern was deleted, so the section was stopped"), true);
                 return false;
             }
             if (!s.CanEdit()) return false;

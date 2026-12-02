@@ -229,6 +229,7 @@ namespace UniDAW.Composer
             var notes = preview ?? Roll.Notes();
             var selected = previewSelection ?? Roll.Selection;
             var track = pat.tracks[ch];
+            int focus = ctx.State.focusInstrument;
             for (int offset = 0; offset < len; offset += tl)
             {
                 int prevInst = -1;
@@ -241,6 +242,8 @@ namespace UniDAW.Composer
                     int at = Math.Max(0, Math.Min(tl - 1, n.start));
                     int inst = n.cell.instrument >= 0 && (n.cell.instrumentOnce || !song.IsPitched(ch)) ? n.cell.instrument : InstrumentPlace.PlaceAt(track, at);
                     var col = InstrumentColors.Of(song, ch, inst);
+                    // 楽器の帯で強調中なら、ほかの楽器の音符は暗く
+                    if (focus >= 0 && inst != focus) col = Color.Lerp(col, new Color(0.17f, 0.17f, 0.19f), 0.75f);
                     DrawNote(p, from, to, n, col, offset > 0, selected.Contains(n.start), HardwareWarning.Any(song, ch, n.cell));
                     // 楽器が替わるノートにだけ楽器名（幅があれば）
                     bool changed = inst != prevInst;

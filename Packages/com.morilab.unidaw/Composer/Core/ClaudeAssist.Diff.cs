@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace UniDAW.Composer
 {
-    /// <summary>AI の変更の 1 項目の種類：足した・消した・変えたノート、コード進行、まとめて 1 つ（ミックス・マスター・音色・曲構成）。</summary>
+    /// <summary>AI の変更の 1 項目の種類：足した・消した・変えたノート、コード進行、まとめて 1 つ（ミックス・マスター・音色・構成アレンジ）。</summary>
     public enum AiDiffKind { Added, Removed, Changed, Chords, Whole }
 
     /// <summary>変更欄の 1 項目。ノートは依頼前（before）と案（after）の姿と、書き込み先のチャンネルを持つ。</summary>
@@ -37,7 +37,7 @@ namespace UniDAW.Composer
         // 案を書き込んだ後の範囲のノートとコード（依頼前を鳴らす間の差分の相手、Tab で案へ戻す中身）。却下・手直しも含む
         List<RollNote> afterNotes;
         string afterChords;
-        // ミックス・マスター・音色・曲構成の案の姿（依頼前を鳴らす間の比べる相手）
+        // ミックス・マスター・音色・構成アレンジの案の姿（依頼前を鳴らす間の比べる相手）
         AiChange afterWhole;
         // 依頼前へ切り替える直前の案（-1 は無し）
         int afterChosen = -1;
@@ -166,7 +166,7 @@ namespace UniDAW.Composer
         /// <summary>チャンネル ch のノートの差分を出している依頼前（無ければ null）。</summary>
         AiChange SourceOf(int ch) => NoteSources().Select(x => x.before).FirstOrDefault(c => c.request.scope.channel == ch);
 
-        // ---- ミックス・マスター・音色・曲構成：比べる相手 -----------------------------------
+        // ---- ミックス・マスター・音色・構成アレンジ：比べる相手 -----------------------------------
 
         /// <summary>比べる相手（案を鳴らしているときは依頼前、依頼前を鳴らしているときは控えた案）。その対象の差分を出さないときは null。</summary>
         AiChange CompareWith(AiTarget target)
@@ -199,7 +199,7 @@ namespace UniDAW.Composer
         }
 
         /// <summary>
-        /// 順序表の差分（曲構成の依頼）。依頼前と案を (パターン, 移調) の並びで突き合わせ、
+        /// 順序表の差分（構成アレンジ・セクションの依頼）。依頼前と案を (パターン, 移調) の並びで突き合わせ、
         /// いまの順序表の各エントリの印と、いまの順序表に無い側のエントリ（影）を返す。差分を出さないときは null。
         /// </summary>
         public OrderDiff OrderChanges()
@@ -343,7 +343,7 @@ namespace UniDAW.Composer
             {
                 case AiTarget.Mix: return Loc.T("ミックス", "Mix");
                 case AiTarget.Master: return Loc.T("マスター", "Master");
-                case AiTarget.Structure: return Loc.T("曲構成（順序表）", "Structure (order list)");
+                case AiTarget.Structure: return Loc.T("構成アレンジ（順序表）", "Rearrangement (order list)");
                 case AiTarget.Instrument: return Loc.T($"音色 #{change.instrument:X2}", $"Sound #{change.instrument:X2}");
                 default: return Loc.T("変更", "Change");
             }

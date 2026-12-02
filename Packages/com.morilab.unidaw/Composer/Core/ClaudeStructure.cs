@@ -97,7 +97,7 @@ namespace UniDAW.Composer
             return string.IsNullOrEmpty(n) ? "P" + i : n;
         }
 
-        /// <summary>曲構成の依頼文。after ≥ 0 なら、順序表のそのエントリの後ろに足す 1 セクションだけを頼む。</summary>
+        /// <summary>構成アレンジ・セクションの依頼文。after ≥ 0 なら、順序表のそのエントリの後ろに足す 1 セクションだけを頼む。</summary>
         public static string BuildUserMessage(Song song, string request, int after = -1)
         {
             var key = song.Key;

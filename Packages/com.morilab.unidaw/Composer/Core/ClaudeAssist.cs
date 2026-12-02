@@ -373,10 +373,10 @@ namespace UniDAW.Composer
                 },
                 written: r.written);
 
-        /// <summary>覚えている曲構成の依頼が「このエントリの後ろに 1 セクション」なら、そのエントリ（曲全体なら -1）。</summary>
+        /// <summary>覚えている構成アレンジ・セクションの依頼が「このエントリの後ろに 1 セクション」なら、そのエントリ（曲全体なら -1）。</summary>
         int structureAfter = -1;
 
-        /// <summary>直近の曲構成の候補で書いたセクションのエントリ（1 セクションの依頼のとき）。</summary>
+        /// <summary>直近のセクションの候補で書いたセクションのエントリ（1 セクションの依頼のとき）。</summary>
         int structureEntry = -1;
 
         bool RequestInstrument(Song song, AiRequest r)
@@ -644,7 +644,7 @@ namespace UniDAW.Composer
                 c?.Invoke();
             }
             if (wasComments) EndComments(Loc.T("コメント対応を止めました。ここまでの直しは差分で確かめられます", "Comment pass stopped. Review what was changed so far in the diff"), false);
-            else if (wasDrafting) EndDraft(Loc.T("下書きを止めました。ここまでの内容は残っています", "Draft stopped. What was written so far is kept"), false);
+            else if (wasDrafting) EndDraft(Loc.T("セクションを止めました。ここまでの内容は残っています", "Section stopped. What was written so far is kept"), false);
             else SetStatus(Loc.T("中止しました", "Cancelled"), false);
         }
 

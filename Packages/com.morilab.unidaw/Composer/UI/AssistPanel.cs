@@ -135,9 +135,9 @@ namespace UniDAW.Composer
             Show(busyBox, false);
             schedule.Execute(TickBusy).Every(150);
 
-            // 曲の下書きの進行
+            // セクションの進行
             draftRow = Row(ai);
-            draftNextButton = new Button(() => { C.DraftNext(); ctx.FocusMain(); }) { text = Loc.T("次へ ▶", "Next ▶"), tooltip = Loc.T("いまの案で決めて、下書きの次の段を頼む", "Keep this option and ask for the next draft step") };
+            draftNextButton = new Button(() => { C.DraftNext(); ctx.FocusMain(); }) { text = Loc.T("次へ ▶", "Next ▶"), tooltip = Loc.T("いまの案で決めて、セクションの次の段（次のチャンネル）を頼む", "Keep this option and ask for the section's next step (the next channel)") };
             draftAutoChip = new ToggleChip(Loc.T("おまかせ", "Auto"), C.SetDraftAuto, Loc.T("オン：最後まで自動で進める / オフ：段ごとに書けた内容を聴いて「次へ」", "On: run to the end automatically / Off: listen to each step, then Next"));
             draftRow.Add(draftNextButton);
             draftRow.Add(draftAutoChip);
@@ -213,7 +213,7 @@ namespace UniDAW.Composer
             for (int ch = 0; ch < lockChips.Length; ch++)
             {
                 int c = ch;
-                lockChips[ch] = new ToggleChip(ctx.State.ChannelName(ch), on => C.SetChannelLock(c, on), Loc.T($"ch{ch} {ctx.State.ChannelName(ch)} を Claude に書き換えさせない（下書きでも飛ばす）", $"Keep Claude from rewriting ch{ch} {ctx.State.ChannelName(ch)} (skipped in drafts too)"));
+                lockChips[ch] = new ToggleChip(ctx.State.ChannelName(ch), on => C.SetChannelLock(c, on), Loc.T($"ch{ch} {ctx.State.ChannelName(ch)} を Claude に書き換えさせない（セクションでも飛ばす）", $"Keep Claude from rewriting ch{ch} {ctx.State.ChannelName(ch)} (skipped in sections too)"));
                 lockRow.Add(lockChips[ch]);
             }
             var barRow = Row(more);

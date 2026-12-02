@@ -16,7 +16,7 @@ Unity エディタ内で動くチップチューン DAW「UniDAW」の開発用 
 
 - NES 風 4ch（Pulse1 / Pulse2 / Triangle / Noise）に DPCM・拡張音源（VRC6 / N163）、Game Boy の音源。トラッカー・ステップ・ピアノロールの 3 表示で同じ曲を編集
 - ミキサー・EQ・センド・サイドチェイン・マスタリング、MIDI 入出力、WAV / ステム / FamiTracker テキスト / NSF / MP4 動画の書き出し
-- Claude による作曲支援（メロディ・曲構成・ミックス・音色・講評）
+- Claude による作曲支援（メロディ・セクション・構成アレンジ・ミックス・音色・講評）
 - 日本語 / 英語 UI、ゲームへの組み込み（UniDAWPlayer）とゲーム内 DAW（UniDAWComposer）
 
 詳しくは：

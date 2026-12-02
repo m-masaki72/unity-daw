@@ -184,6 +184,7 @@ namespace UniDAW.Composer
                 bool locked = claude.IsBarLocked(bar);
                 ui.num.EnableInClassList("locked", locked);
                 ui.num.EnableInClassList("commented", r % rpBar == 0 && HasOpenComment(p, bar, -1));
+                int focus = ctx.State.focusInstrument;
                 for (int c = 0; c < mute.Length; c++)
                 {
                     int tl = p.TrackLength(c);
@@ -196,6 +197,8 @@ namespace UniDAW.Composer
                     var kind = ctx.State.Kind(c);
                     Set(ui.f[c, 0], cell.HasNote || cell.IsOff ? NoteText.Format(cell.note, kind) : "---", !(cell.HasNote || cell.IsOff), ghost);
                     SetInstrument(ui.f[c, 1], song, p, c, ghost ? r % tl : r, cell, ghost);
+                    // 楽器の帯で強調中なら、その楽器の音符の行だけ普通に、ほかは薄く
+                    ui.g[c].EnableInClassList("inst-dim", focus >= 0 && !(cell.HasNote && InstrumentUse.OfNote(song, p.tracks[c], c, ghost ? r % tl : r) == focus));
                     Set(ui.f[c, 2], cell.volume >= 0 ? cell.volume.ToString("X") : ".", cell.volume < 0, ghost);
                     ui.f[c, 0].EnableInClassList("hw-warn", HardwareWarning.NoteRange(song, c, cell) != 0);
                     ui.f[c, 2].EnableInClassList("hw-warn", HardwareWarning.IgnoredVolume(song, c, cell));
@@ -270,6 +273,7 @@ namespace UniDAW.Composer
             l.EnableInClassList("once", once);
             l.EnableInClassList("redundant", InstrumentCommands.IsRedundant(p.tracks[ch], idx, song.Kind(ch)));
             l.style.color = shown >= 0 ? new StyleColor(InstrumentColors.Of(song, ch, shown)) : new StyleColor(StyleKeyword.Null);
+            l.tooltip = shown >= 0 ? $"{shown:X2} {song.GetInstrument(shown)?.name}" : null;
         }
 
         static void Set(Label l, string text, bool empty, bool ghost)

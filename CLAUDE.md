@@ -50,7 +50,7 @@ EditMode テストのみ（`Packages/com.morilab.unidaw/Tests/Editor`、asmdef `
 - UI の文言は日本語 / 英語の 2 言語。表示する文字列は必ず `Loc.T("日本語", "English")` で書く（`Runtime/Model/Loc.cs`。設定は `UiLanguagePref`、切替は `ComposerSession.SetLanguage` で UI を作り直す）。キー名・メニューの英語固定項目はそのままでよい
 - 再生開始位置は「順序表のエントリ＋パターン＋行」（`ComposerState.startOrder` / `startPattern` / `startRow`）。印の表示は `ShownStartRow`。順序表を編集する操作を足したら `State.OnOrderInserted` / `OnOrderRemoved` / `OnOrderMoved` / `OnOrderPatternChanged` を呼び、印をエントリに付いて行かせる
 - 動画書き出し（`Editor/UI/Host/VideoRecorder.cs`）は内部 API `GUIView.GrabPixels` をリフレクションで使う。Unity 更新で壊れたらまずここを疑う（無ければ遅い `ReadScreenPixel` に落ちる）
-- Claude 提案（右ゾーンの Assist タブ）：`ClaudeAssist` が対象（`AiTarget`：メロディ等 / 曲構成 / ミックス）ごとにシステムプロンプトと JSON スキーマ（`ClaudePrompt` / `ClaudeStructure` / `ClaudeMix`）を選び、`ClaudeClient`（API キー）か `ClaudeCodeClient`（`claude -p`）で送る。返答は `ClaudeReply` で解析し、3 案を ←→ で切り替える
+- Claude 提案（右ゾーンの Assist タブ）：`ClaudeAssist` が対象（`AiTarget`：パート〔新規・バリエーション〕/ セクション・構成アレンジ・講評 / 音色 / ミックス）ごとにシステムプロンプトと JSON スキーマ（`ClaudePrompt` / `ClaudeStructure` / `ClaudeMix`）を選び、`ClaudeClient`（API キー）か `ClaudeCodeClient`（`claude -p`）で送る。返答は `ClaudeReply` で解析し、3 案を「原曲・1・2・3」のボタン（Ctrl+Alt+←→）で切り替え、`Confirm` で確定する
 
 ## リリース作業
 機能ごとに以下を揃えてコミットする。
