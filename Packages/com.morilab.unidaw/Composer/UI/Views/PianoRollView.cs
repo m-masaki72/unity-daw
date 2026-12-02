@@ -46,6 +46,8 @@ namespace UniDAW.Composer
         readonly ScrollView scroll;
         // 上のルーラー（小節番号と再生開始位置。クリック／ドラッグで開始位置を置く）
         readonly VisualElement ruler;
+        // ルーラー下端の AI 編集範囲の帯
+        readonly AiRangeLane aiLane;
         int rulerPointer = -1;
         readonly CellLaneView lane;
         int lo = DefaultLo, hi = DefaultHi;
@@ -118,6 +120,8 @@ namespace UniDAW.Composer
             ruler.RegisterCallback<PointerMoveEvent>(OnRulerMove);
             ruler.RegisterCallback<PointerUpEvent>(OnRulerUp);
             ruler.RegisterCallback<PointerCaptureOutEvent>(_ => rulerPointer = -1);
+            aiLane = new AiRangeLane(ctx, LocateRange, RangeX);
+            ruler.Add(aiLane);
             rulerClip.Add(ruler);
             rulerRow.Add(rulerClip);
             Add(rulerRow);
@@ -339,6 +343,26 @@ namespace UniDAW.Composer
             ctx.Session.SetCursor(note.start, ctx.State.cursorCh, 0);
             ctx.Transport.PreviewNote(ctx.State.cursorCh, note.pitch, ctx.Session.InstrumentAt(ctx.State.cursorCh, note.start), 0.15);
             BeginDrag(edge ? Drag.Resize : Drag.Move, e, row, pitch);
+        }
+
+        bool LocateRange(float x, int order, out int pattern, out int orderOut, out float bar, out float barWidth)
+        {
+            pattern = ctx.State.patternIndex;
+            orderOut = -1;
+            barWidth = CellW * (ctx.State.song?.BarRows ?? 16);
+            bar = x / barWidth;
+            return ctx.State.CurrentPattern != null;
+        }
+
+        bool RangeX(out float x0, out float x1)
+        {
+            x0 = x1 = 0;
+            var p = ctx.State.CurrentPattern;
+            if (!Claude.RangeBars(out int pi, out int ch, out int f, out int t) || pi != ctx.State.patternIndex || p == null) return false;
+            int rpb = ctx.State.song.BarRows;
+            x0 = f * rpb * CellW;
+            x1 = Mathf.Min(t * rpb, p.TrackLength(ch)) * CellW;
+            return true;
         }
 
         void OnRulerDown(PointerDownEvent e)

@@ -11,7 +11,8 @@ namespace UniDAW.Composer
     /// </summary>
     public sealed class ArrangeView : VisualElement
     {
-        const float LaneTop = 20f, DragThreshold = 4f;
+        // ルーラー（目盛り＋AI 編集範囲の帯）の下からブロックを並べる
+        const float LaneTop = 30f, TickBottom = LaneTop - AiRangeLane.Height - 4f, DragThreshold = 4f;
         static readonly Color LaneLine = new Color(0f, 0f, 0f, 0.25f);
         static readonly Color[] ChannelColors =
         {
@@ -30,6 +31,7 @@ namespace UniDAW.Composer
         readonly ComposerContext ctx;
         readonly ScrollView scroll;
         readonly VisualElement canvas, ruler, playhead, startLine, dropMarker;
+        readonly AiRangeLane aiLane;
         readonly Label info;
         readonly List<VisualElement> blockViews = new List<VisualElement>();
         readonly Dictionary<int, MiniNotes> notesCache = new Dictionary<int, MiniNotes>();
@@ -82,6 +84,8 @@ namespace UniDAW.Composer
             ruler.generateVisualContent += DrawRuler;
             ruler.tooltip = Loc.T("クリック：その位置を再生開始位置にする", "Click: set the playback start here");
             ruler.RegisterCallback<PointerDownEvent>(OnRulerDown);
+            aiLane = new AiRangeLane(ctx, LocateRange, RangeX);
+            ruler.Add(aiLane);
             canvas.Add(ruler);
             dropMarker = new VisualElement { pickingMode = PickingMode.Ignore };
             dropMarker.AddToClassList("cd-arrange-drop");
@@ -131,6 +135,7 @@ namespace UniDAW.Composer
             var next = ArrangeLayout.Blocks(song);
             string key = StructureKey(song, next, ctx.State.arrangeZoom);
             if (song != builtSong || key != builtKey) Rebuild(song, next, key);
+            aiLane.MarkDirtyRepaint();
 
             // 音符：内容が変わったパターンのブロックだけ描き直す
             for (int pi = 0; pi < song.patterns.Count; pi++)
@@ -345,7 +350,7 @@ namespace UniDAW.Composer
             {
                 if (n % every != 0) continue;
                 float x = r * zoom + 0.5f;
-                p.Line(new Vector2(x, 6f), new Vector2(x, LaneTop - 2f), new Color(1f, 1f, 1f, 0.35f));
+                p.Line(new Vector2(x, 6f), new Vector2(x, TickBottom), new Color(1f, 1f, 1f, 0.35f));
                 mgc.DrawText((n + 1).ToString(), new Vector2(x + 2f, 1f), 9f, new Color(0.75f, 0.75f, 0.82f));
             }
         }
@@ -416,6 +421,44 @@ namespace UniDAW.Composer
         // =====================================================================
         // 操作
         // =====================================================================
+
+        /// <summary>AI 編集範囲の帯の x：そのエントリと、エントリの頭からの小節（order が 0 以上ならそのエントリの中で数える）。</summary>
+        bool LocateRange(float x, int order, out int pattern, out int orderOut, out float bar, out float barWidth)
+        {
+            pattern = orderOut = -1;
+            bar = barWidth = 0;
+            var song = ctx.State.song;
+            if (song == null || blocks.Count == 0 || zoom <= 0) return false;
+            float row = x / zoom;
+            int i = order;
+            if (i < 0 || i >= blocks.Count)
+            {
+                i = blocks.Count - 1;
+                for (int k = 0; k < blocks.Count; k++)
+                    if (row < blocks[k].start + blocks[k].length) { i = k; break; }
+            }
+            pattern = blocks[i].pattern;
+            orderOut = i;
+            barWidth = song.BarRows * zoom;
+            bar = (row - blocks[i].start) / song.BarRows;
+            return true;
+        }
+
+        /// <summary>AI 編集範囲の左右（作ったエントリのブロックの中）。</summary>
+        bool RangeX(out float x0, out float x1)
+        {
+            x0 = x1 = 0;
+            var c = ctx.Assist.Claude;
+            var song = ctx.State.song;
+            if (song == null || !c.RangeBars(out int p, out int ch, out int f, out int t)) return false;
+            int o = c.RangeOrder;
+            if (o < 0 || o >= blocks.Count || blocks[o].pattern != p) return false;
+            var b = blocks[o];
+            int tl = song.GetPattern(p)?.TrackLength(ch) ?? b.length;
+            x0 = (b.start + f * song.BarRows) * zoom;
+            x1 = (b.start + Mathf.Min(Mathf.Min(t * song.BarRows, tl), b.length)) * zoom;
+            return true;
+        }
 
         /// <summary>ルーラーのクリック：その位置（エントリ＋行）を再生開始位置にする。</summary>
         void OnRulerDown(PointerDownEvent e)

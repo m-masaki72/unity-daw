@@ -79,7 +79,7 @@ namespace UniDAW.Tests
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent.Add(msg); pending = done; return () => { }; });
                 w.State.cursorCh = 0;
                 w.State.cursorRow = 0;
-                w.State.assistRows = 16;
+                c.SetRange(0, 0, 0, 1);
                 w.State.aiTarget = AiTarget.Melody;
                 Assert.IsTrue(c.Request());
                 pending(Reply(Cands(Notes((0, 2, 64), (40, 2, 64)))), null);

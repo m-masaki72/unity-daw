@@ -127,7 +127,7 @@ namespace UniDAW.Editor
                 w.Session.SelectPattern(lead);
                 st.cursorCh = 0;
                 st.cursorRow = 0;
-                st.assistRows = song.patterns[lead].length;
+                c.SetRange(lead, 0, 0, int.MaxValue);
                 st.aiTarget = AiTarget.Melody;
                 c.SetLockBars("1");
                 st.aiPrompt = "2 小節目以降をもっと跳ねるリズムに";

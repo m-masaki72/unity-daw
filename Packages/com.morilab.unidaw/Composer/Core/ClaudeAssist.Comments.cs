@@ -77,19 +77,15 @@ namespace UniDAW.Composer
             return string.Join(", ", parts);
         }
 
-        /// <summary>小節 from〜to（0 始まり・両端含む）を依頼の範囲にする：カーソルを頭へ、長さをその小節数に。</summary>
+        /// <summary>小節 from〜to（0 始まり・両端含む）を AI 編集範囲にして、カーソルを頭へ。</summary>
         public void ScopeBars(int from, int to, int ch)
         {
             var song = s.Song;
             if (song == null || s.CurrentPattern == null) return;
             if (to < from) (from, to) = (to, from);
-            int rpb = s.Song.BarRows;
-            Unpin();
-            roll.ClearSelection();
-            State.assistRows = Math.Max(1, (to - from + 1) * rpb);
-            if (!ClaudePrompt.IsNoteTarget(State.aiTarget)) State.aiTarget = AiTarget.Melody;
-            s.SetCursor(Math.Max(0, from) * rpb, ch, 0);
-            s.ShowRightTab(RightTab.Assist);
+            SetRange(State.patternIndex, ch, from, to + 1, State.orderIndex);
+            s.SetCursor(Math.Max(0, from) * s.Song.BarRows, ch, 0);
+            FocusRange();
         }
 
         // ---- 全部対応

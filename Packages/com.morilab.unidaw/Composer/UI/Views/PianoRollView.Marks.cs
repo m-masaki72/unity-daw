@@ -24,7 +24,6 @@ namespace UniDAW.Composer
         void DrawBarMarks(MeshGenerationContext mgc, Painter2D p, Pattern pat, int rpBar, float h)
         {
             int ch = ctx.State.cursorCh;
-            DrawScope(p, ch, h, true);
             for (int b = 0; b * rpBar < pat.length; b++)
             {
                 float x = b * rpBar * CellW;
@@ -50,16 +49,11 @@ namespace UniDAW.Composer
             }
         }
 
-        /// <summary>依頼の範囲（ShownScope）を青で示す：キャンバスは薄く塗って両端に線、ルーラーは下端の帯。</summary>
-        void DrawScope(Painter2D p, int ch, float height, bool ruler)
+        /// <summary>依頼の範囲（ShownScope）を青で示す：薄く塗って両端に線。</summary>
+        void DrawScope(Painter2D p, int ch, float height)
         {
             if (!Claude.ShownScope(out var sc) || sc.channel != ch) return;
             float x = sc.from * CellW, w = (sc.to - sc.from) * CellW;
-            if (ruler)
-            {
-                p.FillRect(x, height - 4f, w, 4f, ScopeEdge);
-                return;
-            }
             p.FillRect(x, 0, w, height, ScopeTint);
             p.FillRect(x, 0, 2f, height, ScopeEdge);
             p.FillRect(x + w - 2f, 0, 2f, height, ScopeEdge);
@@ -87,7 +81,7 @@ namespace UniDAW.Composer
                 if (pat.comments.Any(c => c != null && !c.resolved && c.bar == b && c.channel == ch))
                     p.FillRect(x, 0, w, 2f, CommentColor);
             }
-            DrawScope(p, ch, height, false);
+            DrawScope(p, ch, height);
         }
 
         /// <summary>

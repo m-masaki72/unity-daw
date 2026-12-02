@@ -61,7 +61,6 @@ namespace UniDAW.Composer
             {
                 State.aiAction = a;
                 State.aiPrompt = text;
-                if (!Pinnable(AiAction.All[a].area)) Unpin();
             });
         }
     }

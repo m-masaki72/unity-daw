@@ -16,6 +16,8 @@ namespace UniDAW.Composer
         class RowUI
         {
             public VisualElement root;
+            // 行番号の左の AI 編集範囲の帯
+            public VisualElement ai;
             public Label num;
             public VisualElement[] g = new VisualElement[Song.MaxChannels];
             public readonly Label[,] f = new Label[Song.MaxChannels, Cols + 1];
@@ -29,6 +31,9 @@ namespace UniDAW.Composer
         readonly MenuChip[] role;
         int lastPlayRow = -1;
         int lastCursorRow = -1;
+        readonly AiRangeDrag aiDrag;
+        VisualElement aiCaptured;
+        int aiPointer = -1, aiRow;
 
         public TrackerView(ComposerContext context)
         {
@@ -39,10 +44,14 @@ namespace UniDAW.Composer
             role = new MenuChip[mute.Length];
             AddToClassList("cd-tracker");
             style.flexGrow = 1;
+            aiDrag = new AiRangeDrag(ctx);
 
             var head = new VisualElement();
             head.AddToClassList("cd-trow");
             head.AddToClassList("cd-thead");
+            var aiPad = new VisualElement();
+            aiPad.AddToClassList("cd-tai");
+            head.Add(aiPad);
             var rn = new Label("Row");
             rn.AddToClassList("cd-cell");
             rn.AddToClassList("cd-num");
@@ -94,6 +103,14 @@ namespace UniDAW.Composer
                     ctx.FocusMain();
                     e.StopPropagation();
                 });
+                ui.ai = new VisualElement { tooltip = AiRangeDrag.Tooltip };
+                ui.ai.AddToClassList("cd-tai");
+                var aiEl = ui.ai;
+                aiEl.RegisterCallback<PointerDownEvent>(e => OnAiDown(e, aiEl, startAt));
+                aiEl.RegisterCallback<PointerMoveEvent>(e => OnAiMove(e));
+                aiEl.RegisterCallback<PointerUpEvent>(e => OnAiUp(e));
+                aiEl.RegisterCallback<PointerCaptureOutEvent>(_ => { aiPointer = -1; aiDrag.Cancel(); });
+                ui.root.Add(ui.ai);
                 ui.root.Add(ui.num);
                 for (int c = 0; c < mute.Length; c++)
                 {
@@ -140,6 +157,14 @@ namespace UniDAW.Composer
             var claude = ctx.Assist.Claude;
             claude.ShownScope(out var scope);
             var aiRows = claude.DiffRows();
+            int aiFrom = -1, aiTo = -1;
+            bool aiHere = false;
+            if (song != null && claude.RangeBars(out int aiP, out int aiCh, out int aiF, out int aiT) && aiP == ctx.State.patternIndex)
+            {
+                aiFrom = aiF * rpBar;
+                aiTo = aiT * rpBar;
+                aiHere = aiCh == ctx.State.cursorCh;
+            }
             for (int r = 0; r < rows.Count; r++)
             {
                 var ui = rows[r];
@@ -150,6 +175,11 @@ namespace UniDAW.Composer
                 ui.root.EnableInClassList("bar", r % (rpb * 4) == 0);
                 ui.root.EnableInClassList("cursor-row", r == ctx.State.cursorRow);
                 ui.num.EnableInClassList("start", r == ctx.State.ShownStartRow);
+                bool inAi = r >= aiFrom && r < aiTo;
+                ui.ai.EnableInClassList("on", inAi);
+                ui.ai.EnableInClassList("other", inAi && !aiHere);
+                ui.ai.EnableInClassList("first", inAi && r == aiFrom);
+                ui.ai.EnableInClassList("last", inAi && (r == aiTo - 1 || r == n - 1));
                 int bar = r / rpBar;
                 bool locked = claude.IsBarLocked(bar);
                 ui.num.EnableInClassList("locked", locked);
@@ -192,6 +222,37 @@ namespace UniDAW.Composer
                 lastCursorRow = ctx.State.cursorRow;
                 ScrollToRow(ctx.State.cursorRow);
             }
+        }
+
+        // ---- AI 編集範囲の帯：押した行の要素で捕まえ、そこからの縦の距離で行を数える
+        float AiBarAt(VisualElement el, int row, float y)
+        {
+            float h = Mathf.Max(1f, el.layout.height);
+            return (row + y / h) / Mathf.Max(1, ctx.State.song?.BarRows ?? 16);
+        }
+
+        void OnAiDown(PointerDownEvent e, VisualElement el, int row)
+        {
+            int rpb = Mathf.Max(1, ctx.State.song?.BarRows ?? 16);
+            if (!aiDrag.Down(e, ctx.State.patternIndex, -1, ctx.State.cursorCh, AiBarAt(el, row, e.localPosition.y), 1f / rpb)) return;
+            aiCaptured = el;
+            aiRow = row;
+            aiPointer = e.pointerId;
+            el.CapturePointer(aiPointer);
+        }
+
+        void OnAiMove(PointerMoveEvent e)
+        {
+            if (e.pointerId != aiPointer || !aiDrag.Active) return;
+            aiDrag.Drag(AiBarAt(aiCaptured, aiRow, e.localPosition.y));
+        }
+
+        void OnAiUp(PointerUpEvent e)
+        {
+            if (e.pointerId != aiPointer) return;
+            aiDrag.Up();
+            if (aiCaptured.HasPointerCapture(aiPointer)) aiCaptured.ReleasePointer(aiPointer);
+            aiPointer = -1;
         }
 
         /// <summary>

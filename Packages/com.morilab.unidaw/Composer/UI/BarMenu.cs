@@ -4,7 +4,7 @@ namespace UniDAW.Composer
 {
     /// <summary>
     /// 小節の右クリックメニュー（トラッカーの行番号・セル、ピアノロールのルーラーで共通）：
-    /// 固定 / コメント / その小節を Claude に頼む / 差分の採用・却下。
+    /// 固定 / コメント / AI 編集範囲 / 差分の採用・却下。
     /// </summary>
     public static class BarMenu
     {
@@ -22,8 +22,9 @@ namespace UniDAW.Composer
             foreach (int n in spans)
             {
                 int k = n;
-                m.AddItem(Loc.T($"ここから Claude に頼む（{song.ChannelName(ch)}）/{n} 小節", $"Ask Claude from here ({song.ChannelName(ch)})/{n} bar(s)"), false, () => c.ScopeBars(bar, bar + k - 1, ch));
+                m.AddItem(Loc.T($"AI 編集範囲：ここから（{song.ChannelName(ch)}）/{n} 小節", $"AI Edit Range from here ({song.ChannelName(ch)})/{n} bar(s)"), false, () => c.ScopeBars(bar, bar + k - 1, ch));
             }
+            if (c.HasRange) m.AddItem(Loc.T("AI 編集範囲を消す", "Clear AI Edit Range"), false, c.ClearRange);
             var changes = c.BarItems(bar, ch);
             if (changes.Count > 0)
             {

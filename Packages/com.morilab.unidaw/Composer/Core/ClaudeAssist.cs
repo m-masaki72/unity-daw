@@ -99,15 +99,11 @@ namespace UniDAW.Composer
         public int ActionIndex => Math.Max(0, Math.Min(State.aiAction, AiAction.All.Length - 1));
         public AiAction Action => AiAction.All[ActionIndex];
 
-        /// <summary>できること i を選ぶ（対象もそれに合わせる。ピン留めできない区分へ移るとピンは外れる）。</summary>
+        /// <summary>できること i を選ぶ（対象もそれに合わせる）。</summary>
         public void SetAction(int index)
         {
             if (index < 0 || index >= AiAction.All.Length) return;
-            SetOption(() =>
-            {
-                if (!Pinnable(AiAction.All[index].area)) Unpin();
-                State.aiAction = index;
-            });
+            SetOption(() => State.aiAction = index);
         }
 
         /// <summary>対象の区分を選ぶ（その区分の最初の操作になる。同じ区分なら今の操作のまま）。</summary>
@@ -116,17 +112,24 @@ namespace UniDAW.Composer
             if (Action.area != area) SetAction(AiAction.First(area));
         }
 
-        /// <summary>パート・音色を頼むチャンネルを選ぶ（ピン留めを外し、カーソルをそのチャンネルへ）。</summary>
+        /// <summary>パート・音色を頼むチャンネルを選ぶ（カーソルをそのチャンネルへ。AI 編集範囲もそのチャンネルへ移す）。</summary>
         public void SetPartChannel(int ch) => SetOption(() =>
         {
-            Unpin();
+            if (RangeBars(out int p, out _, out int f, out int t)) SetRange(p, ch, f, t, rangeOrder);
             State.cursorCh = ch;
             State.Clamp();
         });
 
+        /// <summary>AI 編集範囲を作ったあと：Assist タブを開き、ノートを頼む対象にする。</summary>
+        public void FocusRange()
+        {
+            if (!Busy && !ClaudePrompt.IsNoteTarget(State.aiTarget)) State.aiTarget = AiTarget.Melody;
+            s.ShowRightTab(RightTab.Assist);
+        }
+
         /// <summary>
         /// 今の対象がどこを書き換えるかの一行（パンくずのチャンネルより後ろ）。
-        /// パートはパターンと行の範囲、音色は楽器、ほかは曲全体・ミキサー・マスター。
+        /// パートはパターンと小節の範囲（AI 編集範囲）、音色は楽器、ほかは曲全体・ミキサー・マスター。
         /// </summary>
         public string ScopeLine()
         {
@@ -136,12 +139,9 @@ namespace UniDAW.Composer
             var sc = PartScope;
             if (ClaudePrompt.IsNoteTarget(t))
             {
-                var p = song.GetPattern(sc.pattern);
-                bool selected = false;
-                if (!Pinned) NoteScope(out _, out _, out selected);
-                int last = Math.Max(sc.from, sc.to - 1);
-                return Loc.T($"パターン「{p.name}」 › 行 {sc.from}〜{last}", $"Pattern \"{p.name}\" › rows {sc.from}-{last}")
-                       + (Pinned ? Loc.T("（ピン留め）", " (pinned)") : selected ? Loc.T("（選択）", " (selection)") : Loc.T("（カーソルから）", " (from the cursor)"));
+                if (!RangeBars(out int rp, out _, out int f, out int to)) return Loc.T("AI 編集範囲なし：ルーラー下の青い帯をドラッグして作る", "No AI Edit Range: drag in the blue lane under the ruler");
+                string bars = to - f > 1 ? $"{f + 1}〜{to}" : $"{f + 1}";
+                return Loc.T($"パターン「{song.GetPattern(rp).name}」 › 小節 {bars}", $"Pattern \"{song.GetPattern(rp).name}\" › bar {bars.Replace('〜', '-')}");
             }
             switch (t)
             {
@@ -207,6 +207,11 @@ namespace UniDAW.Composer
         /// <summary>依頼欄の内容で送る。送れたら true（結果は後で書き込まれる）。</summary>
         public bool Request()
         {
+            if (ClaudePrompt.IsNoteTarget(State.aiTarget) && !HasRange && !Busy)
+            {
+                SetStatus(Loc.T("先に AI 編集範囲を作ってください：ルーラー下の青い帯（トラッカーは行番号の左）をドラッグ", "Make an AI Edit Range first: drag in the blue lane under the ruler (left of the row numbers in the tracker)"), true);
+                return false;
+            }
             if (!Request(CurrentRequest())) return false;
             AddHistory(State.aiPrompt);
             return true;
@@ -252,7 +257,7 @@ namespace UniDAW.Composer
         }
 
         /// <summary>
-        /// 3 つの表示で光らせる依頼の範囲：返答待ちならその依頼の範囲、Assist タブでノートを頼む対象なら今送ったときの範囲。
+        /// 表示で光らせる依頼の範囲：返答待ちならその依頼の範囲、ほかは AI 編集範囲。
         /// 今のパターンの範囲でなければ false。
         /// </summary>
         public bool ShownScope(out AiScope scope)
@@ -261,34 +266,13 @@ namespace UniDAW.Composer
             var p = State.CurrentPattern;
             if (s.Song == null || p == null) return false;
             if (Busy) scope = pendingScope;
-            else if (State.rightOpen && State.rightTab == RightTab.Assist && ClaudePrompt.IsNoteTarget(State.aiTarget)) scope = PartScope;
+            else RangeScope(out scope);
             return scope.IsTrack && scope.pattern == State.patternIndex && scope.to > scope.from;
         }
 
         /// <summary>行 row・チャンネル ch が光らせる範囲に入るか（<see cref="ShownScope"/> の結果で判定）。</summary>
         public static bool InScope(in AiScope scope, int row, int ch) =>
             scope.IsTrack && ch == scope.channel && row >= scope.from && row < scope.to;
-
-        /// <summary>音符を書く依頼で書き換える行の範囲（ピアノロールの選択があればその範囲、なければカーソル行から Rows 行）。</summary>
-        public void NoteScope(out int from, out int to, out bool fromSelection)
-        {
-            var p = State.CurrentPattern;
-            int tl = p != null ? p.TrackLength(State.cursorCh) : 0;
-            var sel = roll.Selection;
-            var picked = sel.Count > 0 ? roll.Notes().Where(n => sel.Contains(n.start)).ToList() : null;
-            fromSelection = picked != null && picked.Count > 0;
-            if (fromSelection)
-            {
-                from = picked.Min(n => n.start);
-                to = picked.Max(n => n.End);
-            }
-            else
-            {
-                from = State.cursorRow % Math.Max(1, tl);
-                to = from + State.assistRows;
-            }
-            to = Math.Min(to, tl);
-        }
 
         /// <summary>固定した小節（設定の分に、この依頼だけの extra を足す）。</summary>
         HashSet<int> LockedBars(HashSet<int> extra = null)

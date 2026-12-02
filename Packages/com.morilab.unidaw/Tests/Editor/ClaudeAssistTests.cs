@@ -162,7 +162,7 @@ namespace UniDAW.Tests
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
                 w.State.cursorCh = 3;
                 w.State.cursorRow = 0;
-                w.State.assistRows = 16;
+                c.SetRange(0, 3, 0, 1);
                 w.State.aiTarget = AiTarget.Melody;
                 Assert.AreEqual("ドラム", ClaudePrompt.TargetLabel(w.State.aiTarget, song, 3));
                 Assert.IsTrue(c.Request());
@@ -177,6 +177,7 @@ namespace UniDAW.Tests
                 Assert.AreNotEqual(Cell.Off, cells[1].note, "打点の間で音を切らない");
 
                 w.State.cursorCh = 2;
+                c.SetRange(0, 2, 0, 1);
                 Assert.IsTrue(c.Request());
                 StringAssert.Contains("bass line", sent);
                 Assert.AreEqual("ベース＋コード", ClaudePrompt.TargetLabel(AiTarget.MelodyAndChords, song, 2));
@@ -185,6 +186,7 @@ namespace UniDAW.Tests
                 c.SetAction(AiAction.First(AiArea.Part));
                 c.SetPartChannel(1);
                 Assert.AreEqual((AiTarget.Melody, 1), (w.State.aiTarget, w.State.cursorCh));
+                Assert.AreEqual(1, c.PartScope.channel, "AI 編集範囲もそのチャンネルへ移る");
                 Assert.AreEqual(w.State.ChannelName(1) + "・" + ClaudePrompt.PartName(song, 1), c.PartLabel(1));
                 int vary = System.Array.FindIndex(AiAction.All, a => a.hint != null && a.target == AiTarget.Melody);
                 c.SetAction(vary);
@@ -459,7 +461,7 @@ namespace UniDAW.Tests
                 Action<string, string> pending = null;
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { pending = done; return () => { }; });
                 w.State.cursorRow = 8;
-                w.State.assistRows = 8;
+                c.SetRange(0, 0, 0, 1);
                 w.State.aiTarget = AiTarget.MelodyAndChords;
                 Assert.IsTrue(c.Request());
                 w.State.cursorCh = 2; // 返答を待つ間にカーソルをよそへ動かしても、依頼したチャンネルへ書く
@@ -470,7 +472,7 @@ namespace UniDAW.Tests
                 Assert.AreEqual(0, c.Chosen);
                 Assert.AreEqual(72, p.tracks[0].cells[8].note);
                 Assert.AreEqual("C", p.chords);
-                Assert.AreEqual(8, c.AuditionRow);
+                Assert.AreEqual(0, c.AuditionRow, "範囲の頭から試聴");
 
                 Assert.IsTrue(c.Choose(1));
                 Assert.IsFalse(p.tracks[0].cells[8].HasNote, "案1 の音は消える");
@@ -497,42 +499,48 @@ namespace UniDAW.Tests
         }
 
         [Test]
-        public void ClaudeAssist_ShownScopeFollowsCursorThenPendingRequest()
+        public void ClaudeAssist_RangeIsBarsAndRequired()
         {
-            var song = Song.CreateDefault(32);
+            var song = Song.CreateDefault(64);
             var w = ScriptableObject.CreateInstance<UniDAWWindow>();
             try
             {
                 w.SetSong(song);
                 Action<string, string> pending = null;
-                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { pending = done; return () => { }; });
+                int calls = 0;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { calls++; pending = done; return () => { }; });
                 w.State.aiTarget = AiTarget.Melody;
-                w.State.rightOpen = true;
-                w.State.rightTab = RightTab.Inspector;
-                Assert.IsFalse(c.ShownScope(out _), "Assist タブを開いていなければ出さない");
+                Assert.IsFalse(c.HasRange);
+                Assert.IsFalse(c.ShownScope(out _), "範囲が無ければ出さない");
+                Assert.IsFalse(c.Request(), "範囲が無ければノートは頼めない");
+                Assert.IsTrue(c.StatusIsError);
+                Assert.AreEqual(0, calls);
 
-                w.State.rightTab = RightTab.Assist;
-                w.State.cursorCh = 1;
-                w.State.cursorRow = 4;
-                w.State.assistRows = 8;
-                Assert.IsTrue(c.ShownScope(out var sc));
-                Assert.AreEqual(1, sc.channel);
-                Assert.AreEqual(4, sc.from);
-                Assert.AreEqual(12, sc.to);
-                Assert.IsTrue(ClaudeAssist.InScope(sc, 11, 1));
-                Assert.IsFalse(ClaudeAssist.InScope(sc, 12, 1));
+                c.SetRange(0, 1, 3, 1);
+                Assert.IsTrue(c.RangeBars(out int rp, out int rch, out int rf, out int rt));
+                Assert.AreEqual((0, 1, 1, 3), (rp, rch, rf, rt), "逆向きでも並べ直す");
+                c.SetRange(0, 1, 2, 99);
+                c.RangeBars(out _, out _, out rf, out rt);
+                Assert.AreEqual((2, 4), (rf, rt), "パターンの小節数で切る");
+
+                c.SetRange(0, 1, 0, 1);
+                w.State.cursorCh = 3;
+                w.State.cursorRow = 40;
+                Assert.IsTrue(c.ShownScope(out var sc), "カーソルを動かしても残る");
+                Assert.AreEqual((1, 0, 16), (sc.channel, sc.from, sc.to));
+                Assert.IsTrue(ClaudeAssist.InScope(sc, 15, 1));
+                Assert.IsFalse(ClaudeAssist.InScope(sc, 16, 1));
                 Assert.IsFalse(ClaudeAssist.InScope(sc, 5, 0));
 
                 Assert.IsTrue(c.Request());
-                w.State.cursorCh = 2;
-                w.State.cursorRow = 0;
+                c.SetRange(0, 2, 2, 3);
                 Assert.IsTrue(c.ShownScope(out sc), "返答待ちは依頼した範囲を出す");
-                Assert.AreEqual(1, sc.channel);
-                Assert.AreEqual(4, sc.from);
-
-                w.State.aiTarget = AiTarget.Mix;
+                Assert.AreEqual((1, 0), (sc.channel, sc.from));
                 pending(null, "err");
-                Assert.IsFalse(c.ShownScope(out _), "曲全体の対象では出さない");
+
+                c.ClearRange();
+                Assert.IsFalse(c.HasRange);
+                Assert.IsFalse(c.ShownScope(out _));
             }
             finally
             {
@@ -707,7 +715,7 @@ namespace UniDAW.Tests
                 Action<string, string> pending = null;
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
                 w.State.cursorRow = 8;
-                w.State.assistRows = 8;
+                c.SetRange(0, 0, 0, 1);
                 w.State.aiTarget = AiTarget.MelodyAndChords;
                 w.State.aiPrompt = "サビっぽく";
 
@@ -915,7 +923,7 @@ namespace UniDAW.Tests
                 Action<string, string> pending = null;
                 var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
                 w.State.cursorRow = 0;
-                w.State.assistRows = 32;
+                c.SetRange(0, 0, 0, 2);
                 w.State.aiTarget = AiTarget.Melody;
                 c.SetLockBars("2");
                 Assert.IsTrue(c.Request());

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
-    public enum Glyph { Play, PlayFromStart, Stop, Record, Menu, ToStart, Loop, PulseWave, TriangleWave, NoiseWave, SawWave, TableWave, SampleWave }
+    public enum Glyph { Play, PlayFromStart, Stop, Record, Menu, ToStart, Loop, PulseWave, TriangleWave, NoiseWave, SawWave, TableWave, SampleWave, Close }
 
     /// <summary>ベクター描画のアイコン＋小さな見出しのボタン。フォーカスを奪わない。</summary>
     public sealed class IconButton : VisualElement
@@ -88,6 +88,16 @@ namespace UniDAW.Composer
                     p.LineTo(tip + new Vector2(1f, 3f));
                     p.ClosePath();
                     p.Fill();
+                    break;
+                case Glyph.Close:
+                    p.strokeColor = p.fillColor;
+                    p.lineWidth = 1.6f;
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(1, 1));
+                    p.LineTo(new Vector2(w - 1, h - 1));
+                    p.MoveTo(new Vector2(w - 1, 1));
+                    p.LineTo(new Vector2(1, h - 1));
+                    p.Stroke();
                     break;
                 case Glyph.Menu:
                     for (int i = 0; i < 3; i++) p.FillRect(0, h * (0.15f + i * 0.3f), w, 1.6f, p.fillColor);

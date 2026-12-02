@@ -82,7 +82,8 @@ namespace UniDAW.Tests
                 Assert.AreEqual("", w.State.aiLockBars);
 
                 c.ScopeBars(1, 2, 3);
-                Assert.AreEqual(32, w.State.assistRows, "2 小節ぶん");
+                Assert.IsTrue(c.RangeBars(out _, out int sch, out int sf, out int st));
+                Assert.AreEqual((3, 1, 3), (sch, sf, st), "2 小節ぶん");
                 Assert.AreEqual(16, w.State.cursorRow);
                 Assert.AreEqual(3, w.State.cursorCh);
             }
@@ -221,7 +222,7 @@ namespace UniDAW.Tests
         }
 
         [Test]
-        public void Pin_KeepsPlaceWhenCursorMoves()
+        public void Range_KeepsPlaceWhenCursorMoves()
         {
             var song = Song.CreateDefault(64);
             var w = ScriptableObject.CreateInstance<UniDAWWindow>();
@@ -232,22 +233,23 @@ namespace UniDAW.Tests
                 c.SetAction(AiAction.Find(AiTarget.Melody, -1));
                 w.State.cursorCh = 1;
                 w.State.cursorRow = 16;
-                c.TogglePin();
-                Assert.IsTrue(c.Pinned);
+                c.SetRange(0, 1, 1, 2);
+                Assert.IsTrue(c.HasRange);
                 w.State.cursorCh = 3;
                 w.State.cursorRow = 40;
-                Assert.AreEqual(1, c.PartScope.channel, "カーソルを動かしても留めた場所");
+                Assert.AreEqual(1, c.PartScope.channel, "カーソルを動かしても範囲の場所");
                 Assert.AreEqual(16, c.PartScope.from);
-                Assert.AreEqual(-1, c.SuggestedAction, "ピン留め中は勧めない");
-                c.TogglePin();
-                Assert.IsFalse(c.Pinned);
-                Assert.AreEqual(3, c.PartScope.channel, "外すとカーソルに追従");
-
-                c.TogglePin();
                 c.SetArea(AiArea.Mix);
-                Assert.IsFalse(c.Pinned, "ピン留めできない区分へ移ると外れる");
                 c.SetArea(AiArea.Part);
-                Assert.IsFalse(c.Pinned);
+                Assert.IsTrue(c.HasRange, "区分を移っても残る");
+                c.ClearRange();
+                Assert.IsFalse(c.HasRange);
+                Assert.AreEqual(3, c.PartScope.channel, "消すとカーソルのチャンネル");
+
+                c.SetRange(0, 1, 0, 1);
+                w.Session.NewPattern();
+                Assert.IsTrue(w.Session.DeletePattern(song.patterns.Count - 1));
+                Assert.IsFalse(c.HasRange, "パターンを消すと範囲は消える");
             }
             finally
             {

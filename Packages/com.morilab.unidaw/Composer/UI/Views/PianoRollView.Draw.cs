@@ -51,6 +51,7 @@ namespace UniDAW.Composer
             PlaceOverlay(startLine, ctx.State.ShownStartRow, p.length);
             ruler.style.width = p.length * CellW;
             ruler.MarkDirtyRepaint();
+            aiLane.MarkDirtyRepaint();
             UpdatePlayhead();
             canvas.MarkDirtyRepaint();
             lane.Refresh();
@@ -112,7 +113,7 @@ namespace UniDAW.Composer
             var pat = ctx.State.CurrentPattern;
             if (song == null || pat == null) return;
             var p = mgc.painter2D;
-            float h = ruler.contentRect.height;
+            float h = ruler.contentRect.height - AiRangeLane.Height;
             int rpb = song.BeatRows, bar = rpb * 4;
             p.lineWidth = 1f;
             for (int r = 0; r <= pat.length; r += rpb)

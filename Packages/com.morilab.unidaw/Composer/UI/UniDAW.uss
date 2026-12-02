@@ -386,6 +386,12 @@
 .cd-tgroup.sel { background-color: rgba(90, 120, 200, 0.3); }
 .cd-cell.cursor { background-color: rgb(90, 120, 200); color: rgb(255, 255, 255); }
 .cd-num { width: 30px; color: rgb(120, 120, 140); }
+/* トラッカーの AI 編集範囲の帯（行番号の左） */
+.cd-tai { width: 8px; flex-shrink: 0; background-color: rgb(26, 36, 56); cursor: resize-vertical; }
+.cd-tai.on { background-color: rgba(77, 148, 255, 0.85); border-left-width: 2px; border-right-width: 2px; border-color: rgb(190, 224, 255); }
+.cd-tai.on.other { background-color: rgba(77, 148, 255, 0.35); }
+.cd-tai.first { border-top-width: 2px; }
+.cd-tai.last { border-bottom-width: 2px; }
 /* 再生開始位置の行番号 */
 .cd-num.start { background-color: rgb(40, 110, 70); color: rgb(220, 255, 230); }
 .cd-note { width: 32px; color: rgb(240, 240, 250); }
@@ -438,7 +444,7 @@
 .cd-len { width: 90px; }
 .cd-len > Label { min-width: 0; width: 28px; }
 .cd-chinfo { color: rgb(140, 140, 155); font-size: 11px; margin-left: 6px; }
-.cd-roll-ruler-row { flex-direction: row; height: 16px; flex-shrink: 0; background-color: rgb(30, 30, 38); border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
+.cd-roll-ruler-row { flex-direction: row; height: 26px; flex-shrink: 0; background-color: rgb(30, 30, 38); border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
 .cd-roll-ruler-clip { flex-grow: 1; overflow: hidden; }
 .cd-roll-ruler { position: absolute; top: 0; bottom: 0; left: 0; }
 .cd-steps { flex-direction: row; flex-wrap: wrap; }
@@ -677,7 +683,6 @@
 .cd-assist-step { font-size: 12px; -unity-font-style: bold; color: rgb(220, 220, 235); margin: 6px 0 3px 0; }
 .cd-assist-task { min-width: 52px; }
 .cd-assist-task.on { background-color: rgb(62, 86, 150); border-color: rgb(90, 124, 210); color: rgb(255, 255, 255); }
-.cd-assist-pin.on { background-color: rgb(62, 86, 150); border-color: rgb(90, 124, 210); color: rgb(255, 255, 255); }
 .cd-assist-suggest { align-self: flex-start; margin-top: 2px; }
 .cd-assist-help { white-space: normal; font-size: 11px; color: rgb(205, 205, 220); margin: 2px 0; }
 .cd-assist-send { flex-grow: 1; height: 26px; font-size: 12px; -unity-font-style: bold; background-color: rgb(52, 112, 82); border-color: rgb(80, 160, 115); color: rgb(255, 255, 255); white-space: normal; }
@@ -721,8 +726,10 @@
 .cd-arrange-btn { height: 22px; padding: 0 8px; margin: 0 3px 0 0; font-size: 11px; }
 .cd-arrange-info { margin-left: 8px; font-size: 10px; color: rgb(150, 150, 165); }
 .cd-arrange-scroll { flex-grow: 1; min-height: 0; background-color: rgb(20, 20, 26); border-radius: 3px; }
-.cd-arrange-canvas { height: 80px; flex-shrink: 0; }
-.cd-arrange-ruler { position: absolute; left: 0; right: 0; top: 0; height: 18px; border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
+.cd-arrange-canvas { height: 90px; flex-shrink: 0; }
+/* AI 編集範囲の帯（ルーラーの下端） */
+.cd-ai-lane { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; cursor: resize-horizontal; }
+.cd-arrange-ruler { position: absolute; left: 0; right: 0; top: 0; height: 28px; border-bottom-width: 1px; border-color: rgb(50, 50, 62); }
 .cd-arrange-block { position: absolute; bottom: 2px; border-radius: 3px; border-width: 1px; border-color: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .cd-arrange-block:hover { border-color: rgba(255, 255, 255, 0.4); }
 .cd-arrange-block.sel { border-color: rgb(255, 210, 90); border-width: 2px; }

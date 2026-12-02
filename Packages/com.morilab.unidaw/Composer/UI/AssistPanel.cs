@@ -16,11 +16,11 @@ namespace UniDAW.Composer
         readonly SegmentedControl areaTabs;
         readonly MenuChip channelChip, templateChip, historyChip, aiModelChip, aiBackendChip;
         readonly Label crumb, actionHelp;
-        readonly NumberBox aiRowsBox;
         readonly Button[] actionButtons = new Button[AiAction.All.Length];
         string shownPlaceholder;
         readonly TextField aiPrompt, keyField;
-        readonly Button aiSend, aiCancel, aiLater, pinButton, suggestButton;
+        readonly Button aiSend, aiCancel, aiLater, suggestButton;
+        readonly IconButton clearRange;
         readonly Label aiStatus, keyInfo;
         readonly VisualElement candBox, candTable, keyRow;
         readonly Button candOriginal, candPrev, candNext;
@@ -62,19 +62,12 @@ namespace UniDAW.Composer
             channelChip = new MenuChip(a => ctx.ShowChoiceMenu(a, Enumerable.Range(0, ctx.State.Channels).Select(C.PartLabel).ToArray(), C.PartScope.channel, C.SetPartChannel),
                 Loc.T("頼むチャンネル（カーソルのチャンネル）。パート名は役割から", "The channel to ask about (the cursor channel). The part name comes from its role"));
             crumbRow.Add(channelChip);
-            pinButton = new Button(() => { C.TogglePin(); Refresh(); })
-            {
-                text = Loc.T("ピン", "Pin"),
-                tooltip = Loc.T("今の場所（パターン・チャンネル・範囲）を留める。留めている間はカーソルを動かしても頼む場所は変わらない",
-                    "Pin the current place (pattern, channel, range). While pinned, moving the cursor does not change where the request goes")
-            };
-            pinButton.AddToClassList("cd-assist-pin");
-            crumbRow.Add(pinButton);
             crumb = Info();
             crumb.AddToClassList("cd-assist-crumb-text");
             crumbRow.Add(crumb);
-            aiRowsBox = new NumberBox(Loc.T("長さ（行）", "Rows"), 1, Pattern.MaxRows, 1, "0", v => A.SetRows((int)v), Loc.T("選択がないときに書く長さ（カーソル行から）。範囲は 3 表示で青く光ります", "Length to write from the cursor row when nothing is selected. The range glows blue in every view"));
-            crumbRow.Add(aiRowsBox);
+            clearRange = new IconButton(Glyph.Close, null, () => { C.ClearRange(); Refresh(); },
+                Loc.T("AI 編集範囲を消す（帯の右クリックでも消せます）", "Clear the AI Edit Range (or right-click the lane)"));
+            crumbRow.Add(clearRange);
 
             // ---- できること
             var actionRow = Row(ai);
@@ -330,18 +323,10 @@ namespace UniDAW.Composer
             areaTabs.SetIndex((int)act.area);
             areaTabs.SetEnabled(!C.Busy);
             bool perChannel = act.area == AiArea.Part || act.area == AiArea.Sound;
-            bool pinned = C.Pinned;
             Show(channelChip, perChannel);
             channelChip.Text = C.PartLabel(C.PartScope.channel);
-            Show(pinButton, perChannel);
-            pinButton.EnableInClassList("on", pinned);
-            pinButton.SetEnabled(!C.Busy);
             crumb.text = C.ScopeLine();
-            bool notes = ClaudePrompt.IsNoteTarget(st.aiTarget);
-            bool selected = false;
-            if (notes && st.CurrentPattern != null) C.NoteScope(out _, out _, out selected);
-            Show(aiRowsBox, notes && !selected && !pinned);
-            aiRowsBox.SetValueWithoutNotify(st.assistRows);
+            Show(clearRange, ClaudePrompt.IsNoteTarget(st.aiTarget) && C.HasRange && !C.Busy);
             for (int i = 0; i < actionButtons.Length; i++)
             {
                 Show(actionButtons[i], AiAction.All[i].area == act.area);
