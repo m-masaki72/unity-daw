@@ -17,6 +17,14 @@ namespace UniDAW.Composer
             public int start, length, pitch;
         }
 
+        /// <summary>伴奏の 1 チャンネル分のノート。</summary>
+        [Serializable]
+        public sealed class PartNotes
+        {
+            public int channel = -1;
+            public SuggestedNote[] notes;
+        }
+
         /// <summary>セクション・構成アレンジの 1 エントリ（<see cref="ClaudeStructure"/>）。構成アレンジは pattern と transpose だけ使う。</summary>
         [Serializable]
         public sealed class Section
@@ -31,6 +39,8 @@ namespace UniDAW.Composer
             public string comment;
             public string chords;
             public SuggestedNote[] notes;
+            /// <summary>伴奏の依頼のときだけ入る：チャンネルごとのノート。</summary>
+            public PartNotes[] parts;
             /// <summary>構成アレンジ・セクションの依頼のときだけ入る。</summary>
             public Section[] sections;
             /// <summary>ミックスの依頼のときだけ入る（-1 は変えない）。</summary>
@@ -91,6 +101,7 @@ namespace UniDAW.Composer
                 foreach (var sg in list)
                 {
                     sg.notes ??= Array.Empty<SuggestedNote>();
+                    sg.parts ??= Array.Empty<PartNotes>();
                     sg.sections ??= Array.Empty<Section>();
                     sg.chords ??= "";
                     sg.comment ??= "";

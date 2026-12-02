@@ -493,6 +493,72 @@ namespace UniDAW.Tests
         }
 
         [Test]
+        public void ClaudeAssist_Accompany()
+        {
+            var song = Song.CreateDefault(32);
+            var w = ScriptableObject.CreateInstance<UniDAWWindow>();
+            try
+            {
+                w.SetSong(song);
+                var p = song.patterns[0];
+                foreach (var t in p.tracks)
+                    for (int r = 0; r < t.cells.Length; r++) t.cells[r] = Cell.Blank;
+                p.tracks[0].cells[8] = Cell.NoteCell(60, 0);
+                p.tracks[1].cells[0] = Cell.NoteCell(67, 0);
+                p.tracks[2].cells[4] = Cell.NoteCell(40, 0);
+                p.chords = "F";
+                string sent = null;
+                Action<string, string> pending = null;
+                var c = new ClaudeAssist(w.Session, w.Roll, (model, msg, done) => { sent = msg; pending = done; return () => { }; });
+                c.SetChannelLock(1, true);
+                c.SetRange(0, 0, 0, 1);
+                var req = c.CurrentRequest();
+                req.target = AiTarget.Accompany;
+                Assert.IsTrue(c.Request(req), c.Status);
+                StringAssert.Contains("do not write it", sent);
+                Assert.IsTrue(sent.Split('\n').Any(l => l.StartsWith("- ch2 ") && l.Contains("allowed pitch range")));
+                Assert.IsFalse(sent.Split('\n').Any(l => l.StartsWith("- ch1 ") && l.Contains("allowed pitch range")), "固定したチャンネルには頼まない");
+                StringAssert.Contains("\"parts\"", ClaudeAssist.PromptFor(AiTarget.Accompany).schema);
+
+                string a = "{\"comment\":\"a\",\"chords\":\"C F\",\"parts\":[" +
+                           "{\"channel\":2,\"notes\":[{\"start\":0,\"length\":8,\"pitch\":36}]}," +
+                           "{\"channel\":3,\"notes\":[{\"start\":0,\"length\":1,\"pitch\":36},{\"start\":4,\"length\":1,\"pitch\":38}]}," +
+                           "{\"channel\":1,\"notes\":[{\"start\":2,\"length\":2,\"pitch\":72}]}]}";
+                string b = "{\"comment\":\"b\",\"chords\":\"Am\",\"parts\":[" +
+                           "{\"channel\":2,\"notes\":[{\"start\":0,\"length\":4,\"pitch\":45}]}]}";
+                pending(Reply("{\"candidates\":[" + a + "," + b + "]}"), null);
+                Assert.IsFalse(c.StatusIsError, c.Status);
+                Assert.AreEqual("C F", p.chords);
+                Assert.AreEqual(60, p.tracks[0].cells[8].note, "メロディはそのまま");
+                Assert.AreEqual(67, p.tracks[1].cells[0].note, "固定したチャンネルは書かない");
+                Assert.IsFalse(p.tracks[1].cells[2].HasNote);
+                Assert.AreEqual(36, p.tracks[2].cells[0].note);
+                Assert.IsFalse(p.tracks[2].cells[4].HasNote, "元の音は置き換わる");
+                Assert.IsTrue(p.tracks[3].cells[0].HasNote && p.tracks[3].cells[4].HasNote, "ドラム");
+                StringAssert.Contains("C F", c.CandidateStats(0));
+                var chs = c.ChangeItems().Select(x => x.channel).ToList();
+                Assert.Contains(2, chs);
+                Assert.Contains(3, chs);
+
+                Assert.IsTrue(c.Choose(1));
+                Assert.AreEqual("Am", p.chords);
+                Assert.AreEqual(45, p.tracks[2].cells[0].note);
+                Assert.IsFalse(p.tracks[3].cells[0].HasNote || p.tracks[3].cells[4].HasNote, "返答に無いチャンネルは依頼前に戻す");
+
+                Assert.IsTrue(c.Choose(-1));
+                Assert.AreEqual("F", p.chords);
+                Assert.IsFalse(p.tracks[2].cells[0].HasNote);
+                Assert.AreEqual(40, p.tracks[2].cells[4].note, "元の音に戻る");
+                Assert.AreEqual(60, p.tracks[0].cells[8].note);
+            }
+            finally
+            {
+                Object.DestroyImmediate(w);
+                Object.DestroyImmediate(song);
+            }
+        }
+
+        [Test]
         public void ClaudeAssist_RangeIsBarsAndRequired()
         {
             var song = Song.CreateDefault(64);

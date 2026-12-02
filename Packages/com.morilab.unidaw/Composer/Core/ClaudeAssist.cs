@@ -100,6 +100,7 @@ namespace UniDAW.Composer
                 case AiTarget.Master: return (ClaudeMaster.SystemPrompt, ClaudeMaster.Schema);
                 case AiTarget.Instrument: return (ClaudeInstrument.SystemPrompt, ClaudeInstrument.Schema);
                 case AiTarget.Critique: return (ClaudeCritique.SystemPrompt, ClaudeCritique.Schema);
+                case AiTarget.Accompany: return (ClaudeAccompany.SystemPrompt, ClaudeAccompany.Schema);
                 default: return (ClaudePrompt.SystemPrompt, ClaudePrompt.Schema);
             }
         }
@@ -301,12 +302,14 @@ namespace UniDAW.Composer
                 SetStatus(Loc.T("書き込み先のパターン・チャンネルがありません", "The target pattern / channel does not exist"), true);
                 return false;
             }
-            if (target != AiTarget.Chords && IsChannelLocked(ch))
+            // 伴奏はメロディのチャンネルを書かない（固定・DPCM でもよい）
+            bool accompany = target == AiTarget.Accompany;
+            if (!accompany && target != AiTarget.Chords && IsChannelLocked(ch))
             {
                 SetStatus(Loc.T($"ch{ch} {s.Song.ChannelName(ch)} は固定中です。固定を外してから頼んでください", $"ch{ch} {s.Song.ChannelName(ch)} is locked. Unlock it before asking"), true);
                 return false;
             }
-            if (target != AiTarget.Chords && s.Song.Kind(ch) == ChannelKind.Dpcm)
+            if (!accompany && target != AiTarget.Chords && s.Song.Kind(ch) == ChannelKind.Dpcm)
             {
                 SetStatus(Loc.T("DPCM のチャンネルには提案を書けません。サンプルの番号は手で置いてください", "Suggestions cannot be written on the DPCM channel. Place the sample numbers by hand"), true);
                 return false;
@@ -317,20 +320,28 @@ namespace UniDAW.Composer
                 return false;
             }
 
-            var (min, max, _) = s.Song.IsDrum(ch)
-                ? (ClaudePrompt.DrumMinKey, ClaudePrompt.DrumMaxKey, 0)
-                : AssistCommands.PitchRange(song.Kind(ch));
+            int[] parts = null;
+            if (accompany)
+            {
+                parts = ClaudeAccompany.Channels(song, song.GetPattern(pi), ch, from, IsChannelLocked).ToArray();
+                if (parts.Length == 0)
+                {
+                    SetStatus(Loc.T("伴奏を書けるチャンネルがありません（ほかのチャンネルが固定中か、役割がメロディです）", "No channel to write the accompaniment on (the others are locked or have the melody role)"), true);
+                    return false;
+                }
+            }
+            var (min, max) = ClaudeAccompany.Range(song, ch);
             var req = new ClaudePrompt.Request
             {
                 target = target, channel = ch, from = from, to = to, minPitch = min, maxPitch = max, text = r.text,
-                extra = NoteExtra(r.context, target, from, to, r.lockBars),
+                extra = NoteExtra(r.context, target, from, to, r.lockBars), parts = parts,
             };
             pendingScope = sc;
             return Send(target, ClaudePrompt.BuildUserMessage(song, pi, sc.order, req),
                 Loc.T($"{ClaudePrompt.TargetLabel(target, song, ch)}、行 {from}〜{to - 1}", $"{ClaudePrompt.TargetLabel(target, song, ch)}, rows {from}-{to - 1}"),
                 NoteStale(song, pi, req),
                 () => Remember(req, AiChange.Capture(song, r)),
-                written: r.written, check: NoteCheck(req, r.lockBars));
+                written: r.written, check: accompany ? null : NoteCheck(req, r.lockBars));
         }
 
         /// <summary>ノートの依頼の返答を調べる条件。</summary>
@@ -359,7 +370,18 @@ namespace UniDAW.Composer
             lastReq = req;
             change = c;
             ResetDiff();
+            accompanyBefore = req.parts?.Select(ch =>
+            {
+                var rc = c.request.Clone();
+                rc.target = AiTarget.Melody;
+                rc.scope.channel = ch;
+                rc.scope.to = Math.Min(rc.scope.to, c.song.GetPattern(rc.scope.pattern)?.TrackLength(ch) ?? rc.scope.to);
+                return AiChange.Capture(c.song, rc);
+            }).ToList();
         }
+
+        /// <summary>伴奏の依頼で書き換えるチャンネルごとの依頼前（伴奏の依頼でなければ null）。</summary>
+        List<AiChange> accompanyBefore;
 
         /// <summary>構成アレンジを頼む。after ≥ 0 なら、そのエントリの後ろに足すセクションを 1 つだけ頼む（プロンプトも替わる）。</summary>
         bool RequestStructure(Song song, AiRequest r, int after = -1) =>
@@ -566,7 +588,8 @@ namespace UniDAW.Composer
                     return;
                 }
                 candidates = list;
-                candidateStats = check != null ? list.Select(sg => ClaudeCheck.Stats(sg, check)).ToList() : null;
+                candidateStats = check != null ? list.Select(sg => ClaudeCheck.Stats(sg, check)).ToList()
+                    : target == AiTarget.Accompany ? list.Select(sg => ClaudeAccompany.Stats(s.Song, sg)).ToList() : null;
                 CheckSummary = CheckLine(side);
                 remember();
                 Chosen = -1;
@@ -713,6 +736,8 @@ namespace UniDAW.Composer
                 if (req.target != AiTarget.Melody && target.chords != change.chords)
                     s.ModifySong("AI Original", _ => target.chords = change.chords);
                 if (change.notes != null) roll.ReplaceRange("AI Original", LastPattern, req.channel, req.from, req.to, change.notes);
+                foreach (var e in accompanyBefore ?? new List<AiChange>())
+                    roll.ReplaceRange("AI Original", LastPattern, e.request.scope.channel, e.request.scope.from, e.request.scope.to, e.notes);
                 SetStatus(Loc.T("依頼前の内容に戻しました", "Restored the content from before the request"), false);
                 return true;
             }
@@ -829,24 +854,48 @@ namespace UniDAW.Composer
                 s.ModifySong("AI Chords", _ => target.chords = sg.chords.Trim());
                 done += Loc.T($"コード {sg.chords.Trim()}", $"Chords {sg.chords.Trim()}") + (chordError != null ? Loc.T($"（{chordError}）", $" ({chordError})") : "");
             }
-            if (req.target != AiTarget.Chords)
+            if (req.target == AiTarget.Accompany)
             {
-                var notes = ClaudeReply.FitNotes(sg.notes, req.from, req.to, req.minPitch, req.maxPitch);
-                int inst = s.ChannelInstrument(req.channel);
-                var written = KeepLockedBars((s.Song.IsDrum(req.channel)
-                    ? DrumNotes(notes, req.to)
-                    : notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst)))).ToList(), req.from, req.to, out int kept);
-                roll.ReplaceRange("AI Suggest", LastPattern, req.channel, req.from, req.to, written);
-                done += (done.Length > 0 ? " / " : "") + Loc.T($"{written.Count - kept} 音（行 {req.from}〜{req.to - 1}）", $"{written.Count - kept} notes (rows {req.from}-{req.to - 1})") + (kept > 0 ? Loc.T($"・固定 {kept} 音", $", {kept} locked") : "");
+                // 返答に無いチャンネルは依頼前に戻す（前の案の音を残さない）
+                foreach (var e in accompanyBefore ?? new List<AiChange>())
+                {
+                    var sc = e.request.scope;
+                    var part = sg.parts.FirstOrDefault(x => x != null && x.channel == sc.channel);
+                    if (part == null)
+                    {
+                        roll.ReplaceRange("AI Suggest", LastPattern, sc.channel, sc.from, sc.to, e.notes);
+                        continue;
+                    }
+                    var (min, max) = ClaudeAccompany.Range(s.Song, sc.channel);
+                    int n = WriteNotes(sc.channel, part.notes ?? new ClaudeReply.SuggestedNote[0], sc.from, sc.to, min, max, out _);
+                    done += (done.Length > 0 ? " / " : "") + ClaudePrompt.PartName(s.Song, sc.channel) + Loc.T($" {n} 音", $" {n} notes");
+                }
+            }
+            else if (req.target != AiTarget.Chords)
+            {
+                int n = WriteNotes(req.channel, sg.notes, req.from, req.to, req.minPitch, req.maxPitch, out int kept);
+                done += (done.Length > 0 ? " / " : "") + Loc.T($"{n} 音（行 {req.from}〜{req.to - 1}）", $"{n} notes (rows {req.from}-{req.to - 1})") + (kept > 0 ? Loc.T($"・固定 {kept} 音", $", {kept} locked") : "");
             }
             return done;
+        }
+
+        /// <summary>提案のノートをチャンネル ch の行 from..to-1 に書く（音域に収め、ドラムは打点に、固定小節は守る）。書いた新しい音の数を返す。</summary>
+        int WriteNotes(int ch, IEnumerable<ClaudeReply.SuggestedNote> suggested, int from, int to, int min, int max, out int kept)
+        {
+            var notes = ClaudeReply.FitNotes(suggested, from, to, min, max);
+            int inst = s.ChannelInstrument(ch);
+            var written = KeepLockedBars(ch, (s.Song.IsDrum(ch)
+                ? DrumNotes(notes, to)
+                : notes.Select(n => new RollNote(n.start, n.length, n.pitch, Cell.NoteCell(n.pitch, inst)))).ToList(), from, to, out kept);
+            roll.ReplaceRange("AI Suggest", LastPattern, ch, from, to, written);
+            return written.Count - kept;
         }
 
         /// <summary>
         /// 固定した小節を守る：そこに始まる新しいノートは捨て、固定小節にはみ出すノートはその手前で切り、
         /// 固定小節に始まる今のノートはそのまま残す。kept は残した今のノートの数。
         /// </summary>
-        List<RollNote> KeepLockedBars(List<RollNote> added, int from, int to, out int kept)
+        List<RollNote> KeepLockedBars(int ch, List<RollNote> added, int from, int to, out int kept)
         {
             kept = 0;
             var bars = LockedBars(change.request.lockBars);
@@ -866,7 +915,7 @@ namespace UniDAW.Composer
                     }
                 result.Add(new RollNote(n.start, len, n.pitch, n.cell));
             }
-            var current = roll.NotesAt(LastPattern, lastReq.channel).Where(n => n.start >= from && n.start < to && Locked(n.start)).ToList();
+            var current = roll.NotesAt(LastPattern, ch).Where(n => n.start >= from && n.start < to && Locked(n.start)).ToList();
             kept = current.Count;
             result.AddRange(current);
             return result.OrderBy(n => n.start).ToList();

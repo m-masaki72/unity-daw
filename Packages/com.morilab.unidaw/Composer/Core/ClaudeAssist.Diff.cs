@@ -37,6 +37,8 @@ namespace UniDAW.Composer
         // 案を書き込んだ後の範囲のノートとコード（依頼前を鳴らす間の差分の相手、Tab で案へ戻す中身）。却下・手直しも含む
         List<RollNote> afterNotes;
         string afterChords;
+        // 伴奏の依頼で書いたチャンネルごとの案の姿（accompanyBefore と同じ並び）
+        List<List<RollNote>> afterParts;
         // ミックス・マスター・音色・構成アレンジの案の姿（依頼前を鳴らす間の比べる相手）
         AiChange afterWhole;
         // 依頼前へ切り替える直前の案（-1 は無し）
@@ -48,6 +50,7 @@ namespace UniDAW.Composer
         {
             afterNotes = null;
             afterChords = null;
+            afterParts = null;
             afterWhole = null;
             afterChosen = -1;
             accepted.Clear();
@@ -80,6 +83,7 @@ namespace UniDAW.Composer
             if (p == null) return;
             afterChords = p.chords ?? "";
             afterNotes = change.NotesNow();
+            afterParts = accompanyBefore?.Select(e => e.NotesNow()).ToList();
         }
 
         /// <summary>依頼前を鳴らしているか（案に戻れるとき）。</summary>
@@ -103,6 +107,12 @@ namespace UniDAW.Composer
             if (!DiffLive || change.notes == null) yield break;
             var now = Chosen >= 0 ? change.NotesNow() : afterNotes;
             if (now != null) yield return (change, now);
+            if (accompanyBefore == null) yield break;
+            for (int k = 0; k < accompanyBefore.Count; k++)
+            {
+                var part = Chosen >= 0 ? accompanyBefore[k].NotesNow() : afterParts != null && k < afterParts.Count ? afterParts[k] : null;
+                if (part != null) yield return (accompanyBefore[k], part);
+            }
         }
 
         /// <summary>依頼前と今の差分（採用した項目を除く）。</summary>

@@ -6,7 +6,7 @@ using System.Text;
 namespace UniDAW.Composer
 {
     /// <summary>Claude に頼む内容。</summary>
-    public enum AiTarget { Melody = 0, Chords = 1, MelodyAndChords = 2, Structure = 3, Mix = 4, Master = 5, Draft = 6, Instrument = 7, Critique = 8, Section = 9 }
+    public enum AiTarget { Melody = 0, Chords = 1, MelodyAndChords = 2, Structure = 3, Mix = 4, Master = 5, Draft = 6, Instrument = 7, Critique = 8, Section = 9, Accompany = 10 }
 
     /// <summary>
     /// Claude への依頼文：曲の文脈の文章化と、返答の形（スキーマ）・システムプロンプト。返答の読み取りは <see cref="ClaudeReply"/>。
@@ -15,11 +15,11 @@ namespace UniDAW.Composer
     public static class ClaudePrompt
     {
         public static string[] TargetNames => Loc.English ? TargetNamesEn : TargetNamesJa;
-        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "構成アレンジ", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション" };
-        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Rearrange", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section" };
+        static readonly string[] TargetNamesJa = { "メロディ", "コード進行", "メロディ＋コード", "構成アレンジ", "ミックス", "マスタリング", "曲の下書き", "音色", "講評と次の一手", "セクション", "伴奏" };
+        static readonly string[] TargetNamesEn = { "Melody", "Chords", "Melody + Chords", "Rearrange", "Mix", "Mastering", "Song Draft", "Sound", "Critique & Next Steps", "Section", "Accompaniment" };
 
         /// <summary>ノートかコードを書く依頼か（範囲・チャンネルを持つ）。</summary>
-        public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords;
+        public static bool IsNoteTarget(AiTarget t) => t == AiTarget.Melody || t == AiTarget.Chords || t == AiTarget.MelodyAndChords || t == AiTarget.Accompany;
 
         /// <summary>"1, 3-4" のような小節の指定（1 始まり）を 0 始まりの集合にする。読めない語は飛ばす。</summary>
         public static HashSet<int> ParseBars(string text)
@@ -70,6 +70,8 @@ namespace UniDAW.Composer
             public string text;
             /// <summary>依頼の前に添える文脈（下書きの曲の概要・固定した小節など）。</summary>
             public string extra;
+            /// <summary>伴奏の依頼で書くチャンネル（channel はメロディ）。</summary>
+            public int[] parts;
         }
 
         /// <summary>頼む候補の数（ふだん）。</summary>
@@ -139,6 +141,8 @@ namespace UniDAW.Composer
             !song.IsPitched(ch) ? DrumHits(song, p, ch) : Notes(MelodyModel.Extract(p, ch), false);
 
         /// <summary>チャンネルの役割（<see cref="Song.Role"/>）に応じた書き方の注文。</summary>
+        internal static string RoleHintFor(Song song, int ch) => RoleHint(song, ch);
+
         static string RoleHint(Song song, int ch) =>
             (ch >= Song.BaseChannels && song.Kind(ch) != ChannelKind.Dpcm ? "This is an extra voice from the expansion chip. " : "") + RoleText(song, ch);
 
@@ -261,13 +265,14 @@ namespace UniDAW.Composer
 
             sb.AppendLine();
             sb.AppendLine("## Task");
-            if (req.target != AiTarget.Chords)
+            if (req.target == AiTarget.Accompany) sb.Append(ClaudeAccompany.Task(song, p, req));
+            else if (req.target != AiTarget.Chords)
             {
                 sb.AppendLine($"Write notes for ch{req.channel} {song.ChannelName(req.channel)}, rows {req.from} to {req.to - 1} " +
                               $"(existing notes there will be replaced). Allowed pitch range: {req.minPitch}-{req.maxPitch}.");
                 sb.AppendLine(RoleHint(song, req.channel));
             }
-            if (req.target != AiTarget.Melody)
+            if (req.target != AiTarget.Melody && req.target != AiTarget.Accompany)
                 sb.AppendLine($"Write a chord progression for the whole pattern ({p.length} rows).");
             if (req.target == AiTarget.MelodyAndChords)
                 sb.AppendLine("The melody must fit the new chords.");
