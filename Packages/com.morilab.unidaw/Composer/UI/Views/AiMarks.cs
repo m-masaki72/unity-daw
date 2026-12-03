@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
-    /// <summary>トラッカー・ステップのセルに付ける AI の印（依頼の範囲と、依頼前からの差分）。</summary>
+    /// <summary>トラッカーのセルに付ける AI の印（依頼の範囲と、依頼前からの差分）。</summary>
     public static class AiMarks
     {
         /// <summary>

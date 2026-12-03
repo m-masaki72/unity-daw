@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace UniDAW.Composer
 {
-    /// <summary>パターンの見え方（int としてシリアライズされるので値は固定）。</summary>
+    /// <summary>パターンの見え方（int としてシリアライズされるので値は固定）。Step はステップ表示の撤去（0.115.0）以前に保存された値の読み込み用で、トラッカーに読み替える。</summary>
     public enum PatternViewKind { Tracker = 0, Step = 1, PianoRoll = 2 }
 
     /// <summary>ピアノロールのツール（int としてシリアライズされるので値は固定）。</summary>
@@ -275,6 +275,7 @@ namespace UniDAW.Composer
             cursorCol = Mathf.Clamp(cursorCol, 0, TrackerColumns - 1);
             octave = Mathf.Clamp(octave, 0, MaxOctave);
             editStep = Mathf.Clamp(editStep, 0, MaxEditStep);
+            if (view != PatternViewKind.Tracker && view != PatternViewKind.PianoRoll) view = PatternViewKind.Tracker;
             if (lowerTab < LowerTab.Mixer || lowerTab > LowerTab.Master) lowerTab = LowerTab.Mixer;
             if (rightTab < RightTab.Inspector || rightTab > RightTab.Tools) rightTab = RightTab.Inspector;
             aiAction = Mathf.Clamp(aiAction, 0, AiAction.All.Length - 1);

@@ -2,7 +2,7 @@ using UnityEngine.UIElements;
 
 namespace UniDAW.Composer
 {
-    /// <summary>パターンの見え方（トラッカー／ステップ／ピアノロール）共通の更新口。</summary>
+    /// <summary>パターンの見え方（トラッカー／ピアノロール）共通の更新口。</summary>
     public interface IPatternView
     {
         void Refresh();

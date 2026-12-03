@@ -4,13 +4,13 @@ using UnityEngine;
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// セル単位の編集操作（ノート入力・ステップ切替・削除・数値入力・移調・トラックコピー）。
+    /// セル単位の編集操作（ノート入力・削除・数値入力・移調・トラックコピー）。
     /// キー・マウス・MIDI など入力手段に依存しない「何をするか」だけを持つ。
     /// </summary>
     public sealed class CellCommands
     {
         /// <summary>
-        /// Ctrl+C/X/V のクリップボード（[チャンネル][行]）。トラッカー・ステップ・ピアノロールとウィンドウ間で共有。
+        /// Ctrl+C/X/V のクリップボード（[チャンネル][行]）。トラッカー・ピアノロールとウィンドウ間で共有。
         /// </summary>
         public static Cell[][] Clipboard;
 
@@ -55,39 +55,6 @@ namespace UniDAW.Composer
                 : kind == ChannelKind.Noise ? offset % 16
                 : Mathf.Clamp((State.octave + 1) * 12 + offset, NoteText.MinNote, NoteText.MaxNote);
             EnterNote(note);
-        }
-
-        /// <summary>ステップクリック。toggle なら置く／消す、そうでなければ選択のみ。</summary>
-        public void StepClick(int ch, int row, bool toggle)
-        {
-            if (s.Song == null) return;
-            s.SetCursor(row, ch, 0);
-            var p = s.CurrentPattern;
-            if (!toggle || row >= p.TrackLength(ch)) return;
-            var cell = p.tracks[ch].cells[row];
-            var kind = s.Song.Kind(ch);
-            if (cell.HasNote || cell.IsOff) s.ModifyCell("Toggle Step", (ref Cell c) => InstrumentPlace.ClearNote(ref c, kind));
-            else PlaceNote("Toggle Step", ch, LastNoteInTrack(p, ch, row) ?? DefaultNote(kind), 0.15);
-        }
-
-        /// <summary>トラックに音が無いときの既定ノート（音源の種類ごと）。</summary>
-        static int DefaultNote(ChannelKind kind) => kind switch
-        {
-            ChannelKind.Triangle or ChannelKind.Wave => 48,
-            ChannelKind.Noise => 9,
-            ChannelKind.Dpcm => 0,
-            ChannelKind.Saw => 60,
-            _ => 72,
-        };
-
-        static int? LastNoteInTrack(Pattern p, int ch, int row)
-        {
-            var cells = p.tracks[ch].cells;
-            for (int i = row - 1; i >= 0; i--)
-                if (cells[i].HasNote) return cells[i].note;
-            for (int i = cells.Length - 1; i > row; i--)
-                if (cells[i].HasNote) return cells[i].note;
-            return null;
         }
 
         /// <summary>トラッカー列（0 = ノート…6 = Fx2 パラメータ）の内容を消す。ノート列なら進む。</summary>

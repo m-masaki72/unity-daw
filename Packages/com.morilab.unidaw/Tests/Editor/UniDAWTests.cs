@@ -451,7 +451,7 @@ namespace UniDAW.Tests
                 w.SetSong(song);
                 var root = w.rootVisualElement;
                 Assert.IsNotNull(root.Q<UniDAW.Composer.TrackerView>());
-                Assert.IsNotNull(root.Q<UniDAW.Composer.StepView>());
+                Assert.IsNotNull(root.Q<UniDAW.Composer.PianoRollView>());
                 Assert.Greater(root.Query(className: "cd-trow").ToList().Count, 32);
                 w.HandleKey(KeyCode.DownArrow, false, false);
                 w.HandleKey(KeyCode.RightArrow, false, false);
@@ -459,9 +459,6 @@ namespace UniDAW.Tests
                 Assert.AreEqual(1, w.State.cursorCol);
                 w.Session.SetTrackLength(0, 12);
                 Assert.AreEqual(12, w.State.CurrentPattern.TrackLength(0));
-                w.Composer.Cells.StepClick(3, 13, false);
-                root.Q<UniDAW.Composer.StepView>().Refresh();
-                Assert.Greater(root.Query(className: "cd-step").ToList().Count, 4 * 31);
             }
             finally
             {
@@ -490,11 +487,6 @@ namespace UniDAW.Tests
                 w.SetCursor(0, 0, 2);
                 Assert.IsTrue(w.HandleKey(KeyCode.A, false, false));
                 Assert.AreEqual(10, song.patterns[0].tracks[0].cells[0].volume);
-
-                w.Composer.Cells.StepClick(1, 5, true);
-                Assert.IsTrue(song.patterns[0].tracks[1].cells[5].HasNote);
-                w.Composer.Cells.StepClick(1, 5, true);
-                Assert.IsFalse(song.patterns[0].tracks[1].cells[5].HasNote);
             }
             finally
             {

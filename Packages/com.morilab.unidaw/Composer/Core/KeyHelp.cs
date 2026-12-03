@@ -25,7 +25,7 @@ namespace UniDAW.Composer
     /// <summary>キー早見表の中身（プリセットで変わる）と、検索・表示に合わせた並べ替え。UI 非依存。</summary>
     public static class KeyHelp
     {
-        static readonly PatternViewKind[] TrackerStep = { PatternViewKind.Tracker, PatternViewKind.Step };
+        static readonly PatternViewKind[] Tracker = { PatternViewKind.Tracker };
         static readonly PatternViewKind[] Piano = { PatternViewKind.PianoRoll };
 
         public static KeyHelpSection[] Sections(DawKeyPreset preset)
@@ -48,7 +48,7 @@ namespace UniDAW.Composer
                     ("Ctrl+Alt+E", Loc.T("下ゾーン", "Lower zone")),
                     ("Ctrl+Alt+A", Loc.T("アレンジ帯", "Arrangement strip")),
                     ("Ctrl+Alt+L / R", Loc.T("左 / 右ゾーン", "Left / right zone"))),
-                new KeyHelpSection(Loc.T("トラッカー / ステップ", "Tracker / Step"), TrackerStep,
+                new KeyHelpSection(Loc.T("トラッカー", "Tracker"), Tracker,
                     (Loc.T("Z〜M / Q〜P", "Z-M / Q-P"), Loc.T("ノート入力（2 段鍵盤）", "Note input (two-row keyboard)")),
                     ("1", Loc.T("ノートオフ", "Note off")),
                     ("Shift+1 (!)", Loc.T("「この音だけ」と楽器の変化点の切替", "Toggle \"this note only\" / instrument change point")),

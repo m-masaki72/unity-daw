@@ -120,7 +120,7 @@ namespace UniDAW
         public bool IsBlank =>
             note == Empty && instrument < 0 && volume < 0 && fx1.IsEmpty && fx2.IsEmpty;
 
-        /// <summary>ノート以外に何か「ロック」されているか（ステップ表示のマーカー用）</summary>
+        /// <summary>ノート以外に何か「ロック」されているか（セルの説明用）</summary>
         public bool HasLocks =>
             volume >= 0 || !fx1.IsEmpty || !fx2.IsEmpty || probability < 100 || HasCondition;
 

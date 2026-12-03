@@ -91,21 +91,6 @@ namespace UniDAW.Tests
         // ---- ウィンドウ経由（マウス・キーと同じ入口） --------------------------------------
 
         [Test]
-        public void StepClick_ExpansionChannels_UseKindDefaultNote()
-        {
-            WithWindow((w, song) =>
-            {
-                w.Session.SetExpansion(ChipExpansion.Vrc6, 4);
-                for (int ch = Song.BaseChannels; ch < song.Channels; ch++)
-                {
-                    w.Composer.Cells.StepClick(ch, 0, true);
-                    Assert.IsTrue(song.patterns[0].tracks[ch].cells[0].HasNote, "ch " + ch);
-                }
-                Assert.AreEqual(60, song.patterns[0].tracks[song.Channels - 1].cells[0].note, "ノコギリ波");
-            });
-        }
-
-        [Test]
         public void Roll_NewNoteLength_RemembersLastResize()
         {
             WithWindow((w, song) =>

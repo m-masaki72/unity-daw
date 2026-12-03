@@ -8,7 +8,8 @@ namespace UniDAW.Composer
     /// </summary>
     public sealed class EditorHeader : VisualElement
     {
-        static readonly string[] ViewNames = { "Tracker", "Step", "Piano" };
+        static readonly string[] ViewNames = { "Tracker", "Piano" };
+        static readonly PatternViewKind[] ViewKinds = { PatternViewKind.Tracker, PatternViewKind.PianoRoll };
 
         readonly ComposerContext ctx;
         readonly SegmentedControl viewSeg;
@@ -25,7 +26,7 @@ namespace UniDAW.Composer
             var s = ctx.Session;
             AddToClassList("cd-edhead");
 
-            viewSeg = new SegmentedControl(ViewNames, i => { s.SetView((PatternViewKind)i); ctx.FocusMain(); });
+            viewSeg = new SegmentedControl(ViewNames, i => { s.SetView(ViewKinds[i]); ctx.FocusMain(); });
             Add(Group(viewSeg));
 
             toolsHost = Group();
@@ -76,7 +77,7 @@ namespace UniDAW.Composer
         public void Refresh(IPatternView view)
         {
             var st = ctx.State;
-            viewSeg.SetIndex((int)st.view);
+            viewSeg.SetIndex(System.Array.IndexOf(ViewKinds, st.view));
             var tools = view?.HeaderTools;
             if (tools == null) toolsHost.Clear();
             else if (tools.parent != toolsHost)

@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace UniDAW.Composer
 {
     /// <summary>
-    /// ピアノロール表示（トラッカー／ステップと同じパターンデータの第3の見え方）。
+    /// ピアノロール表示（トラッカーと同じパターンデータのもう一つの見え方）。
     /// カーソルのあるチャンネルを 1 本ずつ表示し、Cubase / Studio One のキーエディタと同じ要領で編集する。
     /// 編集そのものは <see cref="RollEditor"/> が行い、ここはマウス操作の解釈を、描画は PianoRollView.Draw.cs が受け持つ。
     /// </summary>

@@ -9,7 +9,7 @@ namespace UniDAW
 
     /// <summary>
     /// 曲データ。トラッカー形式（行×チャンネル×列）で保持し、
-    /// ステップ表示とトラッカー表示は同じデータを編集する。
+    /// トラッカー表示とピアノロール表示は同じデータを編集する。
     /// </summary>
     [CreateAssetMenu(menuName = "UniDAW/Song", fileName = "NewSong")]
     public partial class Song : ScriptableObject

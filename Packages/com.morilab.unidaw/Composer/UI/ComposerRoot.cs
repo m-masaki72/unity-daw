@@ -216,7 +216,7 @@ namespace UniDAW.Composer
             mainArea.AddToClassList("cd-main");
             mainArea.RegisterCallback<PointerDownEvent>(_ => FocusMain());
             // PatternViewKind の値の順に並べる
-            views = new IPatternView[] { new TrackerView(Context), new StepView(Context), new PianoRollView(Context) };
+            views = new IPatternView[] { new TrackerView(Context), new PianoRollView(Context) };
             foreach (var v in views) mainArea.Add((VisualElement)v);
 
             // Cubase の Lower Zone：上 = パターン編集、下 = ミキサー / 楽器エディタ（境界はドラッグで調整）

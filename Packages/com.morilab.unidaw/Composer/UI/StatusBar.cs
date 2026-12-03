@@ -98,8 +98,6 @@ namespace UniDAW.Composer
                         case RollTool.Erase: return Loc.T("クリック・ドラッグ：消す   右クリック：メニュー   F1 キー一覧", "Click or drag: erase   Right-click: menu   F1 keys");
                         default: return Loc.T("ダブルクリック：作成 / 削除   ドラッグ：移動（Alt で複製）・右端で長さ   空き地ドラッグ：範囲選択   右クリック：メニュー   F1 キー一覧", "Double-click: add / delete   Drag: move (Alt copies), right edge for length   Drag empty space: select   Right-click: menu   F1 keys");
                     }
-                case PatternViewKind.Step:
-                    return Loc.T("クリック：ステップのオン / オフ   Tab：次のチャンネル   F1 キー一覧", "Click: step on / off   Tab: next channel   F1 keys");
                 default:
                     switch (st.cursorCol)
                     {

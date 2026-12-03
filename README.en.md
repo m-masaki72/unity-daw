@@ -10,11 +10,11 @@ A Unity project for developing "UniDAW", a chiptune DAW that runs inside the Uni
 
 ![UniDAW tracker view](Packages/com.morilab.unidaw/Documentation~/images/tracker.png)
 
-| Piano roll | Step | Instrument editor |
-|---|---|---|
-| ![Piano roll](Packages/com.morilab.unidaw/Documentation~/images/pianoroll.png) | ![Step](Packages/com.morilab.unidaw/Documentation~/images/step.png) | ![Instrument editor](Packages/com.morilab.unidaw/Documentation~/images/instrument.png) |
+| Piano roll | Instrument editor |
+|---|---|
+| ![Piano roll](Packages/com.morilab.unidaw/Documentation~/images/pianoroll.png) | ![Instrument editor](Packages/com.morilab.unidaw/Documentation~/images/instrument.png) |
 
-- NES-style 4 channels (Pulse1 / Pulse2 / Triangle / Noise) plus DPCM, expansion chips (VRC6 / N163) and a Game Boy chip. Edit the same song in three views: tracker, step and piano roll
+- NES-style 4 channels (Pulse1 / Pulse2 / Triangle / Noise) plus DPCM, expansion chips (VRC6 / N163) and a Game Boy chip. Edit the same song in two views: tracker and piano roll
 - Mixer, EQ, sends, sidechain and mastering; MIDI in/out; export to WAV / stems / FamiTracker text / NSF / MP4 video
 - Composition assistance with Claude (melody, structure, mix, instruments, review)
 - Japanese / English UI; embedding in games (UniDAWPlayer) and an in-game DAW (UniDAWComposer)

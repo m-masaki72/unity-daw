@@ -13,7 +13,7 @@ namespace UniDAW.Tests
         {
             var all = KeyHelp.Sections(DawKeyPreset.Cubase);
             Assert.AreEqual("ピアノロール", KeyHelp.Arrange(all, PatternViewKind.PianoRoll, "")[0].Title);
-            Assert.AreEqual("トラッカー / ステップ", KeyHelp.Arrange(all, PatternViewKind.Step, "")[0].Title);
+            Assert.AreEqual("トラッカー", KeyHelp.Arrange(all, PatternViewKind.Tracker, "")[0].Title);
             Assert.AreEqual(all.Length, KeyHelp.Arrange(all, PatternViewKind.Tracker, null).Count);
         }
 
